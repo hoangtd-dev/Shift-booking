@@ -138,6 +138,7 @@
       const userId = str(r.userId) === '' ? null : Number(r.userId);
       const record = { userId: Number.isFinite(userId) ? userId : null, userName, firstName, lastName };
       if (str(r.employmentType)) record.employmentType = str(r.employmentType);
+      if (Array.isArray(r.unavailable)) record.unavailable = r.unavailable;
       records.push(record);
     });
     return { records, errors };
@@ -247,6 +248,24 @@
 
   const isCancelled = (s) => /cancel/i.test(s.statusLabel);
 
+  /* Giờ bận riêng lặp lại theo thứ (employee.unavailable: [{day: 0 = thứ 2, start, end, note}])
+     trải ra các ngày từ `from` đến `to` (không gồm `to`). Kết thúc <= bắt đầu = sang hôm sau. */
+  function busyBlocks(employee, from, to) {
+    const blocks = [];
+    for (let d = from; d < to; d = addDays(d, 1)) {
+      const weekday = (new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7;
+      for (const u of employee.unavailable || []) {
+        if (u.day !== weekday) continue;
+        blocks.push({
+          originalShiftStart: `${d}T${u.start}`,
+          originalShiftEnd: `${u.end <= u.start ? addDays(d, 1) : d}T${u.end}`,
+          note: u.note || '',
+        });
+      }
+    }
+    return blocks;
+  }
+
   /* Giờ kết thúc <= giờ bắt đầu nghĩa là ca qua đêm sang ngày hôm sau. */
   function findAvailable(data, { date, start, end, ignoreCancelled = true }) {
     const overnight = end <= start;
@@ -269,7 +288,8 @@
     for (const e of data.employees) {
       if (onLeave.has(e)) { holiday.push(e); continue; }
       const mine = shiftsOf.get(e);
-      const clash = mine.filter((s) => s.originalShiftStart < to && s.originalShiftEnd > from);
+      const clash = mine.concat(busyBlocks(e, addDays(date, -1), addDays(date, 2)))
+        .filter((s) => s.originalShiftStart < to && s.originalShiftEnd > from);
       if (clash.length) { busy.push({ employee: e, shifts: clash }); continue; }
       // Các ca có phần nằm trong ngày tìm, gần khung giờ nhất đứng đầu
       const gap = (s) => s.originalShiftEnd <= from
@@ -353,7 +373,8 @@
   function freeSlots(data, employee, from, to, dayStart = '06:00', dayEnd = '22:00') {
     const match = buildMatcher(data.employees);
     const isMe = (name) => match(name).includes(employee);
-    const mine = sortShifts(data.shifts.filter((s) => s.eventResources.some((r) => isMe(r.userFullName))));
+    const mine = sortShifts(data.shifts.filter((s) => s.eventResources.some((r) => isMe(r.userFullName)))
+      .concat(busyBlocks(employee, addDays(from, -1), to)));
     const leave = data.holidays.filter((x) => isMe(x.name));
     const slots = [];
     for (let d = from; d < to; d = addDays(d, 1)) {
@@ -551,7 +572,25 @@
     });
   }
 
+  /* Chỉ giữ ca có người khớp danh sách nhân viên; tên không khớp trong ca làm chung bị gỡ. */
+  function keepMatched(shifts, employees) {
+    const match = buildMatcher(employees);
+    const records = [], unmatchedIds = [], names = new Set();
+    for (const s of shifts) {
+      const known = s.eventResources.filter((r) => {
+        const found = match(r.userFullName).length > 0;
+        if (!found) names.add(r.userFullName);
+        return found;
+      });
+      if (known.length) records.push({ ...s, eventResources: known });
+      else unmatchedIds.push(String(s.id));
+    }
+    return { records, unmatchedIds, names: [...names].sort() };
+  }
+
   const api = {
+    busyBlocks,
+    keepMatched,
     patternKey, checkAward,
     weekdayOf, mondayOf, projectWeek,
     buildGeo, distanceKm, sortByDistance,

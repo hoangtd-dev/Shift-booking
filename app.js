@@ -204,6 +204,18 @@
     }
     const employee = data.employees.find((e) => e.userName === selected);
     if (employee) {
+      for (const b of R.busyBlocks(employee, from, to)) {
+        const range = `${b.originalShiftStart.slice(11)} - ${b.originalShiftEnd.slice(11)}`;
+        events.push({
+          title: range === '00:00 - 00:00' ? 'Bận cả ngày' : range,
+          start: b.originalShiftStart.slice(0, 10),
+          allDay: true,
+          order: 1,
+          sortKey: b.originalShiftStart,
+          kind: 'personal',
+          detail: b.note || 'Bận riêng',
+        });
+      }
       const days = new Map();
       for (const f of R.freeSlots(view, employee, from, to)) {
         const d = f.start.slice(0, 10);
@@ -331,6 +343,18 @@
     }
   }
 
+  // Bảng dùng chung; trên điện thoại mỗi dòng thành một thẻ (nhờ data-label)
+  function dataTable(headers, rows) {
+    return h('table', { className: 'data-table' },
+      h('thead', null, h('tr', null, headers.map((t) => h('th', null, t)))),
+      h('tbody', null, rows.map((cells) => h('tr', null, cells.map((content, i) => {
+        const td = h('td', null, content);
+        td.dataset.label = headers[i];
+        return td;
+      })))));
+  }
+  const nameCell = (name) => h('div', { className: 'name-cell' }, avatarOf(name), h('strong', null, name));
+
   // ---------- Nghỉ phép ----------
   function renderLeave() {
     const today = todayDate();
@@ -339,26 +363,28 @@
     const list = data.holidays
       .filter((x) => R.normName(x.name).includes(term))
       .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'vi'));
-    const groups = [
-      ['Đang nghỉ', 'leave', list.filter((x) => x.startDate <= today && x.endDate >= today),
-        (x) => `còn ${daysBetween(today, x.endDate) + 1} ngày`],
-      ['Sắp tới', 'shift', list.filter((x) => x.startDate > today),
-        (x) => `bắt đầu sau ${daysBetween(today, x.startDate)} ngày`],
-    ].filter((g) => g[2].length);
+    const status = (x) => {
+      if (x.startDate > today) {
+        return h('span', { className: 'status soon' }, `Sắp tới · còn ${daysBetween(today, x.startDate)} ngày nữa`);
+      }
+      return x.endDate >= today
+        ? h('span', { className: 'status now' }, `Đang nghỉ · còn ${daysBetween(today, x.endDate) + 1} ngày`)
+        : h('span', { className: 'status' }, 'Đã qua');
+    };
 
-    $('#leave').replaceChildren(...(groups.length
-      ? groups.flatMap(([title, kind, items, note]) => [
-        h('h2', null, `${title} (${items.length})`),
-        h('div', { className: 'grid' }, items.map((x) => h('div', { className: 'chip leave-card ' + kind },
-          h('strong', null, x.name),
-          h('span', null, `${fmtDate(x.startDate)} → ${fmtDate(x.endDate)}`),
-          h('span', null, [`${daysBetween(x.startDate, x.endDate) + 1} ngày`, note(x)].filter(Boolean).join(' · ')),
-          h('div', { className: 'row' },
-            h('button', { type: 'button', className: 'small', onclick: () => editHoliday(x) }, 'Sửa'),
-            h('button', { type: 'button', className: 'small danger', onclick: () => deleteHoliday(x) }, 'Xóa'))))),
-      ])
-      : [h('p', { className: 'card muted' },
-        data.holidays.length ? 'Không có kỳ nghỉ nào khớp.' : 'Chưa có dữ liệu nghỉ phép. Bấm "Nhập hàng loạt".')]));
+    $('#leave').replaceChildren(list.length
+      ? dataTable(['Nhân viên', 'Từ ngày', 'Đến ngày', 'Số ngày', 'Trạng thái', 'Thao tác'], list.map((x) => [
+        nameCell(x.name),
+        fmtDate(x.startDate),
+        fmtDate(x.endDate),
+        String(daysBetween(x.startDate, x.endDate) + 1),
+        status(x),
+        h('div', { className: 'actions' },
+          h('button', { type: 'button', className: 'small', onclick: () => editHoliday(x) }, 'Sửa'),
+          h('button', { type: 'button', className: 'small danger', onclick: () => deleteHoliday(x) }, 'Xóa')),
+      ]))
+      : h('p', { className: 'card muted' },
+        data.holidays.length ? 'Không có kỳ nghỉ nào khớp.' : 'Chưa có dữ liệu nghỉ phép.'));
   }
 
   // ---------- Khu vực ----------
@@ -419,23 +445,26 @@
   }
 
   function renderStaff() {
+    const hours = new Map(R.checkAward(data, weekView().shifts, week).map((r) => [r.employee, r.total]));
     $('#staff').replaceChildren(data.employees.length
-      ? h('div', { className: 'grid' }, data.employees.slice()
+      ? dataTable(['Nhân viên', 'Hợp đồng', 'Giờ / tuần', 'Thao tác'], data.employees.slice()
         .sort((a, b) => a.userName.localeCompare(b.userName, 'vi'))
-        .map((e) => h('div', { className: 'card' },
-          h('div', { className: 'person-head' }, avatarOf(e.userName), h('strong', null, e.userName)),
-          h('div', { className: 'row' },
-            h('select', {
-              ariaLabel: `Hợp đồng của ${e.userName}`,
-              onchange: (ev) => commit({
-                employees: data.employees.map((x) => (x === e ? { ...x, employmentType: ev.target.value } : x)),
-              }),
-            }, typeOptions(e.employmentType || 'casual')),
-            h('button', { type: 'button', className: 'danger', onclick: () => deleteEmployee(e) }, 'Xóa')))))
+        .map((e) => [
+          nameCell(e.userName),
+          h('select', {
+            ariaLabel: `Hợp đồng của ${e.userName}`,
+            onchange: (ev) => commit({
+              employees: data.employees.map((x) => (x === e ? { ...x, employmentType: ev.target.value } : x)),
+            }),
+          }, typeOptions(e.employmentType || 'casual')),
+          `${Math.round(hours.get(e) * 10) / 10} giờ`,
+          h('div', { className: 'actions' },
+            h('button', { type: 'button', className: 'small danger', onclick: () => deleteEmployee(e) }, 'Xóa')),
+        ]))
       : h('p', { className: 'card muted' }, 'Chưa có nhân viên.'));
 
     const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
-    for (const id of ['#s-who', '#h-who']) {
+    for (const id of ['#s-who', '#h-who', '#b-who']) {
       const select = $(id);
       const previous = select.value;
       select.replaceChildren(...names.map((n) => h('option', { value: n }, n)));
@@ -516,6 +545,67 @@
     if (commit({ holidays: R.mergeHolidays(others, [record]).list }, '#leave-message', text)) stopEditing();
   };
 
+  // ---------- Chi tiết nhân viên: giờ bận riêng ----------
+  $('#b-days').replaceChildren(...DAYS.map((d, i) => h('label', null,
+    h('input', { type: 'checkbox', value: String(i) }), h('span', null, d))));
+
+  const busyText = (u) => (u.start === '00:00' && u.end === '00:00' ? 'Cả ngày'
+    : `${u.start} - ${u.end}${u.end <= u.start ? ' (hôm sau)' : ''}`);
+  const detailEmployee = () => data.employees.find((e) => e.userName === $('#b-who').value);
+  const setBusy = (employee, unavailable, text) => commit({
+    employees: data.employees.map((e) => (e === employee ? { ...e, unavailable } : e)),
+  }, '#busy-message', text);
+
+  function renderDetail() {
+    const employee = detailEmployee();
+    const list = ((employee && employee.unavailable) || []).slice()
+      .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
+    $('#busy').replaceChildren(list.length
+      ? dataTable(['Thứ', 'Giờ bận', 'Ghi chú', 'Thao tác'], list.map((u) => [
+        h('strong', null, DAYS[u.day]),
+        busyText(u),
+        u.note || '—',
+        h('div', { className: 'actions' }, h('button', {
+          type: 'button',
+          className: 'small danger',
+          onclick: () => {
+            if (!confirm(`Xóa giờ bận ${DAYS[u.day]} ${busyText(u)}?`)) return;
+            setBusy(employee, employee.unavailable.filter((x) => x !== u), 'Đã xóa giờ bận.');
+          },
+        }, 'Xóa')),
+      ]))
+      : h('p', { className: 'card muted' },
+        employee ? `${employee.userName} chưa có giờ bận riêng nào.` : 'Chưa có nhân viên.'));
+  }
+
+  $('#b-who').onchange = () => { $('#busy-message').replaceChildren(); renderDetail(); };
+  $('#b-all').onchange = () => {
+    for (const id of ['#b-start', '#b-end']) {
+      $(id).value = $('#b-all').checked ? '00:00' : '';
+      $(id).readOnly = $('#b-all').checked;
+    }
+  };
+  $('#busy-form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const employee = detailEmployee();
+    const days = $$('#b-days input:checked').map((c) => Number(c.value));
+    if (!employee) return;
+    if (!days.length) {
+      showMessage($('#busy-message'), 'Hãy chọn ít nhất một thứ.', false);
+      return;
+    }
+    const start = $('#b-start').value;
+    const end = $('#b-end').value;
+    const note = $('#b-note').value.trim();
+    // cùng thứ và giờ thì ghi đè, không thêm trùng
+    const kept = (employee.unavailable || []).filter((u) => !(days.includes(u.day) && u.start === start && u.end === end));
+    const added = days.map((day) => ({ day, start, end, note }));
+    if (setBusy(employee, kept.concat(added), `Đã thêm giờ bận cho ${employee.userName}.`)) {
+      $$('#b-days input').forEach((c) => { c.checked = false; });
+      $('#b-note').value = '';
+    }
+  };
+
   // ---------- Cảnh báo SCHADS ----------
   function renderAward() {
     const results = R.checkAward(data, weekView().shifts, week).filter((r) => r.issues.length);
@@ -559,6 +649,7 @@
     renderImport();
     renderWarnings();
     renderStaff();
+    renderDetail();
     renderAward();
     renderSchedule();
     renderRegions();
@@ -609,17 +700,33 @@
 
     $('.do-import', el).onclick = () => {
       try {
-        const { records, errors, skippedIds = [] } = kind.parse(area.value);
-        if (!records.length && !skippedIds.length) return showMessage(msg, 'Không có record hợp lệ nào.', false, errors);
+        const parsed = kind.parse(area.value);
+        const { errors, skippedIds = [] } = parsed;
+        let { records } = parsed;
+        let unmatched = { unmatchedIds: [], names: [] };
+        if (key === 'shifts') {
+          if (!data.employees.length) {
+            return showMessage(msg, 'Chưa có nhân viên nào. Hãy nhập danh sách nhân viên trước, rồi nhập ca làm.', false);
+          }
+          unmatched = R.keepMatched(records, data.employees);
+          records = unmatched.records;
+        }
+        const dropped = unmatched.unmatchedIds;
+        const notes = [...errors, ...unmatched.names.map((n) => `Không khớp nhân viên: ${n}`)];
+        if (!records.length && !skippedIds.length && !dropped.length) {
+          return showMessage(msg, 'Không có record hợp lệ nào.', false, errors);
+        }
         // ca đã lưu mà nay không còn Published/lặp lại thì gỡ đi
         const skipped = new Set(skippedIds);
-        const kept = skipped.size ? data[key].filter((x) => !skipped.has(String(x.id))) : data[key];
+        const remove = new Set([...skippedIds, ...dropped]);
+        const kept = remove.size ? data[key].filter((x) => !remove.has(String(x.id))) : data[key];
         const { list, added, updated } = kind.merge(kept, records);
         save(key, list);
         area.value = '';
         showMessage(msg, `Đã lưu ${records.length} ${kind.label} (mới: ${added}, cập nhật: ${updated}` +
           (errors.length ? `, lỗi: ${errors.length}` : '') + `). Tổng đang có: ${list.length}.` +
-          (skipped.size ? ` Không lưu ${skipped.size} ca không phải Published + lặp lại.` : ''), true, errors);
+          (skipped.size ? ` Không lưu ${skipped.size} ca không phải Published + lặp lại.` : '') +
+          (dropped.length ? ` Bỏ qua ${dropped.length} ca không khớp nhân viên nào.` : ''), true, notes);
         renderAll();
       } catch (e) {
         showMessage(msg, e.message, false);

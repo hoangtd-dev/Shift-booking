@@ -23,6 +23,7 @@
       <button data-tab="search" class="active">Tìm nhân viên rảnh</button>
       <button data-tab="schedule">Xem lịch</button>
       <button data-tab="staff">Nhân viên</button>
+      <button data-tab="detail">Chi tiết NV</button>
       <button data-tab="leave">Nghỉ phép</button>
       <button data-tab="regions">Khu vực</button>
       <button data-tab="award">Cảnh báo <span id="award-count" class="badge" hidden></span></button>
@@ -87,6 +88,7 @@
               <span class="chip shift">Ca làm</span>
               <span class="chip free">Rảnh (06:00 - 22:00)</span>
               <span class="chip leave">Nghỉ phép</span>
+              <span class="chip personal">Bận riêng</span>
               <span class="muted click-hint">Bấm vào ca để xóa, bấm chỗ trống để tìm ai rảnh.</span>
             </div>
             <div id="calendar"></div>
@@ -105,6 +107,23 @@
         <div id="staff-message" class="message"></div>
       </form>
       <div id="staff"></div>
+    </section>
+
+    <section id="tab-detail">
+      <form id="busy-form" class="card controls">
+        <label>Nhân viên <select id="b-who" required></select></label>
+        <fieldset class="days">
+          <legend>Bận vào các thứ</legend>
+          <div id="b-days" class="day-picker"></div>
+        </fieldset>
+        <label>Từ giờ <input type="time" id="b-start" required></label>
+        <label>Đến giờ <input type="time" id="b-end" required></label>
+        <label class="inline"><input type="checkbox" id="b-all"> Cả ngày</label>
+        <label>Ghi chú <input type="text" id="b-note"></label>
+        <button type="submit" class="primary">Thêm giờ bận</button>
+        <div id="busy-message" class="message"></div>
+      </form>
+      <div id="busy"></div>
     </section>
 
     <section id="tab-award">

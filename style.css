@@ -50,7 +50,7 @@ header {
   border-bottom: 1px solid var(--line);
 }
 nav { display: flex; gap: 2px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-nav button { min-height: 34px; padding: 5px 14px; border: 0; background: none; color: var(--muted); font-weight: 500; }
+nav button { min-height: 34px; padding: 5px 10px; border: 0; background: none; color: var(--muted); font-weight: 500; }
 nav button:hover { color: var(--text); background: var(--surface-2); }
 nav button.active, nav button.active:hover { background: var(--surface-3); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
 
@@ -108,6 +108,13 @@ button.small { min-height: 0; padding: 2px 10px; font-size: 12px; }
 #q-days input:checked + span { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-text); }
 #q-days input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
 
+#b-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day-picker label { position: relative; }
+.day-picker input { position: absolute; opacity: 0; pointer-events: none; }
+.day-picker span { display: block; text-align: center; padding: 11px 4px; font-size: 13.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.day-picker input:checked + span { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-text); }
+.day-picker input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+
 /* ---------- Thông báo ---------- */
 .muted, .count { color: var(--muted); font-weight: 400; font-size: 13px; }
 .message p { margin: 10px 0 0; }
@@ -152,6 +159,7 @@ li { margin: 4px 0; }
 .chip.free { background: var(--green-soft); border-color: rgba(74, 222, 148, .22); color: var(--green); }
 .chip.free.all { text-align: center; }
 .chip.leave { background: var(--red-soft); border-color: rgba(255, 107, 107, .3); color: var(--red); }
+.chip.personal { background: var(--amber-soft); border-color: rgba(245, 196, 81, .3); color: var(--amber); }
 .chip.past { background: var(--surface); border-color: var(--line); color: var(--muted); }
 .chip.leave-card { gap: 2px; padding: 16px 18px; font-size: 13.5px; border-radius: var(--radius); }
 .chip.leave-card strong { font-size: 15px; color: var(--text); }
@@ -190,11 +198,19 @@ a { color: var(--brand-text); }
 
 /* ---------- Bảng ---------- */
 table { width: 100%; border-collapse: collapse; }
-#schedule table { background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
-#schedule th, #schedule td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-#schedule th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
-#schedule tbody tr:not(.day):hover { background: var(--surface-2); }
-#schedule tr.day td { background: var(--brand-soft); color: var(--brand-text); font-weight: 650; }
+:where(#schedule table, .data-table) { background: var(--surface); border-radius: var(--radius); overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+:where(#schedule table, .data-table) th, :where(#schedule table, .data-table) td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+:where(#schedule table, .data-table) th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+:where(#schedule table, .data-table) tbody tr:not(.day):hover { background: var(--surface-2); }
+:where(#schedule table, .data-table) tr.day td { background: var(--brand-soft); color: var(--brand-text); font-weight: 650; }
+
+.data-table td { vertical-align: middle; }
+.data-table th:last-child, .data-table td:last-child { text-align: right; }
+.name-cell { display: flex; align-items: center; gap: 12px; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+.status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; background: var(--surface-3); color: var(--muted); }
+.status.now { background: var(--red-soft); color: var(--red); }
+.status.soon { background: var(--brand-soft); color: var(--brand-text); }
 
 /* ---------- Điện thoại ---------- */
 @media (max-width: 800px) {
@@ -229,3 +245,14 @@ body.locked #login { display: grid; place-items: center; min-height: 100vh; padd
 #login-form button { flex: none; }
 #login-error:empty { display: none; }
 #logout { min-height: 30px; color: var(--muted); }
+
+@media (max-width: 800px) {
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; }
+  .data-table thead { display: none; }
+  .data-table tr { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .data-table td, .data-table td:last-child { display: flex; align-items: center; gap: 10px; border: 0; padding: 4px 14px; text-align: left; }
+  .data-table td::before { content: attr(data-label); flex: 0 0 84px; color: var(--muted); font-size: 12px; }
+  .data-table td:first-child::before { display: none; }
+}
+
+@media (max-width: 800px) { #b-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
