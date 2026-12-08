@@ -2,7 +2,7 @@ import { cn } from '../../lib/cn.js';
 
 const VARIANTS = {
   default: 'bg-surface-2 border-line hover:bg-surface-3 hover:border-line-strong',
-  primary: 'min-w-27 bg-brand border-transparent text-white font-semibold shadow-lg shadow-brand/30 hover:bg-brand-hover max-[800px]:basis-full',
+  primary: 'min-w-27 bg-brand border-transparent text-white font-semibold hover:bg-brand-hover max-[800px]:basis-full',
   danger: 'bg-surface-2 border-line text-bad hover:bg-bad/10 hover:border-bad/40',
   success: 'bg-surface-2 border-ok/45 text-ok hover:bg-ok/10',
   ghost: 'border-transparent text-muted hover:text-ink hover:bg-surface-2',

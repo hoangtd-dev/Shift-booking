@@ -24,7 +24,7 @@
     min-height: 100vh;
     font-size: 14.5px;
     color: var(--color-ink);
-    background: radial-gradient(900px 420px at 50% -160px, rgb(101 82 240 / .10), transparent 70%) no-repeat, var(--color-bg);
+    background: var(--color-bg);
   }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }

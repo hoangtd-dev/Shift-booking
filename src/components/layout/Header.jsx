@@ -14,9 +14,8 @@ export default function Header({ tabs, onLogout }) {
   const current = tab === 'detail' ? 'staff' : tab;
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/80 px-6 py-3 backdrop-blur-md max-[800px]:static max-[800px]:px-3">
-      <h1 className="flex items-center gap-2.5 text-base font-bold">
-        <span className="size-6.5 rounded-lg bg-linear-135 from-[#9d8bff] to-[#5b46f0] shadow-lg shadow-brand/50" />
+    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg px-6 py-3 max-[800px]:static max-[800px]:px-3">
+      <h1 className="text-base font-bold">
         Roster management
       </h1>
       <nav className="flex gap-0.5 rounded-xl border border-line bg-surface p-1 max-[800px]:w-full max-[800px]:overflow-x-auto">
