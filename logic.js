@@ -144,8 +144,9 @@
     return { records, errors };
   }
 
-  // Chỉ lưu và hiển thị ca đã Published và lặp lại
-  const isWanted = (s) => str(s.statusLabel).toLowerCase() === 'published' && s.isRecurred === true;
+  // Chỉ lưu ca lặp lại có trạng thái nằm trong danh sách này
+  const STATUSES = ['published', 'cancelled', 'approved', 'invoiced'];
+  const isWanted = (s) => STATUSES.includes(str(s.statusLabel).toLowerCase()) && s.isRecurred === true;
 
   function parseShifts(text) {
     const byId = new Map(), errors = [], skippedIds = new Set();
@@ -246,7 +247,7 @@
     a.originalShiftStart.localeCompare(b.originalShiftStart) ||
     a.originalShiftEnd.localeCompare(b.originalShiftEnd));
 
-  const isCancelled = (s) => /cancel/i.test(s.statusLabel);
+  const isCancelled = (s) => /cancel/i.test(s.statusLabel || '');
 
   /* Giờ bận riêng lặp lại theo thứ (employee.unavailable: [{day: 0 = thứ 2, start, end, note}])
      trải ra các ngày từ `from` đến `to` (không gồm `to`). Kết thúc <= bắt đầu = sang hôm sau. */
@@ -373,7 +374,7 @@
   function freeSlots(data, employee, from, to, dayStart = '06:00', dayEnd = '22:00') {
     const match = buildMatcher(data.employees);
     const isMe = (name) => match(name).includes(employee);
-    const mine = sortShifts(data.shifts.filter((s) => s.eventResources.some((r) => isMe(r.userFullName)))
+    const mine = sortShifts(data.shifts.filter((s) => !isCancelled(s) && s.eventResources.some((r) => isMe(r.userFullName)))
       .concat(busyBlocks(employee, addDays(from, -1), to)));
     const leave = data.holidays.filter((x) => isMe(x.name));
     const slots = [];
@@ -466,7 +467,8 @@
      Cùng thứ, giờ, người và địa chỉ ở nhiều tuần chỉ tính 1 lần. */
   function projectWeek(shifts, monday) {
     const unique = new Map();
-    for (const s of sortShifts(shifts)) {
+    // ca đã hủy xếp trước, để cùng khung giờ mà có tuần không hủy thì lấy bản không hủy
+    for (const s of sortShifts(shifts).sort((a, b) => isCancelled(b) - isCancelled(a))) {
       unique.set(patternKey(s), s);
     }
     return sortShifts([...unique.values()].flatMap((s) => {
@@ -500,7 +502,7 @@
       const type = employee.employmentType || 'casual';
       const issues = [];
       const add = (level, text) => issues.push({ level, text });
-      const mine = shifts.filter((s) => s.eventResources.some((r) => match(r.userFullName).includes(employee)))
+      const mine = shifts.filter((s) => !isCancelled(s) && s.eventResources.some((r) => match(r.userFullName).includes(employee)))
         .map((s) => [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)])
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
@@ -572,30 +574,30 @@
     });
   }
 
-  /* Nhập ca cho riêng `employee`: ca của người khác bị bỏ qua, ca đã lưu của người khác giữ nguyên.
-     Ca có trong file mà không còn thuộc người này (đổi người, hủy...) thì gỡ họ khỏi ca đó. */
+  /* Nhập ca cho riêng `employee`: THAY TOÀN BỘ ca hiện có của người này bằng ca trong file.
+     Ca của người khác giữ nguyên; ca làm chung chỉ gỡ / thêm đúng người này. */
   function importShiftsFor(data, employee, parsed) {
     const match = buildMatcher(data.employees);
     const isMine = (r) => match(r.userFullName).includes(employee);
     const incoming = new Map(parsed.records.filter((s) => s.eventResources.some(isMine))
       .map((s) => [String(s.id), s]));
-    const inFile = new Set(parsed.records.map((s) => String(s.id)).concat(parsed.skippedIds));
+    const saved = incoming.size;
 
     const list = [];
+    let replaced = 0;
     for (const old of data.shifts) {
-      const id = String(old.id);
-      if (!inFile.has(id)) { list.push(old); continue; }
       const others = old.eventResources.filter((r) => !isMine(r));
-      const next = incoming.get(id);
+      const hadMe = others.length < old.eventResources.length;
+      if (hadMe) replaced++;
+      const next = incoming.get(String(old.id));
       if (next) {
         list.push({ ...next, eventResources: others.concat(next.eventResources.filter(isMine)) });
-        incoming.delete(id);
-      } else if (others.length) list.push({ ...old, eventResources: others });
-      else if (!old.eventResources.length) list.push(old);
+        incoming.delete(String(old.id));
+      } else if (!hadMe) list.push(old);
+      else if (others.length) list.push({ ...old, eventResources: others });
     }
     for (const s of incoming.values()) list.push({ ...s, eventResources: s.eventResources.filter(isMine) });
-    const saved = parsed.records.filter((s) => s.eventResources.some(isMine)).length;
-    return { list, saved };
+    return { list, saved, replaced };
   }
 
   const api = {

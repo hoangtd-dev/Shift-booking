@@ -262,3 +262,4 @@ body.locked #login { display: grid; place-items: center; min-height: 100vh; padd
 .name-link:hover strong { color: var(--brand-text); text-decoration: underline; }
 #detail-title h2 { margin: 0; }
 #busy { margin-bottom: 16px; }
+.chip.shift.cancelled { opacity: .55; text-decoration: line-through; }

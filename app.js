@@ -111,7 +111,7 @@
     if (!list.length) {
       box.append(h('p', { className: 'card muted' },
         data.shifts.length ? 'Nhân viên này không có ca nào.'
-          : 'Chưa có ca nào được lưu. Chỉ ca Published và lặp lại (isRecurred = true) mới được lấy. '));
+          : 'Chưa có ca nào được lưu. Chỉ ca lặp lại có trạng thái Published, Cancelled, Approved hoặc Invoiced mới được lấy.'));
       return;
     }
     const cell = (label, text) => {
@@ -190,9 +190,9 @@
       allDay: true,
       order: 1,
       sortKey: s.originalShiftStart,
-      kind: 'shift',
+      kind: R.isCancelled(s) ? 'shift cancelled' : 'shift',
       shift: s,
-      detail: selected ? suburb(s.eventScheduleAddress) : `${staffNames(s)} · ${suburb(s.eventScheduleAddress)}`,
+      detail: R.isCancelled(s) ? `Đã hủy · ${suburb(s.eventScheduleAddress)}` : selected ? suburb(s.eventScheduleAddress) : `${staffNames(s)} · ${suburb(s.eventScheduleAddress)}`,
       tip: `${staffNames(s)}\n${timeRange(s)}\n${s.eventScheduleAddress}\n${s.clientType}`,
     }));
     const isShown = (n) => !name ||
@@ -605,8 +605,14 @@
     if (!employee) return;
     try {
       const parsed = R.parseShifts($('#d-text').value);
-      const { list, saved } = R.importShiftsFor(data, employee, parsed);
-      if (commit({ shifts: list }, '#d-message', `Đã lưu ${saved} ca cho ${employee.userName}.`)) $('#d-text').value = '';
+      const { list, saved, replaced } = R.importShiftsFor(data, employee, parsed);
+      // không có ca hợp lệ thì không xóa gì, tránh dán nhầm làm mất lịch
+      if (!saved) {
+        showMessage($('#d-message'), `Không có ca hợp lệ nào của ${employee.userName}. Lịch hiện tại được giữ nguyên.`, false);
+        return;
+      }
+      if (replaced && !confirm(`Thay ${replaced} ca hiện có của ${employee.userName} bằng ${saved} ca mới?`)) return;
+      if (commit({ shifts: list }, '#d-message', `Đã thay lịch của ${employee.userName}: ${saved} ca.`)) $('#d-text').value = '';
     } catch (e) {
       showMessage($('#d-message'), e.message, false);
     }
