@@ -7,11 +7,28 @@ import { checkAward } from './award.js';
 import { regionOf, UNKNOWN_REGION } from './regions.js';
 import { isCancelled } from './shifts.js';
 
+/* Lập chỉ mục một lần: nhân viên -> ca và kỳ nghỉ của riêng người đó. */
+function indexByEmployee(data, match) {
+  const index = new Map(data.employees.map((e) => [e, { employees: [e], shifts: [], holidays: [] }]));
+  const add = (names, key, item) =>
+    new Set(names.flatMap((n) => match(n))).forEach((e) => index.get(e)[key].push(item));
+  data.shifts.forEach((s) => add(s.eventResources.map((r) => r.userFullName), 'shifts', s));
+  data.holidays.forEach((h) => add([h.name], 'holidays', h));
+  return index;
+}
+
+// Gộp dữ liệu riêng của một nhóm người (ca làm chung chỉ lấy một lần)
+const subset = (index, people) => ({
+  employees: people,
+  shifts: [...new Set(people.flatMap((e) => index.get(e).shifts))],
+  holidays: [...new Set(people.flatMap((e) => index.get(e).holidays))],
+});
+
 // Cảnh báo SCHADS phát sinh thêm nếu `employee` nhận ca `added`
-function newIssues(data, employee, added, monday) {
+function issueChecker(own, monday) {
   const report = (shifts) => {
-    const view = { ...data, shifts };
-    const of = (m) => checkAward(view, projectWeek(shifts, m), m).find((r) => r.employee === employee);
+    const view = { ...own, shifts };
+    const of = (m) => checkAward(view, projectWeek(shifts, m), m)[0];
     const previous = of(addDays(monday, -7)), current = of(monday), next = of(addDays(monday, 7));
     // tuần trước chỉ cần xét nghỉ giữa ca (Chủ nhật -> Thứ 2)
     const issues = current.issues.concat(previous.issues.filter((i) => i.rule === 'rest' && i.text.startsWith('Chủ nhật')));
@@ -21,10 +38,11 @@ function newIssues(data, employee, added, monday) {
     }
     return { issues, total: current.total, fortnight };
   };
-  const before = report(data.shifts);
-  const after = report(data.shifts.concat(added));
-  const known = new Set(before.issues.map((i) => i.text));
-  return { issues: after.issues.filter((i) => !known.has(i.text)), total: after.total, fortnight: after.fortnight };
+  const known = new Set(report(own.shifts).issues.map((i) => i.text));
+  return (added) => {
+    const after = report(own.shifts.concat(added));
+    return { issues: after.issues.filter((i) => !known.has(i.text)), total: after.total, fortnight: after.fortnight };
+  };
 }
 
 // Khu vực của địa chỉ; địa chỉ chỉ ghi tên suburb thì tra thêm bang + mã bưu điện
@@ -57,18 +75,23 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
   const current = new Set(shift.eventResources.flatMap((r) => match(r.userFullName)));
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, monday)) };
   const target = geo ? geo(shift.eventScheduleAddress) : null;
-  const distanceFrom = (list) => (target ? sortByDistance(list, view, target, geo) : list);
+  const distanceFrom = (list) => (target ? sortByDistance(list, poolView, target, geo) : list);
 
   // không xác định được khu vực của ca thì đành xét tất cả
   const region = areaOf(shift.eventScheduleAddress, geo);
   const local = region === UNKNOWN_REGION ? null : workersIn(data, region, match, geo);
 
+  // lọc người trước (khu vực, giới tính, không phải người đang làm) rồi mới xét lịch
+  const pool = data.employees.filter((e) => (!local || local.has(e)) && !current.has(e) &&
+    (!gender || (e.gender || 'female') === gender));
+  const index = indexByEmployee(data, match);
+  const poolData = subset(index, pool);
+  const poolView = { ...poolData, shifts: withoutLeave(data, projectWeek(poolData.shifts, monday)) };
+
   const options = new Map(); // nhân viên -> các khung giờ nhận được
   for (const t of starts) {
     const start = clock(t), end = clock((t + length) % 1440);
-    for (const f of distanceFrom(findAvailable(view, { date, start, end }).free)) {
-      if (local && !local.has(f.employee)) continue;
-      if (current.has(f.employee) || (gender && (f.employee.gender || 'female') !== gender)) continue;
+    for (const f of distanceFrom(findAvailable(poolView, { date, start, end }).free)) {
       if (!options.has(f.employee)) options.set(f.employee, []);
       options.get(f.employee).push({ ...f, start, end, shift: Math.abs(t - toMinutes(original)) });
     }
@@ -78,6 +101,7 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
   const candidates = [];
   for (const [employee, slots] of options) {
     let best = null;
+    const check = issueChecker(index.get(employee), monday);
     // thử khung giờ gần giờ gốc trước, dừng khi gặp khung không phát sinh cảnh báo
     for (const slot of slots.sort((a, b) => a.shift - b.shift)) {
       const added = {
@@ -87,9 +111,9 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
         originalShiftEnd: `${slot.end <= slot.start ? addDays(date, 1) : date}T${slot.end}`,
         eventResources: [{ userFullName: employee.userName }],
       };
-      const check = newIssues(data, employee, added, monday);
-      const score = check.issues.reduce((n, i) => n + (i.level === 'high' ? 100 : 1), 0);
-      if (!best || score < best.score) best = { ...slot, ...check, score };
+      const found = check(added);
+      const score = found.issues.reduce((n, i) => n + (i.level === 'high' ? 100 : 1), 0);
+      if (!best || score < best.score) best = { ...slot, ...found, score };
       if (!score) break;
     }
     const result = { employee, ...best, otherTimes: slots.length - 1 };

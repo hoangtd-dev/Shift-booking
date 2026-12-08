@@ -15,7 +15,7 @@ export function buildGeo(rows) {
   }
   const point = (r) => r && { name: r[0], state: r[1], postcode: r[2], lat: r[3], lng: r[4] };
 
-  return (text) => {
+  const find = (text) => {
     let t = str(text).toUpperCase().replace(/,?\s*AUSTRALIA\s*$/, '').replace(/\s+/g, ' ');
     const postcode = (t.match(/\b\d{4}$/) || [])[0];
     if (postcode) t = t.slice(0, -4).trim();
@@ -29,6 +29,11 @@ export function buildGeo(rows) {
       if (found.length) return point(found.find((r) => r[2] === postcode) || found[0]);
     }
     return point(byPostcode.get(postcode)) || null;
+  };
+  const cache = new Map(); // cùng một địa chỉ được tra rất nhiều lần
+  return (text) => {
+    if (!cache.has(text)) cache.set(text, find(text));
+    return cache.get(text);
   };
 }
 
