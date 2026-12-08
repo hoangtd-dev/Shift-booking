@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-bg: #08090c;
+  --color-surface: #111318;
+  --color-surface-2: #181b22;
+  --color-surface-3: #20242d;
+  --color-line: #262a34;
+  --color-line-strong: #353a47;
+  --color-ink: #eceef4;
+  --color-muted: #8d94a7;
+  --color-brand: #7c6cff;
+  --color-brand-hover: #8f81ff;
+  --color-brand-text: #b9b0ff;
+  --color-ok: #4ade94;
+  --color-bad: #ff7b7b;
+  --color-warn: #f5c451;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  body {
+    min-height: 100vh;
+    font-size: 14.5px;
+    color: var(--color-ink);
+    background: radial-gradient(900px 420px at 50% -160px, rgb(124 108 255 / .16), transparent 70%) no-repeat, var(--color-bg);
+  }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  h2 { font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+}
+
+/* FullCalendar tự sinh DOM nên phải chỉnh bằng CSS */
+.roster-calendar {
+  --fc-border-color: var(--color-line);
+  --fc-page-bg-color: var(--color-surface);
+  --fc-neutral-bg-color: var(--color-surface-2);
+  --fc-list-event-hover-bg-color: var(--color-surface-2);
+  --fc-today-bg-color: transparent;
+  font-size: 13px;
+}
+.roster-calendar .fc-col-header-cell { background: var(--color-surface-2); padding: 6px 0; font-size: 12px; text-transform: uppercase; color: var(--color-muted); }
+.roster-calendar .fc-daygrid-event { background: none; border: 0; margin-bottom: 4px; white-space: normal; }
+.roster-calendar .fc-daygrid-day-frame { min-height: 140px; padding-top: 6px; }
+.roster-calendar .fc-daygrid-day-top { color: var(--color-muted); }
+.roster-calendar .fc-list-event-time, .roster-calendar .fc-list-event-graphic { display: none; }
+.roster-calendar.hide-dates .fc-daygrid-day-top { display: none; }
+.roster-calendar.clickable .fc-daygrid-day, .roster-calendar.clickable .chip-shift { cursor: pointer; }
+.roster-calendar.clickable .fc-daygrid-day:hover { background: var(--color-surface-2); }
+.roster-calendar.clickable .chip-shift:hover { border-color: var(--color-bad); }
