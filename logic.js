@@ -533,7 +533,7 @@
     return data.employees.map((employee) => {
       const type = employee.employmentType || 'casual';
       const issues = [];
-      const add = (level, text) => issues.push({ level, text });
+      const add = (rule, level, text) => issues.push({ rule, level, text });
       const mine = shifts.filter((s) => !isCancelled(s) && s.eventResources.some((r) => match(r.userFullName).includes(employee)))
         .map((s) => [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)])
         .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -543,7 +543,7 @@
       for (const [a, b] of mine) {
         const last = periods[periods.length - 1];
         if (last && a < last[1]) {
-          if (a >= start && a < end) add('high', `${dayName(a)}: hai ca bị trùng giờ.`);
+          if (a >= start && a < end) add('overlap', 'high', `${dayName(a)}: hai ca bị trùng giờ.`);
           last[1] = Math.max(last[1], b);
         } else if (last && a - last[1] <= MEAL_GAP) last[1] = Math.max(last[1], b);
         else periods.push([a, b]);
@@ -566,39 +566,39 @@
         total += work;
         for (const [a, b] of d.parts) {
           for (let t = Math.floor(a / 1440); t <= Math.floor((b - 1) / 1440); t++) worked.add(t);
-          if (b - a < 120) add('medium', `${name}: một đợt làm chỉ ${hours(b - a)}, vẫn phải trả tối thiểu 2 giờ (part-time/casual).`);
+          if (b - a < 120) add('minimum', 'medium', `${name}: một đợt làm chỉ ${hours(b - a)}, vẫn phải trả tối thiểu 2 giờ (part-time/casual).`);
         }
         const limit = type === 'full-time' ? 8 : 10;
         if (work > limit * 60) {
-          add(work > 600 ? 'high' : 'medium', `${name}: làm ${hours(work)}, quá ${limit} giờ/ngày (overtime).`);
+          add('daily', work > 600 ? 'high' : 'medium', `${name}: làm ${hours(work)}, quá ${limit} giờ/ngày (overtime).`);
         }
         if (d.parts.length > 1) {
           broken++;
-          if (last - first > 720) add('high', `${name}: broken shift trải dài ${hours(last - first)}, quá 12 giờ (phần vượt trả gấp đôi).`);
-          if (d.parts.length > 3) add('high', `${name}: broken shift có ${d.parts.length - 1} lần nghỉ, tối đa là 2.`);
-          else if (d.parts.length === 3) add('medium', `${name}: broken shift có 2 lần nghỉ, cần nhân viên đồng ý.`);
+          if (last - first > 720) add('span', 'high', `${name}: broken shift trải dài ${hours(last - first)}, quá 12 giờ (phần vượt trả gấp đôi).`);
+          if (d.parts.length > 3) add('breaks', 'high', `${name}: broken shift có ${d.parts.length - 1} lần nghỉ, tối đa là 2.`);
+          else if (d.parts.length === 3) add('breaks', 'medium', `${name}: broken shift có 2 lần nghỉ, cần nhân viên đồng ý.`);
         }
         const next = days[i + 1];
         if (next) {
           const rest = next.parts[0][0] - last;
           if (rest < 600) {
-            add(rest < 480 ? 'high' : 'medium', `${name} → ${dayName(next.parts[0][0])}: chỉ nghỉ ${hours(rest)} giữa hai ca ` +
+            add('rest', rest < 480 ? 'high' : 'medium', `${name} → ${dayName(next.parts[0][0])}: chỉ nghỉ ${hours(rest)} giữa hai ca ` +
               (rest < 480 ? '(tối thiểu 10 giờ).' : '(tối thiểu 10 giờ; 8 giờ chỉ khi có thỏa thuận).'));
           }
         }
       });
 
-      if (total > 38 * 60) add('high', `Tổng ${hours(total)} trong tuần, quá 38 giờ (overtime).`);
-      if (broken >= 3) add('medium', `${broken} ngày broken shift trong tuần.`);
+      if (total > 38 * 60) add('weekly', 'high', `Tổng ${hours(total)} trong tuần, quá 38 giờ (overtime).`);
+      if (broken >= 3) add('brokenMany', 'medium', `${broken} ngày broken shift trong tuần.`);
       const daysOff = 7 - [...worked].filter((t) => t * 1440 >= start && t * 1440 < end).length;
       if (type !== 'casual' && daysOff < 2) {
-        add('medium', `Chỉ có ${daysOff} ngày nghỉ trọn trong tuần (cần 2, hoặc 4 trong 2 tuần).`);
+        add('daysOff', 'medium', `Chỉ có ${daysOff} ngày nghỉ trọn trong tuần (cần 2, hoặc 4 trong 2 tuần).`);
       }
       const onLeave = data.holidays.filter((x) => match(x.name).includes(employee));
       for (const t of [...worked].sort((a, b) => a - b)) {
         const date = new Date(t * 86400000).toISOString().slice(0, 10);
         if (date >= monday && date < nextMonday && onLeave.some((x) => x.startDate <= date && x.endDate >= date)) {
-          add('high', `${dayName(t * 1440)}: có ca trong ngày đang nghỉ phép.`);
+          add('leave', 'high', `${dayName(t * 1440)}: có ca trong ngày đang nghỉ phép.`);
         }
       }
       issues.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
@@ -647,7 +647,41 @@
     });
   }
 
+  /* Checklist SCHADS cho 1 nhân viên trong 2 tuần. listFor(thứ 2) trả về các ca có ngày thật của tuần đó. */
+  function checklist(data, employee, monday, listFor) {
+    const one = { ...data, employees: data.employees };
+    const results = [monday, addDays(monday, 7)].map((m) =>
+      checkAward(one, listFor(m), m).find((r) => r.employee === employee));
+    const type = employee.employmentType || 'casual';
+    const fortnight = results[0].total + results[1].total;
+    const rules = [
+      ['weekly', 'Không quá 38 giờ mỗi tuần'],
+      ['fortnight', 'Không quá 76 giờ trong 2 tuần'],
+      ['daily', `Không quá ${type === 'full-time' ? 8 : 10} giờ mỗi ngày`],
+      ['rest', 'Nghỉ ít nhất 10 giờ giữa hai ca'],
+      ['daysOff', 'Có ít nhất 2 ngày nghỉ mỗi tuần'],
+      ['span', 'Broken shift trải không quá 12 giờ'],
+      ['breaks', 'Broken shift tối đa 1 lần nghỉ (2 lần nếu đồng ý)'],
+      ['brokenMany', 'Dưới 3 ngày broken shift mỗi tuần'],
+      ['minimum', 'Mỗi đợt làm ít nhất 2 giờ'],
+      ['overlap', 'Không có ca trùng giờ'],
+      ['leave', 'Không có ca trong ngày nghỉ phép'],
+    ];
+    const items = rules.map(([rule, label]) => {
+      const issues = results.flatMap((r, i) => r.issues.filter((x) => x.rule === rule)
+        .map((x) => ({ level: x.level, text: `Tuần ${i + 1} · ${x.text}` })));
+      if (rule === 'fortnight' && fortnight > 76) {
+        issues.push({ level: 'high', text: `Tổng ${Math.round(fortnight * 10) / 10} giờ trong 2 tuần.` });
+      }
+      let status = issues.some((x) => x.level === 'high') ? 'fail' : issues.length ? 'warn' : 'pass';
+      if (rule === 'daysOff' && type === 'casual') status = 'skip';
+      return { rule, label, status, issues };
+    });
+    return { weeks: results.map((r) => r.total), broken: results.map((r) => r.broken), fortnight, items };
+  }
+
   const api = {
+    checklist,
     awardReport, uniqueShifts, frequencyOf,
     busyBlocks,
     importShiftsFor,

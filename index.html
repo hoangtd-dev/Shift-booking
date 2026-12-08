@@ -100,7 +100,7 @@
               <span class="chip personal">Bận riêng</span>
               <span class="muted click-hint">Bấm vào ca để xóa, bấm chỗ trống để tìm ai rảnh.</span>
             </div>
-            <div id="calendar"></div>
+            <div id="calendar" class="roster-calendar"></div>
           </div>
           <div id="schedule" hidden></div>
         </div>
@@ -131,7 +131,26 @@
           <button type="button" id="detail-back">← Danh sách nhân viên</button>
         </div>
       </div>
+      <div id="d-sim-banner" class="warn" hidden></div>
+      <div class="card">
+        <h2>Mô phỏng lịch (không lưu)</h2>
+        <p class="muted">Dán dữ liệu ca làm để xem trước giờ làm và checklist SCHADS. Lịch giả định thay toàn bộ ca hiện có của người này.</p>
+        <textarea id="sim-text" aria-label="Dữ liệu ca làm để mô phỏng"></textarea>
+        <div class="row">
+          <input type="file" id="sim-file" accept=".json,.csv,.txt">
+          <button type="button" class="primary" id="sim-run">Mô phỏng</button>
+          <button type="button" id="sim-stop" hidden>Thoát mô phỏng</button>
+        </div>
+        <div id="sim-message" class="message"></div>
+      </div>
       <div id="d-summary"></div>
+      <div class="card">
+        <div class="segmented" id="d-span">
+          <button type="button" data-weeks="1">1 tuần</button>
+          <button type="button" data-weeks="2" class="active">2 tuần</button>
+        </div>
+        <div id="d-calendar" class="roster-calendar"></div>
+      </div>
       <div class="card">
         <h2>Ca làm lặp lại</h2>
         <div id="d-shifts"></div>

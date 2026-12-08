@@ -176,11 +176,11 @@ a { color: var(--brand-text); }
 .issue { font-size: 13px; padding-left: 14px !important; position: relative; }
 .issue::before { content: ""; position: absolute; left: 0; top: 15px; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 .issue.high::before { background: var(--red); }
-#calendar .chip.shift { cursor: pointer; }
-#calendar .chip.shift:hover { border-color: var(--red); }
+.roster-calendar .chip.shift { cursor: pointer; }
+.roster-calendar .chip.shift:hover { border-color: var(--red); }
 
 /* ---------- FullCalendar ---------- */
-#calendar {
+.roster-calendar {
   --fc-border-color: var(--line);
   --fc-page-bg-color: var(--surface);
   --fc-neutral-bg-color: var(--surface-2);
@@ -188,13 +188,13 @@ a { color: var(--brand-text); }
   --fc-today-bg-color: transparent;
   font-size: 13px;
 }
-#calendar .fc-col-header-cell { background: var(--surface-2); padding: 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-#calendar .fc-daygrid-event { background: none; border: 0; margin-bottom: 4px; white-space: normal; }
-#calendar .fc-daygrid-day { cursor: pointer; transition: background .15s; }
-#calendar .fc-daygrid-day:hover { background: var(--surface-2); }
-#calendar .fc-daygrid-day-frame { min-height: 140px; padding-top: 6px; }
-#calendar .plain-day .fc-daygrid-day-top { display: none; }
-#calendar .fc-list-event-time, #calendar .fc-list-event-graphic { display: none; }
+.roster-calendar .fc-col-header-cell { background: var(--surface-2); padding: 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.roster-calendar .fc-daygrid-event { background: none; border: 0; margin-bottom: 4px; white-space: normal; }
+.roster-calendar .fc-daygrid-day { cursor: pointer; transition: background .15s; }
+.roster-calendar .fc-daygrid-day:hover { background: var(--surface-2); }
+.roster-calendar .fc-daygrid-day-frame { min-height: 140px; padding-top: 6px; }
+.roster-calendar .plain-day .fc-daygrid-day-top { display: none; }
+.roster-calendar .fc-list-event-time, .roster-calendar .fc-list-event-graphic { display: none; }
 
 /* ---------- Bảng ---------- */
 table { width: 100%; border-collapse: collapse; }
@@ -291,3 +291,12 @@ button.icon.confirm { color: var(--green); border-color: rgba(74, 222, 148, .45)
 .segmented button { min-height: 30px; padding: 3px 14px; border: 0; background: none; color: var(--muted); }
 .segmented button.active { background: var(--brand-soft); color: var(--brand-text); }
 #calendar.two-weeks .plain-day .fc-daygrid-day-top { display: flex; color: var(--muted); }
+#d-calendar .plain-day .fc-daygrid-day-top, #d-calendar .fc-daygrid-day-top { color: var(--muted); }
+#d-calendar .fc-daygrid-day, #d-calendar .chip.shift { cursor: default; }
+.checklist { list-style: none; padding: 0; margin: 0; }
+.checklist li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 0; margin: 0; border-top: 1px solid var(--line); }
+.mark { justify-self: start; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; background: var(--surface-3); color: var(--muted); }
+.checklist .pass .mark { background: var(--green-soft); color: var(--green); }
+.checklist .warn .mark { background: var(--amber-soft); color: var(--amber); }
+.checklist .fail .mark { background: var(--red-soft); color: var(--red); }
+.checklist li.warn { background: none; border-width: 1px 0 0; border-color: var(--line); color: inherit; border-radius: 0; padding: 10px 0; margin: 0; }
