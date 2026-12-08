@@ -1,0 +1,702 @@
+/* Giao diện + lưu trữ localStorage. */
+(function () {
+  'use strict';
+  const R = window.Roster;
+  const $ = (sel, el = document) => el.querySelector(sel);
+  const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+
+  const KINDS = {
+    employees: { label: 'nhân viên', parse: R.parseEmployees, merge: R.mergeEmployees },
+    shifts: { label: 'ca làm', parse: R.parseShifts, merge: R.mergeShifts },
+    holidays: { label: 'kỳ nghỉ', parse: R.parseHolidays, merge: R.mergeHolidays },
+  };
+
+  const data = {};
+  const loadErrors = [];
+  for (const key of Object.keys(KINDS)) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key) || '[]');
+      data[key] = Array.isArray(v) ? v : [];
+    } catch (e) {
+      data[key] = [];
+      loadErrors.push(`Không đọc được dữ liệu "${key}" đã lưu.`);
+    }
+  }
+
+  function save(key, list) {
+    try {
+      localStorage.setItem(key, JSON.stringify(list));
+    } catch (e) {
+      throw new Error('Không lưu được: bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất backup rồi xóa bớt ca cũ.');
+    }
+    data[key] = list;
+  }
+
+  // Gỡ khỏi localStorage các ca không thỏa điều kiện (kể cả dữ liệu lưu từ trước)
+  function dropUnwanted() {
+    const wanted = data.shifts.filter(R.isWanted);
+    if (wanted.length === data.shifts.length) return;
+    try { save('shifts', wanted); } catch (e) { loadErrors.push(e.message); }
+  }
+
+  // Tạo phần tử; chuỗi luôn được chèn dạng text nên không lo chèn HTML từ dữ liệu
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    Object.assign(el, attrs || {});
+    el.append(...children.flat().filter((c) => c != null && c !== false));
+    return el;
+  }
+
+  const fmtDate = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
+  const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+  const todayDate = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  let week = R.mondayOf(todayDate()); // tuần dùng để đối chiếu nghỉ phép
+  const weekView = () => ({ ...data, shifts: R.projectWeek(data.shifts, week) });
+  const timeRange = (s) => `${s.originalShiftStart.slice(11)} - ${s.originalShiftEnd.slice(11)}`;
+  const staffNames = (s) => s.eventResources.map((r) => r.userFullName).join(', ') || 'Chưa phân công';
+
+  // ---------- Xem lịch ----------
+  // Nhân viên đang xem: null = chưa chọn (lấy người đầu tiên), '' = tất cả
+  let selected = null;
+
+  const initials = (name) => {
+    const words = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/);
+    return (words[0][0] + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
+  };
+  const colorOf = (text) => `hsl(${[...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)}, 55%, 42%)`;
+
+  function avatarOf(name) {
+    const avatar = h('span', { className: 'avatar' }, initials(name));
+    avatar.style.background = colorOf(name);
+    return avatar;
+  }
+
+  function renderPeople() {
+    const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
+    if (selected === null || (selected && !names.includes(selected))) selected = names[0] || null;
+    const term = R.normName($('#p-search').value);
+    const button = (value, label, badge) => {
+      const avatar = h('span', { className: 'avatar' }, badge);
+      avatar.style.background = value ? colorOf(value) : '#64748b';
+      return h('button', {
+        type: 'button',
+        className: 'person-item' + (selected === value ? ' active' : ''),
+        onclick: () => { selected = value; renderSchedule(); },
+      }, avatar, h('span', null, label));
+    };
+    $('#people').replaceChildren(button('', 'Tất cả nhân viên', '∗'),
+      ...names.filter((n) => R.normName(n).includes(term)).map((n) => button(n, n, initials(n))));
+    $('#who').textContent = selected || 'Tất cả nhân viên';
+  }
+
+  function renderSchedule() {
+    renderPeople();
+    const name = R.normName(selected || '');
+    const match = R.buildMatcher(data.employees);
+    const list = weekView().shifts.filter((s) => {
+      const d = s.originalShiftStart.slice(0, 10);
+      if (d < week || d > R.addDays(week, 6)) return false;
+      return !name || s.eventResources.some((r) =>
+        [r.userFullName, ...match(r.userFullName).map((e) => e.userName)].some((n) => R.normName(n).includes(name)));
+    });
+
+    $('#schedule-count').textContent = data.shifts.length
+      ? `${list.length} ca lặp lại mỗi tuần`
+      : 'Chưa có ca nào được lưu. Bấm "Nhập hàng loạt" hoặc "＋ Thêm ca làm".';
+    $('#f-week').value = week;
+    $('#q-week').value = week;
+    const box = $('#schedule');
+    renderCalendar(list, name);
+    box.replaceChildren();
+    if (!list.length) {
+      box.append(h('p', { className: 'card muted' },
+        data.shifts.length ? 'Nhân viên này không có ca nào.'
+          : 'Chưa có ca nào được lưu. Chỉ ca Published và lặp lại (isRecurred = true) mới được lấy. '));
+      return;
+    }
+    const cell = (label, text) => {
+      const td = h('td', null, text);
+      td.dataset.label = label;
+      return td;
+    };
+    const body = h('tbody');
+    let day = '';
+    for (const s of list) {
+      const d = DAYS[R.weekdayOf(s.originalShiftStart.slice(0, 10))];
+      if (d !== day) {
+        day = d;
+        body.append(h('tr', { className: 'day' }, h('td', { colSpan: 6 }, d)));
+      }
+      body.append(h('tr', null,
+        cell('Giờ', timeRange(s)),
+        cell('Nhân viên', staffNames(s)),
+        cell('Trạng thái', s.statusLabel),
+        cell('Địa chỉ', s.eventScheduleAddress),
+        cell('Loại', s.clientType),
+        cell('', h('button', { className: 'danger small', onclick: () => deleteShift(s) }, 'Xóa'))));
+    }
+    const head = ['Giờ', 'Nhân viên', 'Trạng thái', 'Địa chỉ', 'Loại', ''].map((t) => h('th', null, t));
+    box.append(h('table', null, h('thead', null, h('tr', null, head)), body));
+  }
+
+  // ---------- Lịch trực quan (FullCalendar) ----------
+  let calendar = null;
+
+  const suburb = (address) => {
+    const m = address.match(/([^,]+?)\s+(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s+\d{4}/i);
+    return m ? m[1].trim() : address;
+  };
+
+  function createCalendar() {
+    const narrow = window.innerWidth < 700;
+    calendar = new FullCalendar.Calendar($('#calendar'), {
+      locale: 'vi',
+      timeZone: 'UTC', // giữ nguyên ngày ghi trong dữ liệu
+      firstDay: 1,
+      initialDate: week,
+      initialView: narrow ? 'listWeek' : 'dayGridWeek',
+      headerToolbar: false,
+      dayHeaderContent: (info) => DAYS[(info.date.getUTCDay() + 6) % 7],
+      listDayFormat: { weekday: 'long' },
+      listDaySideFormat: false,
+      dayCellClassNames: 'plain-day',
+      height: 'auto',
+      eventOrder: 'order,sortKey',
+      eventContent: (info) => {
+        const p = info.event.extendedProps;
+        const chip = h('div', { className: 'chip ' + p.kind, title: p.tip || '' },
+          h('strong', null, info.event.title), p.detail ? h('span', null, p.detail) : null);
+        return { domNodes: [chip] };
+      },
+      eventClick: (info) => { if (info.event.extendedProps.shift) deleteShift(info.event.extendedProps.shift); },
+      dateClick: (info) => {
+        const day = R.weekdayOf(info.dateStr.slice(0, 10));
+        $$('#q-days input').forEach((c, i) => { c.checked = i === day; });
+        searched = false;
+        $('#search-result').replaceChildren();
+        showTab('search');
+        $('#q-start').focus();
+      },
+    });
+    calendar.render();
+  }
+
+  function calendarEvents(shifts, name, from, to) {
+    const view = weekView();
+    const match = R.buildMatcher(data.employees);
+    const events = shifts.map((s) => ({
+      title: `${s.originalShiftStart.slice(11)} - ${s.originalShiftEnd.slice(11)}`,
+      start: s.originalShiftStart.slice(0, 10),
+      allDay: true,
+      order: 1,
+      sortKey: s.originalShiftStart,
+      kind: 'shift',
+      shift: s,
+      detail: selected ? suburb(s.eventScheduleAddress) : `${staffNames(s)} · ${suburb(s.eventScheduleAddress)}`,
+      tip: `${staffNames(s)}\n${timeRange(s)}\n${s.eventScheduleAddress}\n${s.clientType}`,
+    }));
+    const isShown = (n) => !name ||
+      [n, ...match(n).map((e) => e.userName)].some((x) => R.normName(x).includes(name));
+    for (const x of data.holidays.filter((y) => isShown(y.name))) {
+      for (let d = x.startDate > from ? x.startDate : from; d <= x.endDate && d < to; d = R.addDays(d, 1)) {
+        events.push({ title: 'Nghỉ phép', start: d, allDay: true, order: 0, kind: 'leave', detail: selected ? '' : x.name });
+      }
+    }
+    const employee = data.employees.find((e) => e.userName === selected);
+    if (employee) {
+      const days = new Map();
+      for (const f of R.freeSlots(view, employee, from, to)) {
+        const d = f.start.slice(0, 10);
+        if (!days.has(d)) days.set(d, []);
+        days.get(d).push(`${f.start.slice(11)} - ${f.end.slice(11)}`);
+      }
+      for (const [d, ranges] of days) {
+        const all = ranges[0] === '06:00 - 22:00';
+        events.push({
+          title: all ? 'Rảnh cả ngày' : 'Rảnh',
+          start: d,
+          allDay: true,
+          order: 2,
+          kind: all ? 'free all' : 'free',
+          detail: all ? '' : ranges.join(', '),
+        });
+      }
+    }
+    return events;
+  }
+
+  function renderCalendar(list, name) {
+    if (!calendar) createCalendar();
+    calendar.gotoDate(week);
+    calendar.removeAllEventSources();
+    calendar.addEventSource((range, done) =>
+      done(calendarEvents(list, name, range.startStr.slice(0, 10), range.endStr.slice(0, 10))));
+  }
+
+  // ---------- Tìm nhân viên rảnh ----------
+  let searched = false;
+  const geo = R.buildGeo(window.AU_SUBURBS);
+  const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+
+  // gõ vào ô khu vực, trình duyệt tự lọc danh sách này
+  $('#suburbs').replaceChildren(...window.SYDNEY_SUBURBS.map(([n, pc]) =>
+    h('option', { value: `${titleCase(n)} ${pc}` })));
+
+  // Tên (hoặc phần đầu tên) hay postcode -> suburb Sydney khớp nhất
+  function sydneySuburb(text) {
+    const t = text.trim().toUpperCase().replace(/\s+/g, ' ');
+    const list = window.SYDNEY_SUBURBS;
+    return list.find(([n, pc]) => t === n || t === pc || t === `${n} ${pc}`) ||
+      list.find(([n, pc]) => `${n} ${pc}`.startsWith(t));
+  }
+
+  function updateEndTime() {
+    const [hh, mm] = $('#q-start').value.split(':').map(Number);
+    const hours = Number($('#q-hours').value);
+    const total = (hh * 60 + mm + Math.round(hours * 60)) % 1440;
+    const pad = (n) => String(n).padStart(2, '0');
+    $('#q-end').value = $('#q-start').value && hours > 0 && hours <= 24
+      ? `${pad(Math.floor(total / 60))}:${pad(total % 60)}` : '';
+  }
+  $('#q-days').replaceChildren(...DAYS.map((d, i) => h('label', null,
+    h('input', { type: 'checkbox', value: String(i), }), h('span', null, d))));
+
+  const distanceText = (d) => (d.km < 0.5 ? 'Cùng khu' : `${d.km.toFixed(1)} km`) +
+    ` · ${d.sameDay ? 'từ ca trong ngày ở' : 'từng làm ở'} ${titleCase(d.place)}`;
+
+  function renderSearch() {
+    if (!searched) return;
+    const box = $('#search-result');
+    box.replaceChildren();
+    if (!$('#search-form').checkValidity()) return;
+    if (!data.employees.length) {
+      box.append(h('p', { className: 'card muted' }, 'Chưa có danh sách nhân viên. Bấm "Nhập hàng loạt".'));
+      return;
+    }
+    const days = $$('#q-days input:checked').map((c) => Number(c.value));
+    if (!days.length) {
+      box.append(h('p', { className: 'warn' }, 'Hãy chọn ít nhất một thứ.'));
+      return;
+    }
+    const start = $('#q-start').value;
+    const end = $('#q-end').value;
+    const area = $('#q-area').value.trim();
+    const found = area ? sydneySuburb(area) : null;
+    const target = found ? geo(`${found[0]} NSW ${found[1]}`) : null;
+    if (area && !target) {
+      box.append(h('p', { className: 'warn' }, `Không có suburb Sydney nào khớp "${area}", danh sách chưa xếp theo khoảng cách.`));
+    }
+    const view = weekView();
+
+    const people = new Map(); // nhân viên -> các thứ rảnh
+    const onLeave = new Map();
+    for (const day of days) {
+      const res = R.findAvailable(view, { date: R.addDays(week, day), start, end });
+      const free = target ? R.sortByDistance(res.free, view, target, geo) : res.free;
+      for (const f of free) {
+        if (!people.has(f.employee)) people.set(f.employee, new Map());
+        people.get(f.employee).set(day, f);
+      }
+      for (const e of res.holiday) onLeave.set(e, [...(onLeave.get(e) || []), DAYS[day]]);
+    }
+    const results = [...people].map(([employee, free]) => ({
+      employee,
+      free,
+      distance: [...free.values()].map((f) => f.distance).filter(Boolean).sort((a, b) => a.km - b.km)[0] || null,
+    }));
+    const km = (r) => (r.distance ? r.distance.km : Infinity);
+    results.sort((a, b) => (target && km(a) !== km(b) ? (km(a) < km(b) ? -1 : 1) : 0) ||
+      b.free.size - a.free.size || a.employee.userName.localeCompare(b.employee.userName, 'vi'));
+
+    box.append(h('h2', null, `${results.length} nhân viên rảnh`),
+      h('p', { className: 'muted' }, `${start} - ${end}${end <= start ? ' (qua đêm)' : ''}` +
+        (target ? ` · xếp từ gần đến xa ${titleCase(target.name)}` : '')));
+
+    box.append(h('div', { className: 'grid' }, results.map((r) => h('div', { className: 'card person' },
+      h('div', { className: 'person-head' }, avatarOf(r.employee.userName),
+        h('div', null, h('strong', null, r.employee.userName),
+          target ? h('div', { className: 'distance' }, r.distance ? distanceText(r.distance) : 'Chưa rõ khu vực') : null)),
+      h('div', { className: 'day-pills' }, days.map((d) => h('span', {
+        className: r.free.has(d) ? 'on' : 'off',
+        title: r.free.has(d) ? 'Rảnh' : 'Không rảnh',
+      }, DAYS[d]))),
+      days.filter((d) => r.free.has(d) && r.free.get(d).nearest).map((d) => {
+        const s = r.free.get(d).nearest;
+        return h('div', { className: 'muted' }, `${DAYS[d]} có ca ${timeRange(s)} · ${suburb(s.eventScheduleAddress)}`);
+      })))));
+
+    if (onLeave.size) {
+      box.append(h('details', null, h('summary', null, `Đang nghỉ phép (${onLeave.size})`),
+        h('ul', null, [...onLeave].map(([e, list]) => h('li', null, `${e.userName}: ${list.join(', ')}`)))));
+    }
+  }
+
+  // ---------- Nghỉ phép ----------
+  function renderLeave() {
+    const today = todayDate();
+    const term = R.normName($('#l-name').value);
+    const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+    const list = data.holidays
+      .filter((x) => R.normName(x.name).includes(term))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'vi'));
+    const groups = [
+      ['Đang nghỉ', 'leave', list.filter((x) => x.startDate <= today && x.endDate >= today),
+        (x) => `còn ${daysBetween(today, x.endDate) + 1} ngày`],
+      ['Sắp tới', 'shift', list.filter((x) => x.startDate > today),
+        (x) => `bắt đầu sau ${daysBetween(today, x.startDate)} ngày`],
+    ].filter((g) => g[2].length);
+
+    $('#leave').replaceChildren(...(groups.length
+      ? groups.flatMap(([title, kind, items, note]) => [
+        h('h2', null, `${title} (${items.length})`),
+        h('div', { className: 'grid' }, items.map((x) => h('div', { className: 'chip leave-card ' + kind },
+          h('strong', null, x.name),
+          h('span', null, `${fmtDate(x.startDate)} → ${fmtDate(x.endDate)}`),
+          h('span', null, [`${daysBetween(x.startDate, x.endDate) + 1} ngày`, note(x)].filter(Boolean).join(' · ')),
+          h('div', { className: 'row' },
+            h('button', { type: 'button', className: 'small', onclick: () => editHoliday(x) }, 'Sửa'),
+            h('button', { type: 'button', className: 'small danger', onclick: () => deleteHoliday(x) }, 'Xóa'))))),
+      ])
+      : [h('p', { className: 'card muted' },
+        data.holidays.length ? 'Không có kỳ nghỉ nào khớp.' : 'Chưa có dữ liệu nghỉ phép. Bấm "Nhập hàng loạt".')]));
+  }
+
+  // ---------- Khu vực ----------
+  function renderRegions() {
+    const groups = R.groupByRegion(data);
+    $('#regions').replaceChildren(...(groups.length
+      ? [h('div', { className: 'grid' }, groups.map((g) => h('div', { className: 'card' },
+        h('h2', null, `${g.region} (${g.people.length})`),
+        h('ul', null, g.people.map((p) => h('li', null, p.employee.userName,
+          h('span', { className: 'muted' }, p.count ? ` · ${p.count} ca` : ' · chưa có ca có địa chỉ')))))))]
+      : [h('p', { className: 'card muted' }, 'Chưa có danh sách nhân viên.')]));
+  }
+
+  // ---------- Thêm / sửa / xóa thủ công ----------
+  const TYPES = [['casual', 'Casual'], ['part-time', 'Part-time'], ['full-time', 'Full-time']];
+  const typeOptions = (value) => TYPES.map(([v, label]) => h('option', { value: v, selected: v === value }, label));
+
+  // Lưu rồi vẽ lại; báo lỗi nếu bộ nhớ đầy
+  function commit(changes, messageId, text) {
+    try {
+      Object.entries(changes).forEach(([key, list]) => save(key, list));
+      if (messageId) showMessage($(messageId), text, true);
+      renderAll();
+      return true;
+    } catch (e) {
+      alert(e.message);
+      return false;
+    }
+  }
+
+  function deleteShift(shift) {
+    const match = R.buildMatcher(data.employees);
+    const me = data.employees.find((e) => e.userName === selected);
+    const mine = (r) => me && match(r.userFullName).includes(me);
+    const onlyMe = me && shift.eventResources.some(mine) && shift.eventResources.some((r) => !mine(r));
+    const day = DAYS[R.weekdayOf(shift.originalShiftStart.slice(0, 10))];
+    if (!confirm(`${onlyMe ? `Gỡ ${me.userName} khỏi ca` : 'Xóa ca'} ${day} ${timeRange(shift)} (${staffNames(shift)})?\n` +
+      'Áp dụng cho ca này ở mọi tuần.')) return;
+    const key = R.patternKey(shift);
+    commit({
+      shifts: data.shifts.flatMap((s) => {
+        if (R.patternKey(s) !== key) return [s];
+        return onlyMe ? [{ ...s, eventResources: s.eventResources.filter((r) => !mine(r)) }] : [];
+      }),
+    });
+  }
+
+  function deleteEmployee(employee) {
+    if (!confirm(`Xóa ${employee.userName}?\nKỳ nghỉ của người này cũng bị xóa; ca làm của họ chuyển thành chưa phân công.`)) return;
+    const match = R.buildMatcher(data.employees);
+    // chỉ gỡ khi tên khớp duy nhất người này
+    const isOnly = (name) => { const m = match(name); return m.length === 1 && m[0] === employee; };
+    commit({
+      employees: data.employees.filter((e) => e !== employee),
+      shifts: data.shifts.map((s) => ({ ...s, eventResources: s.eventResources.filter((r) => !isOnly(r.userFullName)) })),
+      holidays: data.holidays.filter((x) => !isOnly(x.name)),
+    }, '#staff-message', `Đã xóa ${employee.userName}.`);
+  }
+
+  function renderStaff() {
+    $('#staff').replaceChildren(data.employees.length
+      ? h('div', { className: 'grid' }, data.employees.slice()
+        .sort((a, b) => a.userName.localeCompare(b.userName, 'vi'))
+        .map((e) => h('div', { className: 'card' },
+          h('div', { className: 'person-head' }, avatarOf(e.userName), h('strong', null, e.userName)),
+          h('div', { className: 'row' },
+            h('select', {
+              ariaLabel: `Hợp đồng của ${e.userName}`,
+              onchange: (ev) => commit({
+                employees: data.employees.map((x) => (x === e ? { ...x, employmentType: ev.target.value } : x)),
+              }),
+            }, typeOptions(e.employmentType || 'casual')),
+            h('button', { type: 'button', className: 'danger', onclick: () => deleteEmployee(e) }, 'Xóa')))))
+      : h('p', { className: 'card muted' }, 'Chưa có nhân viên.'));
+
+    const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
+    for (const id of ['#s-who', '#h-who']) {
+      const select = $(id);
+      const previous = select.value;
+      select.replaceChildren(...names.map((n) => h('option', { value: n }, n)));
+      if (names.includes(previous)) select.value = previous;
+    }
+  }
+
+  $('#e-type').replaceChildren(...typeOptions('casual'));
+  $('#s-day').replaceChildren(...DAYS.map((d, i) => h('option', { value: String(i) }, d)));
+
+  $('#staff-form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const firstName = $('#e-first').value.trim();
+    const lastName = $('#e-last').value.trim();
+    const userName = `${firstName} ${lastName}`.trim();
+    if (!firstName || !lastName) return;
+    if (data.employees.some((e) => R.normName(e.userName) === R.normName(userName))) {
+      showMessage($('#staff-message'), `${userName} đã có trong danh sách.`, false);
+      return;
+    }
+    const employee = { userId: null, userName, firstName, lastName, employmentType: $('#e-type').value };
+    if (commit({ employees: [...data.employees, employee] }, '#staff-message', `Đã thêm ${userName}.`)) ev.target.reset();
+  };
+
+  $('#shift-form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const date = R.addDays(week, Number($('#s-day').value));
+    const start = $('#s-start').value;
+    const end = $('#s-end').value;
+    const shift = {
+      id: `manual-${Date.now()}`,
+      originalShiftStart: `${date}T${start}`,
+      originalShiftEnd: `${end <= start ? R.addDays(date, 1) : date}T${end}`,
+      statusLabel: 'Published',
+      clientType: $('#s-type').value.trim(),
+      isRecurred: true,
+      eventResources: [{ userFullName: $('#s-who').value }],
+      eventScheduleAddress: $('#s-address').value.trim(),
+    };
+    selected = $('#s-who').value;
+    commit({ shifts: [...data.shifts, shift] }, '#shift-message', `Đã thêm ca ${start} - ${end} cho ${selected}.`);
+  };
+
+  let editing = null; // kỳ nghỉ đang sửa
+  function stopEditing() {
+    editing = null;
+    $('#leave-form').reset();
+    $('#h-save').textContent = 'Thêm kỳ nghỉ';
+    $('#h-cancel').hidden = true;
+  }
+  function editHoliday(x) {
+    editing = x;
+    const owner = R.buildMatcher(data.employees)(x.name)[0];
+    const select = $('#h-who');
+    if (!owner) select.append(h('option', { value: x.name }, `${x.name} (không khớp nhân viên)`));
+    select.value = owner ? owner.userName : x.name;
+    $('#h-start').value = x.startDate;
+    $('#h-end').value = x.endDate;
+    $('#h-save').textContent = 'Lưu thay đổi';
+    $('#h-cancel').hidden = false;
+    $('#leave-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function deleteHoliday(x) {
+    if (!confirm(`Xóa kỳ nghỉ của ${x.name}?`)) return;
+    stopEditing();
+    commit({ holidays: data.holidays.filter((y) => y !== x) }, '#leave-message', 'Đã xóa kỳ nghỉ.');
+  }
+  $('#h-cancel').onclick = () => { stopEditing(); renderStaff(); };
+  $('#leave-form').onsubmit = (ev) => {
+    ev.preventDefault();
+    const record = { name: $('#h-who').value, startDate: $('#h-start').value, endDate: $('#h-end').value };
+    if (record.endDate < record.startDate) {
+      showMessage($('#leave-message'), 'Ngày kết thúc phải sau ngày bắt đầu.', false);
+      return;
+    }
+    const others = data.holidays.filter((x) => x !== editing);
+    const text = editing ? 'Đã lưu thay đổi.' : 'Đã thêm kỳ nghỉ.';
+    if (commit({ holidays: R.mergeHolidays(others, [record]).list }, '#leave-message', text)) stopEditing();
+  };
+
+  // ---------- Cảnh báo SCHADS ----------
+  function renderAward() {
+    const results = R.checkAward(data, weekView().shifts, week).filter((r) => r.issues.length);
+    const high = (r) => r.issues.filter((i) => i.level === 'high').length;
+    results.sort((a, b) => high(b) - high(a) || b.issues.length - a.issues.length);
+    $('#a-week').value = week;
+    $('#award-count').textContent = results.length;
+    $('#award-count').hidden = !results.length;
+    $('#award').replaceChildren(results.length
+      ? h('div', { className: 'grid' }, results.map((r) => h('div', { className: 'card' },
+        h('div', { className: 'person-head' }, avatarOf(r.employee.userName), h('div', null,
+          h('strong', null, r.employee.userName),
+          h('div', { className: 'muted' }, `${Math.round(r.total * 10) / 10} giờ/tuần · ${r.broken} ngày broken shift`))),
+        h('ul', null, r.issues.map((i) => h('li', { className: 'issue ' + i.level }, i.text))))))
+      : h('p', { className: 'card muted' }, 'Không phát hiện vấn đề nào trong tuần này.'));
+  }
+  $('#a-week').onchange = () => { if ($('#a-week').value) { week = R.mondayOf($('#a-week').value); renderAll(); } };
+
+  // ---------- Chung ----------
+  function renderWarnings() {
+    const box = $('#warnings');
+    box.replaceChildren(...loadErrors.map((m) => h('p', { className: 'warn' }, m)));
+    if (!data.employees.length) return;
+    const miss = R.unmatchedNames(data);
+    const add = (names, text) => {
+      if (!names.length) return;
+      box.append(h('details', { className: 'warn' }, h('summary', null, `⚠ ${names.length} ${text}`),
+        h('ul', null, names.map((n) => h('li', null, n)))));
+    };
+    add(miss.holidays, 'tên trong danh sách nghỉ phép không khớp nhân viên nào — những người này có thể vẫn hiện là "rảnh"');
+    add(miss.shifts, 'tên trong ca làm không có trong danh sách nhân viên');
+  }
+
+  function renderImport() {
+    for (const el of $$('.import')) {
+      $('.count', el).textContent = `(đang lưu ${data[el.dataset.kind].length})`;
+    }
+  }
+
+  function renderAll() {
+    renderImport();
+    renderWarnings();
+    renderStaff();
+    renderAward();
+    renderSchedule();
+    renderRegions();
+    renderLeave();
+    renderSearch();
+  }
+
+  function showMessage(el, text, ok, details = []) {
+    el.className = 'message ' + (ok ? 'ok' : 'error');
+    el.replaceChildren(h('p', null, text));
+    if (details.length) {
+      el.append(h('ul', null, details.slice(0, 10).map((d) => h('li', null, d))));
+      if (details.length > 10) el.append(h('p', null, `… và ${details.length - 10} lỗi khác.`));
+    }
+  }
+
+  // Mở tab Nghỉ phép: xóa hẳn các kỳ nghỉ có ngày kết thúc đã qua (kết thúc hôm nay vẫn giữ)
+  function purgePastHolidays() {
+    const current = data.holidays.filter((x) => x.endDate >= todayDate());
+    const removed = data.holidays.length - current.length;
+    $('#leave-message').replaceChildren();
+    if (!removed) return;
+    stopEditing();
+    commit({ holidays: current }, '#leave-message', `Đã tự xóa ${removed} kỳ nghỉ đã qua.`);
+  }
+
+  function showTab(name) {
+    if (name === 'leave') purgePastHolidays();
+    $$('header [data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $$('main > section').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
+    if (name === 'schedule' && calendar) calendar.updateSize(); // lịch cần đo lại khi vừa hiện ra
+  }
+  $$('header [data-tab]').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+
+  for (const el of $$('.import')) {
+    const key = el.dataset.kind;
+    const kind = KINDS[key];
+    const area = $('textarea', el);
+    const file = $('input[type=file]', el);
+    const msg = $('.message', el);
+
+    file.onchange = async () => {
+      if (!file.files[0]) return;
+      area.value = await file.files[0].text();
+      file.value = '';
+      showMessage(msg, 'Đã đọc file. Bấm "Nhập thêm" để lưu.', true);
+    };
+
+    $('.do-import', el).onclick = () => {
+      try {
+        const { records, errors, skippedIds = [] } = kind.parse(area.value);
+        if (!records.length && !skippedIds.length) return showMessage(msg, 'Không có record hợp lệ nào.', false, errors);
+        // ca đã lưu mà nay không còn Published/lặp lại thì gỡ đi
+        const skipped = new Set(skippedIds);
+        const kept = skipped.size ? data[key].filter((x) => !skipped.has(String(x.id))) : data[key];
+        const { list, added, updated } = kind.merge(kept, records);
+        save(key, list);
+        area.value = '';
+        showMessage(msg, `Đã lưu ${records.length} ${kind.label} (mới: ${added}, cập nhật: ${updated}` +
+          (errors.length ? `, lỗi: ${errors.length}` : '') + `). Tổng đang có: ${list.length}.` +
+          (skipped.size ? ` Không lưu ${skipped.size} ca không phải Published + lặp lại.` : ''), true, errors);
+        renderAll();
+      } catch (e) {
+        showMessage(msg, e.message, false);
+      }
+    };
+
+    $('.do-clear', el).onclick = () => {
+      if (!confirm(`Xóa toàn bộ ${kind.label} đã lưu?`)) return;
+      save(key, []);
+      showMessage(msg, `Đã xóa danh sách ${kind.label}.`, true);
+      renderAll();
+    };
+  }
+
+  // ---------- Sao lưu ----------
+  const backupMsg = $('#backup-message');
+
+  $('#export').onclick = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const now = new Date();
+    const stamp = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const a = h('a', { href: URL.createObjectURL(blob), download: `roster-backup-${stamp}.json` });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  $('#restore').onchange = async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const previous = { ...data };
+    try {
+      const backup = JSON.parse(await file.text());
+      const keys = Object.keys(KINDS);
+      if (!keys.every((k) => Array.isArray(backup[k]))) throw new Error('File này không phải backup của ứng dụng.');
+      // đi qua parser để chắc chắn dữ liệu đúng định dạng
+      const clean = {};
+      for (const k of keys) clean[k] = backup[k].length ? KINDS[k].parse(JSON.stringify(backup[k])).records : [];
+      if (!confirm('Dữ liệu hiện tại sẽ được THAY THẾ bằng dữ liệu trong backup. Tiếp tục?')) return;
+      keys.forEach((k) => save(k, clean[k]));
+      showMessage(backupMsg, `Đã khôi phục ${clean.employees.length} nhân viên, ${clean.shifts.length} ca làm, ${clean.holidays.length} kỳ nghỉ.`, true);
+    } catch (e) {
+      try { Object.keys(KINDS).forEach((k) => save(k, previous[k])); } catch (_) { /* giữ thông báo lỗi gốc */ }
+      showMessage(backupMsg, 'Không khôi phục được: ' + e.message, false);
+    } finally {
+      ev.target.value = '';
+      renderAll();
+    }
+  };
+
+  $('#clear-all').onclick = () => {
+    if (!confirm('Xóa toàn bộ nhân viên, ca làm và nghỉ phép? Không thể hoàn tác.')) return;
+    Object.keys(KINDS).forEach((k) => { save(k, []); });
+    loadErrors.length = 0;
+    $$('.import .message').forEach((m) => m.replaceChildren());
+    showMessage(backupMsg, 'Đã xóa toàn bộ dữ liệu.', true);
+    renderAll();
+  };
+
+  // ---------- Sự kiện lọc / tìm ----------
+  $('#f-view').onclick = () => {
+    const toTable = $('#schedule').hidden;
+    $('#schedule').hidden = !toTable;
+    $('#calendar-box').hidden = toTable;
+    $('#f-view').textContent = toTable ? 'Xem dạng lịch' : 'Xem dạng bảng';
+    if (!toTable) calendar.updateSize();
+  };
+  $('#p-search').oninput = renderPeople;
+  $('#l-name').oninput = renderLeave;
+  const setWeek = (date) => { if (date) week = R.mondayOf(date); };
+  $('#f-week').onchange = () => { setWeek($('#f-week').value); renderSchedule(); renderAward(); };
+  $('#q-week').onchange = () => { setWeek($('#q-week').value); renderSchedule(); renderAward(); };
+  $('#f-reset').onclick = () => { selected = ''; $('#p-search').value = ''; week = R.mondayOf(todayDate()); renderSchedule(); };
+  $('#search-form').onsubmit = (ev) => { ev.preventDefault(); searched = true; renderSearch(); };
+  // đổi điều kiện thì ẩn kết quả cũ để tránh đọc nhầm
+  $('#search-form').oninput = () => { updateEndTime(); searched = false; $('#search-result').replaceChildren(); };
+
+  dropUnwanted();
+  if (!data.employees.length) showTab('import');
+  renderAll();
+})();

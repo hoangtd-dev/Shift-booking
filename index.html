@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản lý lịch làm việc</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+  <div id="login">
+    <form id="login-form" class="card">
+      <h2>Đăng nhập</h2>
+      <label>Tên đăng nhập <input type="text" id="login-user" autocomplete="username" required></label>
+      <label>Mật khẩu <input type="password" id="login-pass" autocomplete="current-password" required></label>
+      <button type="submit" class="primary">Đăng nhập</button>
+      <p id="login-error" class="message error" role="alert"></p>
+    </form>
+  </div>
+
+  <header>
+    <h1>Quản lý lịch làm việc</h1>
+    <nav>
+      <button data-tab="search" class="active">Tìm nhân viên rảnh</button>
+      <button data-tab="schedule">Xem lịch</button>
+      <button data-tab="staff">Nhân viên</button>
+      <button data-tab="leave">Nghỉ phép</button>
+      <button data-tab="regions">Khu vực</button>
+      <button data-tab="award">Cảnh báo <span id="award-count" class="badge" hidden></span></button>
+    </nav>
+    <button type="button" class="small" data-tab="import">Nhập hàng loạt</button>
+    <button type="button" class="small" id="logout">Đăng xuất</button>
+  </header>
+
+  <main>
+    <div id="warnings"></div>
+
+    <section id="tab-search" class="active">
+      <form id="search-form" class="card controls">
+        <fieldset class="days">
+          <legend>Thứ cần người</legend>
+          <div id="q-days"></div>
+        </fieldset>
+        <label>Giờ bắt đầu <input type="time" id="q-start" required></label>
+        <label>Số giờ làm <input type="number" id="q-hours" min="0.5" max="24" step="0.5" required></label>
+        <label>Giờ kết thúc <input type="time" id="q-end" readonly tabindex="-1"></label>
+        <label>Khu vực (Sydney) <input type="search" id="q-area" list="suburbs" autocomplete="off"></label>
+        <datalist id="suburbs"></datalist>
+        <label>Tính nghỉ phép cho tuần có ngày <input type="date" id="q-week" required></label>
+        <button type="submit" class="primary">Tìm</button>
+      </form>
+      <div id="search-result"></div>
+    </section>
+
+    <section id="tab-schedule">
+      <div class="schedule-layout">
+        <aside class="card people">
+          <input type="search" id="p-search" aria-label="Tìm nhân viên">
+          <div id="people"></div>
+        </aside>
+        <div class="schedule-main">
+          <div class="toolbar">
+            <div>
+              <h2 id="who"></h2>
+              <p id="schedule-count" class="muted"></p>
+            </div>
+            <div class="row">
+              <label class="muted">Nghỉ phép tuần <input type="date" id="f-week"></label>
+              <button type="button" id="f-reset">Bỏ lọc</button>
+              <button type="button" id="f-view">Xem dạng bảng</button>
+            </div>
+          </div>
+          <details class="card add-box" id="shift-box">
+            <summary>＋ Thêm ca làm</summary>
+            <form id="shift-form" class="controls">
+              <label>Nhân viên <select id="s-who" required></select></label>
+              <label>Thứ <select id="s-day"></select></label>
+              <label>Bắt đầu <input type="time" id="s-start" required></label>
+              <label>Kết thúc <input type="time" id="s-end" required></label>
+              <label>Địa chỉ hoặc suburb <input type="text" id="s-address" required></label>
+              <label>Loại <input type="text" id="s-type" value="NDIS"></label>
+              <button type="submit" class="primary">Thêm ca</button>
+            </form>
+            <div id="shift-message" class="message"></div>
+          </details>
+          <div id="calendar-box" class="card">
+            <div class="legend">
+              <span class="chip shift">Ca làm</span>
+              <span class="chip free">Rảnh (06:00 - 22:00)</span>
+              <span class="chip leave">Nghỉ phép</span>
+              <span class="muted click-hint">Bấm vào ca để xóa, bấm chỗ trống để tìm ai rảnh.</span>
+            </div>
+            <div id="calendar"></div>
+          </div>
+          <div id="schedule" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-staff">
+      <form id="staff-form" class="card controls">
+        <label>Tên (first name) <input type="text" id="e-first" required></label>
+        <label>Họ (last name) <input type="text" id="e-last" required></label>
+        <label>Hợp đồng <select id="e-type"></select></label>
+        <button type="submit" class="primary">Thêm nhân viên</button>
+        <div id="staff-message" class="message"></div>
+      </form>
+      <div id="staff"></div>
+    </section>
+
+    <section id="tab-award">
+      <div class="toolbar">
+        <div>
+          <h2>Cảnh báo SCHADS</h2>
+          <p class="muted">Kiểm tra sơ bộ lịch tuần, không thay cho tư vấn pháp lý. Chưa xét sleepover, 24-hour care, thỏa thuận riêng hay chu kỳ 2 - 4 tuần.
+            <a href="https://awards.fairwork.gov.au/MA000100.html" target="_blank" rel="noreferrer">Xem Award MA000100</a></p>
+        </div>
+        <label class="muted">Tuần <input type="date" id="a-week"></label>
+      </div>
+      <div id="award"></div>
+    </section>
+
+    <section id="tab-leave">
+      <form id="leave-form" class="card controls">
+        <label>Nhân viên <select id="h-who" required></select></label>
+        <label>Từ ngày <input type="date" id="h-start" required></label>
+        <label>Đến ngày <input type="date" id="h-end" required></label>
+        <button type="submit" class="primary" id="h-save">Thêm kỳ nghỉ</button>
+        <button type="button" id="h-cancel" hidden>Hủy sửa</button>
+        <div id="leave-message" class="message"></div>
+      </form>
+      <div class="card controls">
+        <label>Tìm theo tên <input type="search" id="l-name"></label>
+      </div>
+      <div id="leave"></div>
+    </section>
+
+    <section id="tab-regions">
+      <p class="muted">Khu vực làm việc theo địa chỉ các ca. Một người làm nhiều khu sẽ xuất hiện ở nhiều mục.</p>
+      <div id="regions"></div>
+    </section>
+
+    <section id="tab-import">
+      <div class="card import" data-kind="employees">
+        <h2>Danh sách nhân viên <span class="count"></span></h2>
+        <textarea></textarea>
+        <div class="row">
+          <input type="file" accept=".json,.csv,.txt">
+          <button class="primary do-import">Nhập thêm</button>
+          <button class="danger do-clear">Xóa danh sách này</button>
+        </div>
+        <div class="message"></div>
+      </div>
+
+      <div class="card import" data-kind="shifts">
+        <h2>Danh sách ca làm <span class="count"></span></h2>
+        <textarea></textarea>
+        <div class="row">
+          <input type="file" accept=".json,.csv,.txt">
+          <button class="primary do-import">Nhập thêm</button>
+          <button class="danger do-clear">Xóa danh sách này</button>
+        </div>
+        <div class="message"></div>
+      </div>
+
+      <div class="card import" data-kind="holidays">
+        <h2>Danh sách nghỉ phép <span class="count"></span></h2>
+        <textarea></textarea>
+        <div class="row">
+          <input type="file" accept=".json,.csv,.txt">
+          <button class="primary do-import">Nhập thêm</button>
+          <button class="danger do-clear">Xóa danh sách này</button>
+        </div>
+        <div class="message"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sao lưu</h2>
+        <div class="row">
+          <button id="export">Xuất dữ liệu</button>
+          <label class="button">Nhập lại từ backup <input type="file" id="restore" accept=".json" hidden></label>
+          <button id="clear-all" class="danger">Xóa toàn bộ dữ liệu</button>
+        </div>
+        <div id="backup-message" class="message"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/fullcalendar.min.js"></script>
+  <script src="vendor/fullcalendar-vi.min.js"></script>
+  <script src="vendor/au-suburbs.js"></script>
+  <script src="vendor/sydney-suburbs.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+  <script src="auth-config.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>
