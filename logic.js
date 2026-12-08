@@ -139,6 +139,8 @@
       const record = { userId: Number.isFinite(userId) ? userId : null, userName, firstName, lastName };
       if (str(r.employmentType)) record.employmentType = str(r.employmentType);
       if (Array.isArray(r.unavailable)) record.unavailable = r.unavailable;
+      if (str(r.gender)) record.gender = str(r.gender);
+      if (Array.isArray(r.languages)) record.languages = r.languages.map(str).filter(Boolean);
       records.push(record);
     });
     return { records, errors };

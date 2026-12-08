@@ -299,6 +299,7 @@
       box.append(h('p', { className: 'warn' }, `Không có suburb Sydney nào khớp "${area}", danh sách chưa xếp theo khoảng cách.`));
     }
     const view = weekView();
+    const gender = $('#q-gender').value;
 
     const people = new Map(); // nhân viên -> các thứ rảnh
     const onLeave = new Map();
@@ -306,10 +307,11 @@
       const res = R.findAvailable(view, { date: R.addDays(week, day), start, end });
       const free = target ? R.sortByDistance(res.free, view, target, geo) : res.free;
       for (const f of free) {
+        if (gender && genderOf(f.employee) !== gender) continue;
         if (!people.has(f.employee)) people.set(f.employee, new Map());
         people.get(f.employee).set(day, f);
       }
-      for (const e of res.holiday) onLeave.set(e, [...(onLeave.get(e) || []), DAYS[day]]);
+      for (const e of res.holiday.filter((x) => !gender || genderOf(x) === gender)) onLeave.set(e, [...(onLeave.get(e) || []), DAYS[day]]);
     }
     const results = [...people].map(([employee, free]) => ({
       employee,
@@ -401,6 +403,19 @@
 
   // ---------- Thêm / sửa / xóa thủ công ----------
   const TYPES = [['casual', 'Casual'], ['part-time', 'Part-time'], ['full-time', 'Full-time']];
+  // Chưa chọn thì coi là female
+  const genderOf = (e) => e.gender || 'female';
+  const genderOptions = (value) => [['female', 'Female'], ['male', 'Male']]
+    .map(([v, label]) => h('option', { value: v, selected: v === value }, label));
+  const LANGUAGES = ['Vietnamese', 'English', 'Cambodia', 'Chinese'];
+  // Các nút bật/tắt, chọn được nhiều ngôn ngữ
+  const languageToggles = (chosen, onChange) => LANGUAGES.map((name) => h('label', null,
+    h('input', {
+      type: 'checkbox',
+      value: name,
+      checked: chosen.includes(name),
+      onchange: onChange ? (ev) => onChange(name, ev.target.checked) : null,
+    }), h('span', null, name)));
   const typeOptions = (value) => TYPES.map(([v, label]) => h('option', { value: v, selected: v === value }, label));
 
   // Lưu rồi vẽ lại; báo lỗi nếu bộ nhớ đầy
@@ -448,17 +463,30 @@
   function renderStaff() {
     const hours = new Map(R.checkAward(data, weekView().shifts, week).map((r) => [r.employee, r.total]));
     $('#staff').replaceChildren(data.employees.length
-      ? dataTable(['Nhân viên', 'Hợp đồng', 'Giờ / tuần', 'Thao tác'], data.employees.slice()
+      ? dataTable(['Nhân viên', 'Giới tính', 'Hợp đồng', 'Ngôn ngữ', 'Giờ / tuần', 'Thao tác'], data.employees.slice()
         .sort((a, b) => a.userName.localeCompare(b.userName, 'vi'))
         .map((e) => [
           h('button', { type: 'button', className: 'name-link', title: 'Xem chi tiết', onclick: () => openDetail(e) },
             nameCell(e.userName), h('span', { className: 'muted' }, '›')),
+          h('select', {
+            ariaLabel: `Giới tính của ${e.userName}`,
+            onchange: (ev) => commit({
+              employees: data.employees.map((x) => (x === e ? { ...x, gender: ev.target.value } : x)),
+            }),
+          }, genderOptions(genderOf(e))),
           h('select', {
             ariaLabel: `Hợp đồng của ${e.userName}`,
             onchange: (ev) => commit({
               employees: data.employees.map((x) => (x === e ? { ...x, employmentType: ev.target.value } : x)),
             }),
           }, typeOptions(e.employmentType || 'casual')),
+          h('div', { className: 'lang-picker' }, languageToggles(e.languages || [], (name, on) => commit({
+            employees: data.employees.map((x) => {
+              if (x !== e) return x;
+              const has = x.languages || [];
+              return { ...x, languages: LANGUAGES.filter((l) => (l === name ? on : has.includes(l))) };
+            }),
+          }))),
           `${Math.round(hours.get(e) * 10) / 10} giờ`,
           h('div', { className: 'actions' },
             h('button', { type: 'button', className: 'small danger', onclick: () => deleteEmployee(e) }, 'Xóa')),
@@ -474,6 +502,8 @@
     }
   }
 
+  $('#e-gender').replaceChildren(...genderOptions('female'));
+  $('#e-languages').replaceChildren(...languageToggles([]));
   $('#e-type').replaceChildren(...typeOptions('casual'));
   $('#s-day').replaceChildren(...DAYS.map((d, i) => h('option', { value: String(i) }, d)));
 
@@ -487,7 +517,8 @@
       showMessage($('#staff-message'), `${userName} đã có trong danh sách.`, false);
       return;
     }
-    const employee = { userId: null, userName, firstName, lastName, employmentType: $('#e-type').value };
+    const employee = { userId: null, userName, firstName, lastName, employmentType: $('#e-type').value, gender: $('#e-gender').value,
+      languages: $$('#e-languages input:checked').map((c) => c.value) };
     if (commit({ employees: [...data.employees, employee] }, '#staff-message', `Đã thêm ${userName}.`)) ev.target.reset();
   };
 

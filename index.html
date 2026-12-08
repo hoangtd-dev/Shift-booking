@@ -43,6 +43,11 @@
         <label>Giờ bắt đầu <input type="time" id="q-start" required></label>
         <label>Số giờ làm <input type="number" id="q-hours" min="0.5" max="24" step="0.5" required></label>
         <label>Giờ kết thúc <input type="time" id="q-end" readonly tabindex="-1"></label>
+        <label>Giới tính <select id="q-gender">
+          <option value="">Tất cả</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select></label>
         <label>Khu vực (Sydney) <input type="search" id="q-area" list="suburbs" autocomplete="off"></label>
         <datalist id="suburbs"></datalist>
         <label>Tính nghỉ phép cho tuần có ngày <input type="date" id="q-week" required></label>
@@ -101,7 +106,12 @@
       <form id="staff-form" class="card controls">
         <label>Tên (first name) <input type="text" id="e-first" required></label>
         <label>Họ (last name) <input type="text" id="e-last" required></label>
+        <label>Giới tính <select id="e-gender"></select></label>
         <label>Hợp đồng <select id="e-type"></select></label>
+        <fieldset class="lang-field">
+          <legend>Ngôn ngữ</legend>
+          <div id="e-languages" class="lang-picker"></div>
+        </fieldset>
         <button type="submit" class="primary">Thêm nhân viên</button>
         <div id="staff-message" class="message"></div>
       </form>
