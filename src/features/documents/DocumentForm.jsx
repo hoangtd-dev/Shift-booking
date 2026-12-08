@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
 import { Field, FormRow, Input, Textarea } from '../../components/ui/Field.jsx';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -26,7 +25,6 @@ export default function DocumentForm({ doc, onSave, onCancel }) {
   };
 
   return (
-    <Card title={doc.id ? 'Sửa tài liệu' : 'Tài liệu mới'}>
       <FormRow onSubmit={submit}>
         <Field label="Tiêu đề" className="basis-full"><Input required {...bind('title')} /></Field>
         <Field label="Danh mục"><Input list="doc-categories" {...bind('category')} /></Field>
@@ -39,6 +37,5 @@ export default function DocumentForm({ doc, onSave, onCancel }) {
         <Button type="submit" variant="primary">Lưu</Button>
         <Button onClick={onCancel}>Hủy</Button>
       </FormRow>
-    </Card>
   );
 }

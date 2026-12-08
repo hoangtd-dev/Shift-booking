@@ -1,7 +1,8 @@
+import Modal from '../../components/ui/Modal.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import Card, { Empty } from '../../components/ui/Card.jsx';
+import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Checkbox, Field, FormRow, Input } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
@@ -17,6 +18,7 @@ export default function BusyTimes({ employee }) {
   const { data, commit } = useData();
   const [form, setForm] = useState(EMPTY);
   const status = useMessage();
+  const [open, setOpen] = useState(false);
   const { edit, remove } = useCan('staff');
   const change = (changes) => setForm({ ...form, ...changes });
 
@@ -33,7 +35,7 @@ export default function BusyTimes({ employee }) {
     // cùng thứ và giờ thì ghi đè, không thêm trùng
     const kept = (employee.unavailable || []).filter((u) => !(days.includes(u.day) && u.start === start && u.end === end));
     if (save(kept.concat(days.map((day) => ({ day, start, end, note }))), `Đã thêm giờ bận cho ${employee.userName}.`)) {
-      change({ days: [], note: '' });
+      setOpen(false);
     }
   };
 
@@ -54,8 +56,13 @@ export default function BusyTimes({ employee }) {
 
   return (
     <>
-      {!edit && <h2 className="mb-2.5">Giờ bận do việc riêng</h2>}
-      {edit && <Card title="Giờ bận do việc riêng">
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
+        <h2>Giờ bận do việc riêng</h2>
+        {edit && <Button variant="primary" onClick={() => { setForm(EMPTY); status.clear(); setOpen(true); }}>＋ Thêm giờ bận</Button>}
+      </div>
+      {!open && <Message message={status.message} />}
+      {open && (
+        <Modal title="Thêm giờ bận" onClose={() => setOpen(false)}>
         <FormRow onSubmit={submit}>
           <ToggleGroup legend="Bận vào các thứ" className="basis-full" options={DAYS.map((d, i) => [i, d])}
             selected={form.days} onChange={(days) => change({ days })} />
@@ -66,7 +73,8 @@ export default function BusyTimes({ employee }) {
           <Button type="submit" variant="primary">Thêm giờ bận</Button>
           <Message message={status.message} />
         </FormRow>
-      </Card>}
+        </Modal>
+      )}
       {list.length
         ? <DataTable columns={remove ? columns : columns.slice(0, -1)} rows={list} rowKey={(u, i) => `${u.day}-${u.start}-${u.end}-${i}`} />
         : <Empty>{employee.userName} chưa có giờ bận riêng nào.</Empty>}

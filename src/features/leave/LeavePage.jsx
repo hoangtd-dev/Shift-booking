@@ -1,8 +1,10 @@
+import Modal from '../../components/ui/Modal.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { Field, Input } from '../../components/ui/Field.jsx';
-import { useMessage } from '../../components/ui/Message.jsx';
+import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import LeaveForm from './LeaveForm.jsx';
@@ -12,9 +14,8 @@ export default function LeavePage({ active }) {
   const { data, commit } = useData();
   const status = useMessage();
   const { edit: canEdit, remove } = useCan('leave');
-  const [editing, setEditing] = useState(null); // kỳ nghỉ đang sửa
+  const [adding, setAdding] = useState(false);
   const [term, setTerm] = useState('');
-  const formRef = useRef(null);
 
   // Mở tab: xóa hẳn các kỳ nghỉ có ngày kết thúc đã qua (kết thúc hôm nay vẫn giữ)
   useEffect(() => {
@@ -23,26 +24,25 @@ export default function LeavePage({ active }) {
     const current = data.holidays.filter((x) => x.endDate >= todayDate());
     const removed = data.holidays.length - current.length;
     if (removed && commit({ holidays: current })) {
-      setEditing(null);
       status.ok(`Đã tự xóa ${removed} kỳ nghỉ đã qua.`);
     }
   }, [active]);
 
-  const edit = (holiday) => {
-    setEditing(holiday);
-    formRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  };
-
   return (
     <>
-      {canEdit && <div ref={formRef}>
-        <LeaveForm key={editing ? `${editing.name}|${editing.startDate}|${editing.endDate}` : 'new'}
-          editing={editing} onDone={() => setEditing(null)} status={status} />
-      </div>}
       <Card>
-        <Field label="Tìm theo tên" className="max-w-xs"><Input type="search" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Tìm theo tên" className="max-w-xs"><Input type="search" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
+          {canEdit && <Button variant="primary" className="ml-auto" onClick={() => { status.clear(); setAdding(true); }}>＋ Thêm kỳ nghỉ</Button>}
+        </div>
+        <Message message={status.message} />
       </Card>
-      <LeaveTable term={term} canEdit={canEdit} canRemove={remove} onEdit={edit} onDeleted={() => { setEditing(null); status.ok('Đã xóa kỳ nghỉ.'); }} />
+      {adding && (
+        <Modal title="Thêm kỳ nghỉ" onClose={() => setAdding(false)}>
+          <LeaveForm onSaved={() => { setAdding(false); status.ok('Đã thêm kỳ nghỉ.'); }} />
+        </Modal>
+      )}
+      <LeaveTable term={term} canEdit={canEdit} canRemove={remove} status={status} />
     </>
   );
 }

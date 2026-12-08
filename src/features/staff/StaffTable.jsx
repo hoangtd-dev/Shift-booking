@@ -1,3 +1,4 @@
+import { matchesFilters } from './StaffFilters.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
@@ -16,7 +17,7 @@ import { useUi } from '../../state/UiContext.jsx';
 import { useApprove } from './useApprove.js';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
 
-export default function StaffTable({ status }) {
+export default function StaffTable({ status, filters }) {
   const { data, commit } = useData();
   const { week, openDetail } = useUi();
   const approve = useApprove();
@@ -92,5 +93,7 @@ export default function StaffTable({ status }) {
       ),
     },
   ];
-  return <DataTable columns={columns} rows={[...data.employees].sort(byName)} rowKey={(e) => e.userName} />;
+  const rows = data.employees.filter((e) => matchesFilters(e, filters)).sort(byName);
+  if (!rows.length) return <Empty>Không có nhân viên nào khớp bộ lọc.</Empty>;
+  return <DataTable columns={columns} rows={rows} rowKey={(e) => e.userName} />;
 }

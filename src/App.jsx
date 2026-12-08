@@ -14,6 +14,7 @@ import { DataProvider } from './state/DataContext.jsx';
 import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
+  ['documents', 'Document', DocumentsPage],
   ['search', 'Tìm nhân viên rảnh', SearchPage],
   ['schedule', 'Xem lịch', SchedulePage],
   ['staff', 'Nhân viên', StaffPage],
@@ -21,7 +22,6 @@ const PAGES = [
   ['leave', 'Nghỉ phép', LeavePage],
   ['regions', 'Khu vực', RegionsPage],
   ['award', 'Cảnh báo', AwardPage],
-  ['documents', 'Document', DocumentsPage],
 ];
 
 function Layout({ onLogout }) {

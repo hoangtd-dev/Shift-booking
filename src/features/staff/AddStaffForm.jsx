@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
 import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
 import Message from '../../components/ui/Message.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
@@ -10,7 +9,7 @@ import { useData } from '../../state/DataContext.jsx';
 
 const EMPTY = { firstName: '', lastName: '', gender: 'female', employmentType: 'casual', languages: [] };
 
-export default function AddStaffForm({ status }) {
+export default function AddStaffForm({ status, onDone }) {
   const { data, commit } = useData();
   const [form, setForm] = useState(EMPTY);
   const bind = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
@@ -28,12 +27,11 @@ export default function AddStaffForm({ status }) {
     const employee = { userId: null, ...form, userName, firstName, lastName };
     if (commit({ employees: [...data.employees, employee] })) {
       status.ok(`Đã thêm ${userName}.`);
-      setForm(EMPTY);
+      onDone();
     }
   };
 
   return (
-    <Card>
       <FormRow onSubmit={submit}>
         <Field label="Tên (first name)"><Input required {...bind('firstName')} /></Field>
         <Field label="Họ (last name)"><Input required {...bind('lastName')} /></Field>
@@ -44,6 +42,5 @@ export default function AddStaffForm({ status }) {
         <Button type="submit" variant="primary">Thêm nhân viên</Button>
         <Message message={status.message} />
       </FormRow>
-    </Card>
   );
 }

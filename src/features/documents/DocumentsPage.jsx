@@ -1,3 +1,4 @@
+import Modal from '../../components/ui/Modal.jsx';
 import { useState } from 'react';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -31,7 +32,8 @@ export default function DocumentsPage() {
   };
 
   let main = <Empty>{data.documents.length ? 'Chọn một tài liệu để xem.' : 'Chưa có tài liệu nào.'}</Empty>;
-  if (editing && edit) main = <DocumentForm key={editing.id || 'new'} doc={editing} onSave={save} onCancel={() => setEditing(null)} />;
+  const form = editing && edit && <DocumentForm key={editing.id || 'new'} doc={editing} onSave={save} onCancel={() => setEditing(null)} />;
+  if (form && editing.id) main = <Card title="Sửa tài liệu">{form}</Card>;
   else if (open) main = <DocumentView doc={open} onEdit={edit ? () => setEditing(open) : null} onDelete={() => remove(open)} />;
 
   return (
@@ -42,6 +44,7 @@ export default function DocumentsPage() {
         <DocumentTree documents={shown} selected={openId} onSelect={(id) => { setOpenId(id); setEditing(null); }} />
       </Card>
       {main}
+      {form && !editing.id && <Modal title="Tài liệu mới" onClose={() => setEditing(null)}>{form}</Modal>}
     </div>
   );
 }
