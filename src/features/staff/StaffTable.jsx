@@ -3,7 +3,6 @@ import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { NameCell } from '../../components/ui/Avatar.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Select } from '../../components/ui/Field.jsx';
@@ -43,7 +42,7 @@ export default function StaffTable({ status, filters }) {
       header: 'Staff member',
       cell: (e) => (
         <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
-          <NameCell name={e.userName} /><PendingBadge employee={e} /><span className="text-muted">›</span>
+          <strong>{e.userName}</strong><PendingBadge employee={e} /><span className="text-muted">›</span>
         </button>
       ),
     },

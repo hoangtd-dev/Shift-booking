@@ -1,7 +1,6 @@
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import { PendingBadge } from '../../components/ui/Badge.jsx';
-import Avatar from '../../components/ui/Avatar.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
@@ -39,7 +38,6 @@ export default function StaffDetailPage() {
     <>
       <Toolbar>
         <div className="flex items-center gap-3">
-          <Avatar name={employee.userName} />
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
           {canApprove && isPending(employee) && <Button size="sm" variant="success" onClick={() => approve(employee)}>Approve</Button>}

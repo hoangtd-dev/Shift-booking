@@ -33,9 +33,3 @@ export const suburb = (address) => {
 export const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 export const distanceText = (d) => `${d.km < 0.5 ? 'Same area' : `${d.km.toFixed(1)} km`} · ${
   d.sameDay ? 'from a same-day shift in' : 'has worked in'} ${titleCase(d.place)}`;
-
-export const initials = (name) => {
-  const words = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/);
-  return ((words[0][0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
-};
-export const colorOf = (text) => `hsl(${[...text].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 360, 7)}, 55%, 42%)`;

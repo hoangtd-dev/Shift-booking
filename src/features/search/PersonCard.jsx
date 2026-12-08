@@ -1,4 +1,3 @@
-import Avatar from '../../components/ui/Avatar.jsx';
 import { PendingBadge } from '../../components/ui/Badge.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { cn } from '../../lib/cn.js';
@@ -8,7 +7,6 @@ export default function PersonCard({ result: { employee, free, distance }, days,
   return (
     <Card>
       <div className="mb-2.5 flex items-center gap-3">
-        <Avatar name={employee.userName} />
         <div>
           <strong className="text-[15px]">{employee.userName}</strong><PendingBadge employee={employee} />
           {showDistance && <div className="text-[12.5px] font-medium text-brand-text">{distance ? distanceText(distance) : 'Area unknown'}</div>}

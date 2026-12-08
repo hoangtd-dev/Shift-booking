@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { mergeHolidays } from '../../lib/merge.js';
-import { NameCell } from '../../components/ui/Avatar.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
@@ -46,7 +45,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     ? <Input type="date" aria-label={label} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
     : fmtDate(x[key]));
   const columns = [
-    { header: 'Staff member', cell: (x) => <NameCell name={x.name} /> },
+    { header: 'Staff member', cell: (x) => <strong>{x.name}</strong> },
     { header: 'From date', cell: (x) => dateCell(x, 'startDate', 'From date') },
     { header: 'To date', cell: (x) => dateCell(x, 'endDate', 'To date') },
     { header: 'Days', cell: (x) => daysBetween(x.startDate, x.endDate) + 1 },

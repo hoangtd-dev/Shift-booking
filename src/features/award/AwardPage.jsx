@@ -1,4 +1,3 @@
-import Avatar from '../../components/ui/Avatar.jsx';
 import Card, { CardGrid, Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
@@ -32,7 +31,6 @@ export default function AwardPage() {
           {results.map((r) => (
             <Card key={r.employee.userName}>
               <div className="mb-2.5 flex items-center gap-3">
-                <Avatar name={r.employee.userName} />
                 <div>
                   <strong className="text-[15px]">{r.employee.userName}</strong>
                   <div className="text-[13px] text-muted">{hoursText(r.total)}/week · {hoursText(r.fortnight)}/fortnight · {r.broken} broken shift day(s)</div>
