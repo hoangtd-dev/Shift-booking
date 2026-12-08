@@ -994,6 +994,84 @@
     }
   };
 
+  // ---------- Thay ca ----------
+  let swapShifts = [];
+
+  function renderSwapOptions() {
+    const select = $('#w-who');
+    const previous = select.value;
+    const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
+    select.replaceChildren(...names.map((n) => h('option', { value: n }, n)));
+    if (names.includes(previous)) select.value = previous;
+    $('#w-week').value = week;
+
+    const employee = data.employees.find((e) => e.userName === select.value);
+    const chosen = $('#w-shift').value;
+    swapShifts = employee ? weekView().shifts.filter((s) => {
+      const d = s.originalShiftStart.slice(0, 10);
+      return d >= week && d <= R.addDays(week, 6) && !R.isCancelled(s) && isOf(employee)(s);
+    }) : [];
+    const values = swapShifts.map((s) => `${s.id}|${s.originalShiftStart}`);
+    $('#w-shift').replaceChildren(...(swapShifts.length
+      ? swapShifts.map((s, i) => h('option', { value: values[i] },
+        `${DAYS[R.weekdayOf(s.originalShiftStart.slice(0, 10))]} ${timeRange(s)} · ${suburb(s.eventScheduleAddress)}`))
+      : [h('option', { value: '' }, 'Không có ca trong tuần này')]));
+    if (values.includes(chosen)) $('#w-shift').value = chosen;
+    $('#swap-result').replaceChildren(); // dữ liệu đổi thì gợi ý cũ không còn đúng
+  }
+
+  const selectedSwap = () => swapShifts.find((s) => `${s.id}|${s.originalShiftStart}` === $('#w-shift').value);
+
+  function suggest() {
+    const shift = selectedSwap();
+    const box = $('#swap-result');
+    box.replaceChildren();
+    if (!shift) return;
+    let range = null;
+    if ($('#w-flex').checked) {
+      range = { from: $('#w-from').value, to: $('#w-to').value };
+      const length = (Date.parse(shift.originalShiftEnd + 'Z') - Date.parse(shift.originalShiftStart + 'Z')) / 60000;
+      const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+      if (!range.from || !range.to || mins(range.to) - mins(range.from) < length) {
+        box.append(h('p', { className: 'warn' }, `Khung giờ linh hoạt phải đủ chứa ca dài ${hoursText(length / 60)} trong cùng ngày.`));
+        return;
+      }
+    }
+    const res = R.suggestReplacements(data, shift, { window: range, gender: $('#w-gender').value, geo });
+    for (const c of res.current) {
+      box.append(h('p', { className: 'muted' }, `Hiện tại: ${c.employee.userName}` +
+        (c.distance ? ` · ${distanceText(c.distance)}` : ' · chưa rõ khoảng cách')));
+    }
+    box.append(h('h2', null, `${res.candidates.length} người có thể thay`));
+    box.append(res.candidates.length
+      ? dataTable(['Nhân viên', 'Giờ đề xuất', 'Khoảng cách', 'Giờ sau khi nhận (1 / 2 tuần)', 'SCHADS'], res.candidates.map((c) => [
+        h('div', null, nameCell(c.employee.userName), pendingBadge(c.employee)),
+        h('div', null, h('strong', null, `${c.start} - ${c.end}`),
+          c.start === shift.originalShiftStart.slice(11) ? null : h('div', { className: 'muted' }, 'đổi giờ'),
+          c.otherTimes ? h('div', { className: 'muted' }, `còn ${c.otherTimes} khung khác`) : null),
+        c.distance ? distanceText(c.distance) : 'Chưa rõ',
+        `${hoursText(c.total)} / ${hoursText(c.fortnight)}`,
+        c.issues.length
+          ? h('div', null, h('span', { className: 'status soon' }, 'Cần kiểm tra'), c.issues.map((i) => h('div', { className: 'muted' }, i.text)))
+          : h('span', { className: 'status ok' }, 'Không phát sinh'),
+      ]))
+      : h('p', { className: 'card muted' }, 'Không tìm được ai phù hợp. Thử bỏ lọc giới tính hoặc nới khung giờ.'));
+    if (res.rejected.length) {
+      box.append(h('details', null, h('summary', null, `Rảnh nhưng sẽ vi phạm SCHADS (${res.rejected.length})`),
+        h('ul', null, res.rejected.map((c) => h('li', null,
+          `${c.employee.userName}: ${c.issues.filter((i) => i.level === 'high').map((i) => i.text).join(' ')}`)))));
+    }
+  }
+
+  $('#swap-form').onsubmit = (ev) => { ev.preventDefault(); suggest(); };
+  $('#w-who').onchange = renderSwapOptions;
+  $('#w-week').onchange = () => { if ($('#w-week').value) { week = R.mondayOf($('#w-week').value); renderAll(); } };
+  for (const id of ['#w-shift', '#w-gender', '#w-from', '#w-to']) $(id).onchange = () => $('#swap-result').replaceChildren();
+  $('#w-flex').onchange = () => {
+    $$('.flex-time').forEach((el) => { el.hidden = !$('#w-flex').checked; });
+    $('#swap-result').replaceChildren();
+  };
+
   // ---------- Cảnh báo SCHADS ----------
   function renderAward() {
     const results = R.awardReport(data, week).filter((r) => r.issues.length);
@@ -1030,6 +1108,7 @@
     renderWarnings();
     renderStaff();
     renderDetail();
+    renderSwapOptions();
     renderAward();
     renderSchedule();
     renderRegions();

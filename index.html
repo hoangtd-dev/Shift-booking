@@ -23,6 +23,7 @@
       <button data-tab="search" class="active">Tìm nhân viên rảnh</button>
       <button data-tab="schedule">Xem lịch</button>
       <button data-tab="staff">Nhân viên</button>
+      <button data-tab="swap">Thay ca</button>
       <button data-tab="leave">Nghỉ phép</button>
       <button data-tab="regions">Khu vực</button>
       <button data-tab="award">Cảnh báo <span id="award-count" class="badge" hidden></span></button>
@@ -180,6 +181,25 @@
         </div>
         <div id="d-message" class="message"></div>
       </div>
+    </section>
+
+    <section id="tab-swap">
+      <form id="swap-form" class="card controls">
+        <h2 class="full">Gợi ý người thay ca</h2>
+        <label>Nhân viên hiện tại <select id="w-who" required></select></label>
+        <label>Tuần <input type="date" id="w-week" required></label>
+        <label>Ca cần thay <select id="w-shift" required></select></label>
+        <label>Giới tính <select id="w-gender">
+          <option value="">Tất cả</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+        </select></label>
+        <label class="inline"><input type="checkbox" id="w-flex"> Khách cho đổi giờ</label>
+        <label class="flex-time" hidden>Sớm nhất bắt đầu <input type="time" id="w-from"></label>
+        <label class="flex-time" hidden>Muộn nhất kết thúc <input type="time" id="w-to"></label>
+        <button type="submit" class="primary">Gợi ý</button>
+      </form>
+      <div id="swap-result"></div>
     </section>
 
     <section id="tab-award">
