@@ -15,13 +15,13 @@ import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
   ['documents', 'Document', DocumentsPage],
-  ['search', 'Tìm nhân viên rảnh', SearchPage],
-  ['schedule', 'Xem lịch', SchedulePage],
-  ['staff', 'Nhân viên', StaffPage],
-  ['swap', 'Thay ca', SwapPage],
-  ['leave', 'Nghỉ phép', LeavePage],
-  ['regions', 'Khu vực', RegionsPage],
-  ['award', 'Cảnh báo', AwardPage],
+  ['search', 'Find available staff', SearchPage],
+  ['schedule', 'Schedule', SchedulePage],
+  ['staff', 'Staff', StaffPage],
+  ['swap', 'Swap shift', SwapPage],
+  ['leave', 'Leave', LeavePage],
+  ['regions', 'Areas', RegionsPage],
+  ['award', 'Warnings', AwardPage],
 ];
 
 function Layout({ onLogout }) {

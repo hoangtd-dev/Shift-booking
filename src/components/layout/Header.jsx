@@ -17,7 +17,7 @@ export default function Header({ tabs, onLogout }) {
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-bg/80 px-6 py-3 backdrop-blur-md max-[800px]:static max-[800px]:px-3">
       <h1 className="flex items-center gap-2.5 text-base font-bold">
         <span className="size-6.5 rounded-lg bg-linear-135 from-[#9d8bff] to-[#5b46f0] shadow-lg shadow-brand/50" />
-        Quản lý lịch làm việc
+        Roster management
       </h1>
       <nav className="flex gap-0.5 rounded-xl border border-line bg-surface p-1 max-[800px]:w-full max-[800px]:overflow-x-auto">
         {tabs.map(([id, label]) => (
@@ -30,8 +30,8 @@ export default function Header({ tabs, onLogout }) {
         ))}
       </nav>
       <div className="flex gap-2">
-        <Button size="sm" variant={current === 'data' ? 'default' : 'ghost'} onClick={() => setTab('data')}>Dữ liệu</Button>
-        <Button size="sm" variant="ghost" onClick={onLogout}>Đăng xuất ({username})</Button>
+        <Button size="sm" variant={current === 'data' ? 'default' : 'ghost'} onClick={() => setTab('data')}>Data</Button>
+        <Button size="sm" variant="ghost" onClick={onLogout}>Sign out ({username})</Button>
       </div>
     </header>
   );

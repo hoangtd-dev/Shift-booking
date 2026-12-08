@@ -40,7 +40,7 @@ export default function SwapPage() {
       range = { from: form.from, to: form.to };
       const length = minutes(shift.originalShiftEnd) - minutes(shift.originalShiftStart);
       if (!range.from || !range.to || toMinutes(range.to) - toMinutes(range.from) < length) {
-        setOutcome({ data, week, error: `Khung giờ linh hoạt phải đủ chứa ca dài ${hoursText(length / 60)} trong cùng ngày.` });
+        setOutcome({ data, week, error: `The flexible window must fit a ${hoursText(length / 60)} shift within the same day.` });
         return;
       }
     }
@@ -49,25 +49,25 @@ export default function SwapPage() {
 
   return (
     <>
-      <Card title="Gợi ý người thay ca">
+      <Card title="Suggest a replacement">
         <FormRow onSubmit={submit}>
-          <Field label="Nhân viên hiện tại"><Select required value={who} options={names.map((n) => [n, n])} onChange={(e) => change({ who: e.target.value })} /></Field>
-          <Field label="Tuần"><Input type="date" required value={week} onChange={(e) => pickWeek(e.target.value)} /></Field>
-          <Field label="Ca cần thay">
+          <Field label="Current staff member"><Select required value={who} options={names.map((n) => [n, n])} onChange={(e) => change({ who: e.target.value })} /></Field>
+          <Field label="Week"><Input type="date" required value={week} onChange={(e) => pickWeek(e.target.value)} /></Field>
+          <Field label="Shift to cover">
             <Select required value={shift ? idOf(shift) : ''} onChange={(e) => change({ shift: e.target.value })}
               options={shifts.length
                 ? shifts.map((s) => [idOf(s), `${dayOf(s)} ${timeRange(s)} · ${suburb(s.eventScheduleAddress)}`])
-                : [['', 'Không có ca trong tuần này']]} />
+                : [['', 'No shifts this week']]} />
           </Field>
-          <Field label="Giới tính"><Select value={form.gender} options={[['', 'Tất cả'], ...GENDER_OPTIONS]} onChange={(e) => change({ gender: e.target.value })} /></Field>
-          <Checkbox label="Khách cho đổi giờ" checked={form.flex} onChange={(flex) => change({ flex })} />
+          <Field label="Gender"><Select value={form.gender} options={[['', 'All'], ...GENDER_OPTIONS]} onChange={(e) => change({ gender: e.target.value })} /></Field>
+          <Checkbox label="Client allows a time change" checked={form.flex} onChange={(flex) => change({ flex })} />
           {form.flex && (
             <>
-              <Field label="Sớm nhất bắt đầu"><Input type="time" value={form.from} onChange={(e) => change({ from: e.target.value })} /></Field>
-              <Field label="Muộn nhất kết thúc"><Input type="time" value={form.to} onChange={(e) => change({ to: e.target.value })} /></Field>
+              <Field label="Earliest start"><Input type="time" value={form.from} onChange={(e) => change({ from: e.target.value })} /></Field>
+              <Field label="Latest finish"><Input type="time" value={form.to} onChange={(e) => change({ to: e.target.value })} /></Field>
             </>
           )}
-          <Button type="submit" variant="primary">Gợi ý</Button>
+          <Button type="submit" variant="primary">Suggest</Button>
         </FormRow>
       </Card>
       {current?.error && <Warning>{current.error}</Warning>}

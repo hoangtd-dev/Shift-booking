@@ -10,7 +10,7 @@ export function write(changes) {
   try {
     for (const [key, list] of Object.entries(changes)) localStorage.setItem(key, JSON.stringify(list));
   } catch {
-    throw new Error('Không lưu được: bộ nhớ trình duyệt đã đầy hoặc bị chặn. Hãy xuất backup rồi xóa bớt ca cũ.');
+    throw new Error('Could not save: browser storage is full or blocked. Export a backup, then delete old shifts.');
   }
 }
 
@@ -23,7 +23,7 @@ export function load() {
       data[key] = Array.isArray(v) ? v : [];
     } catch {
       data[key] = [];
-      errors.push(`Không đọc được dữ liệu "${key}" đã lưu.`);
+      errors.push(`Could not read the saved "${key}" data.`);
     }
   }
   // gỡ các ca không thỏa điều kiện, kể cả dữ liệu lưu từ trước
@@ -45,7 +45,7 @@ export function downloadBackup(data, date) {
 // Đi qua parser để chắc chắn dữ liệu đúng định dạng
 export function parseBackup(text) {
   const backup = JSON.parse(text);
-  if (!REQUIRED.every((k) => Array.isArray(backup[k]))) throw new Error('File này không phải backup của ứng dụng.');
+  if (!REQUIRED.every((k) => Array.isArray(backup[k]))) throw new Error('This file is not a backup from this app.');
   const clean = Object.fromEntries(REQUIRED.map((k) =>
     [k, backup[k].length ? PARSERS[k](JSON.stringify(backup[k])).records : []]));
   if (Array.isArray(backup.documents)) clean.documents = parseDocuments(backup.documents);

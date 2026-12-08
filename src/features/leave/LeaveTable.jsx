@@ -15,10 +15,10 @@ const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400
 
 function Status({ holiday: { startDate, endDate } }) {
   const today = todayDate();
-  if (startDate > today) return <Badge tone="brand">Sắp tới · còn {daysBetween(today, startDate)} ngày nữa</Badge>;
+  if (startDate > today) return <Badge tone="brand">Upcoming · in {daysBetween(today, startDate)} day(s)</Badge>;
   return endDate >= today
-    ? <Badge tone="bad">Đang nghỉ · còn {daysBetween(today, endDate) + 1} ngày</Badge>
-    : <Badge>Đã qua</Badge>;
+    ? <Badge tone="bad">On leave · {daysBetween(today, endDate) + 1} day(s) left</Badge>
+    : <Badge>Past</Badge>;
 }
 
 export default function LeaveTable({ term, canEdit, canRemove, status }) {
@@ -27,44 +27,44 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
   const list = data.holidays
     .filter((x) => normName(x.name).includes(normName(term)))
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'vi'));
-  if (!list.length) return <Empty>{data.holidays.length ? 'Không có kỳ nghỉ nào khớp.' : 'Chưa có dữ liệu nghỉ phép.'}</Empty>;
+  if (!list.length) return <Empty>{data.holidays.length ? 'No matching leave.' : 'No leave records yet.'}</Empty>;
 
   const remove = (holiday) => {
-    if (confirm(`Xóa kỳ nghỉ của ${holiday.name}?`) && commit({ holidays: data.holidays.filter((y) => y !== holiday) })) status.ok('Đã xóa kỳ nghỉ.');
+    if (confirm(`Delete leave of ${holiday.name}?`) && commit({ holidays: data.holidays.filter((y) => y !== holiday) })) status.ok('Leave deleted.');
   };
   const editing = (x) => draft?.original === x;
   const save = () => {
     const { original, ...changes } = draft;
-    if (changes.endDate < changes.startDate || !changes.startDate) return status.error('Ngày kết thúc phải sau ngày bắt đầu.');
+    if (changes.endDate < changes.startDate || !changes.startDate) return status.error('The end date must not be before the start date.');
     const others = data.holidays.filter((y) => y !== original);
     if (commit({ holidays: mergeHolidays(others, [{ ...original, ...changes }]).list })) {
       setDraft(null);
-      status.ok('Đã lưu thay đổi.');
+      status.ok('Changes saved.');
     }
   };
   const dateCell = (x, key, label) => (editing(x)
     ? <Input type="date" aria-label={label} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
     : fmtDate(x[key]));
   const columns = [
-    { header: 'Nhân viên', cell: (x) => <NameCell name={x.name} /> },
-    { header: 'Từ ngày', cell: (x) => dateCell(x, 'startDate', 'Từ ngày') },
-    { header: 'Đến ngày', cell: (x) => dateCell(x, 'endDate', 'Đến ngày') },
-    { header: 'Số ngày', cell: (x) => daysBetween(x.startDate, x.endDate) + 1 },
-    { header: 'Trạng thái', cell: (x) => <Status holiday={x} /> },
+    { header: 'Staff member', cell: (x) => <NameCell name={x.name} /> },
+    { header: 'From date', cell: (x) => dateCell(x, 'startDate', 'From date') },
+    { header: 'To date', cell: (x) => dateCell(x, 'endDate', 'To date') },
+    { header: 'Days', cell: (x) => daysBetween(x.startDate, x.endDate) + 1 },
+    { header: 'Status', cell: (x) => <Status holiday={x} /> },
     {
-      header: 'Thao tác',
+      header: 'Actions',
       cell: (x) => (
         <div className="flex justify-end gap-2">
           {editing(x) ? (
             <>
-              <IconButton icon="save" label="Lưu" variant="success" onClick={save} />
-              <IconButton icon="cancel" label="Hủy" onClick={() => { setDraft(null); status.clear(); }} />
+              <IconButton icon="save" label="Save" variant="success" onClick={save} />
+              <IconButton icon="cancel" label="Cancel" onClick={() => { setDraft(null); status.clear(); }} />
             </>
           ) : canEdit && (
-            <IconButton icon="edit" label={`Sửa kỳ nghỉ của ${x.name}`}
+            <IconButton icon="edit" label={`Edit leave of ${x.name}`}
               onClick={() => { status.clear(); setDraft({ original: x, startDate: x.startDate, endDate: x.endDate }); }} />
           )}
-          {canRemove && <Button size="sm" variant="danger" onClick={() => remove(x)}>Xóa</Button>}
+          {canRemove && <Button size="sm" variant="danger" onClick={() => remove(x)}>Delete</Button>}
         </div>
       ),
     },

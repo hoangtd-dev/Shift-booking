@@ -24,7 +24,7 @@ export default function LeavePage({ active }) {
     const current = data.holidays.filter((x) => x.endDate >= todayDate());
     const removed = data.holidays.length - current.length;
     if (removed && commit({ holidays: current })) {
-      status.ok(`Đã tự xóa ${removed} kỳ nghỉ đã qua.`);
+      status.ok(`Automatically deleted ${removed} past leave record(s).`);
     }
   }, [active]);
 
@@ -32,14 +32,14 @@ export default function LeavePage({ active }) {
     <>
       <Card>
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Tìm theo tên" className="max-w-xs"><Input type="search" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
-          {canEdit && <Button variant="primary" className="ml-auto" onClick={() => { status.clear(); setAdding(true); }}>＋ Thêm kỳ nghỉ</Button>}
+          <Field label="Search by name" className="max-w-xs"><Input type="search" value={term} onChange={(e) => setTerm(e.target.value)} /></Field>
+          {canEdit && <Button variant="primary" className="ml-auto" onClick={() => { status.clear(); setAdding(true); }}>＋ Add leave</Button>}
         </div>
         <Message message={status.message} />
       </Card>
       {adding && (
-        <Modal title="Thêm kỳ nghỉ" onClose={() => setAdding(false)}>
-          <LeaveForm onSaved={() => { setAdding(false); status.ok('Đã thêm kỳ nghỉ.'); }} />
+        <Modal title="Add leave" onClose={() => setAdding(false)}>
+          <LeaveForm onSaved={() => { setAdding(false); status.ok('Leave added.'); }} />
         </Modal>
       )}
       <LeaveTable term={term} canEdit={canEdit} canRemove={remove} status={status} />

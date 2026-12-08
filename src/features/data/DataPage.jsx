@@ -18,36 +18,36 @@ export default function DataPage() {
     const file = input.files[0];
     if (!file) return;
     try {
-      const clean = await loading.run('Đang tải dữ liệu…', async () => parseBackup(await file.text()));
-      if (!confirm('Dữ liệu hiện tại sẽ được THAY THẾ bằng dữ liệu trong backup. Tiếp tục?')) return;
+      const clean = await loading.run('Loading data…', async () => parseBackup(await file.text()));
+      if (!confirm('Current data will be REPLACED with the backup. Continue?')) return;
       if (commit(clean)) {
-        status.ok(`Đã khôi phục ${clean.employees.length} nhân viên, ${clean.shifts.length} ca làm, ${clean.holidays.length} kỳ nghỉ, ${clean.documents?.length ?? 0} tài liệu.`);
+        status.ok(`Restored ${clean.employees.length} staff, ${clean.shifts.length} shifts, ${clean.holidays.length} leave records, ${clean.documents?.length ?? 0} documents.`);
       } else {
         commit(data); // ghi dở thì trả lại dữ liệu cũ
       }
     } catch (e) {
-      status.error('Không khôi phục được: ' + e.message);
+      status.error('Could not restore: ' + e.message);
     } finally {
       input.value = '';
     }
   };
 
   const clearAll = () => {
-    if (!confirm('Xóa toàn bộ nhân viên, ca làm, nghỉ phép và tài liệu? Không thể hoàn tác.')) return;
+    if (!confirm('Delete all staff, shifts, leave and documents? This cannot be undone.')) return;
     if (!commit({ employees: [], shifts: [], holidays: [], documents: [] })) return;
     setLoadErrors([]);
-    status.ok('Đã xóa toàn bộ dữ liệu.');
+    status.ok('All data deleted.');
   };
 
   return (
-    <Card title="Dữ liệu">
-      <p className="mb-3 text-[13px] text-muted">Xuất file để chuyển sang máy khác. Chỉ nhập được file do ứng dụng này xuất ra.</p>
+    <Card title="Data">
+      <p className="mb-3 text-[13px] text-muted">Export a file to move data to another computer. Only files exported by this app can be imported.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => downloadBackup(data, todayDate())}>Xuất dữ liệu</Button>
+        <Button variant="primary" onClick={() => downloadBackup(data, todayDate())}>Export data</Button>
         <label className={`${buttonClass()} cursor-pointer`}>
-          Nhập từ file đã xuất <input type="file" accept=".json" className="sr-only" onChange={restore} />
+          Import from exported file <input type="file" accept=".json" className="sr-only" onChange={restore} />
         </label>
-        {remove && <Button variant="danger" onClick={clearAll}>Xóa toàn bộ dữ liệu</Button>}
+        {remove && <Button variant="danger" onClick={clearAll}>Delete all data</Button>}
       </div>
       <Message message={status.message} />
       {loading.overlay}

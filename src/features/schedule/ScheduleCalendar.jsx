@@ -34,13 +34,13 @@ export default function ScheduleCalendar({ selected, onShiftClick, onDayClick })
 
   return (
     <Card>
-      <Segmented options={[[1, '1 tuần'], [2, '2 tuần']]} value={weeks} onChange={setWeeks} />
+      <Segmented options={[[1, '1 week'], [2, '2 weeks']]} value={weeks} onChange={setWeeks} />
       <div className="mb-4 flex flex-wrap items-center gap-2 *:flex-none">
-        <Chip kind="shift" title="Ca làm" />
-        <Chip kind="free" title="Rảnh (06:00 - 22:00)" />
-        <Chip kind="leave" title="Nghỉ phép" />
-        <Chip kind="personal" title="Bận riêng" />
-        <span className="text-[13px] text-muted max-[800px]:hidden">{[onShiftClick && 'Bấm vào ca để xóa.', onDayClick && 'Bấm chỗ trống để tìm ai rảnh.'].filter(Boolean).join(' ')}</span>
+        <Chip kind="shift" title="Shift" />
+        <Chip kind="free" title="Free (06:00 - 22:00)" />
+        <Chip kind="leave" title="Leave" />
+        <Chip kind="personal" title="Personal" />
+        <span className="text-[13px] text-muted max-[800px]:hidden">{[onShiftClick && 'Click a shift to delete it.', onDayClick && 'Click an empty space to find who is free.'].filter(Boolean).join(' ')}</span>
       </div>
       <RosterCalendar week={week} weeks={weeks} hideDates={weeks === 1} getEvents={getEvents}
         onShiftClick={onShiftClick} onDayClick={onDayClick} />

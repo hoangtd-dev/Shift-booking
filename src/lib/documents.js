@@ -1,6 +1,6 @@
 import { str } from './text.js';
 
-export const NO_CATEGORY = 'Chưa phân loại';
+export const NO_CATEGORY = 'Uncategorised';
 
 export const parseDocuments = (list) => list.filter((d) => d && str(d.id) && str(d.title)).map((d) => ({
   id: str(d.id),

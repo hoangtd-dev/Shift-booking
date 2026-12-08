@@ -7,17 +7,17 @@ import { useData } from '../../state/DataContext.jsx';
 export default function ScheduleTable({ shifts, onDelete }) {
   const { data } = useData();
   if (!shifts.length) {
-    return <Empty>{data.shifts.length ? 'Nhân viên này không có ca nào.'
-      : 'Chưa có ca nào được lưu. Chỉ ca lặp lại có trạng thái Published, Cancelled, Approved hoặc Invoiced mới được lấy.'}</Empty>;
+    return <Empty>{data.shifts.length ? 'This staff member has no shifts.'
+      : 'No shifts saved yet. Only recurring shifts with status Published, Cancelled, Approved or Invoiced are taken.'}</Empty>;
   }
   const columns = [
-    { header: 'Giờ', cell: timeRange },
-    { header: 'Nhân viên', cell: staffNames },
-    { header: 'Trạng thái', cell: (s) => s.statusLabel },
-    { header: 'Địa chỉ', cell: (s) => s.eventScheduleAddress },
-    { header: 'Loại', cell: (s) => s.clientType },
-    { header: 'Lặp lại', cell: frequencyLabel },
-    ...(onDelete ? [{ header: 'Thao tác', cell: (s) => <Button size="sm" variant="danger" onClick={() => onDelete(s)}>Xóa</Button> }] : []),
+    { header: 'Time', cell: timeRange },
+    { header: 'Staff member', cell: staffNames },
+    { header: 'Status', cell: (s) => s.statusLabel },
+    { header: 'Address', cell: (s) => s.eventScheduleAddress },
+    { header: 'Type', cell: (s) => s.clientType },
+    { header: 'Repeats', cell: frequencyLabel },
+    ...(onDelete ? [{ header: 'Actions', cell: (s) => <Button size="sm" variant="danger" onClick={() => onDelete(s)}>Delete</Button> }] : []),
   ];
   return <DataTable columns={columns} rows={shifts} rowKey={(s, i) => `${s.id}|${s.originalShiftStart}|${i}`} groupOf={dayOf} />;
 }

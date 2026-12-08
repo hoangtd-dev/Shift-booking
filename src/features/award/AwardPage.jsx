@@ -19,10 +19,10 @@ export default function AwardPage() {
     <>
       <Toolbar>
         <div className="max-w-3xl">
-          <h2>Cảnh báo SCHADS</h2>
+          <h2>SCHADS warnings</h2>
           <p className="text-[13px] text-muted">
-            Kiểm tra sơ bộ lịch tuần, không thay cho tư vấn pháp lý. Chưa xét sleepover, 24-hour care, thỏa thuận riêng hay chu kỳ 2 - 4 tuần.{' '}
-            <a className="text-brand-text underline" href="https://awards.fairwork.gov.au/MA000100.html" target="_blank" rel="noreferrer">Xem Award MA000100</a>
+            A preliminary check of the weekly roster, not legal advice. Sleepovers, 24-hour care, individual agreements and 2 - 4 week cycles are not considered.{' '}
+            <a className="text-brand-text underline" href="https://awards.fairwork.gov.au/MA000100.html" target="_blank" rel="noreferrer">View Award MA000100</a>
           </p>
         </div>
         <WeekInput week={week} onPick={pickWeek} />
@@ -35,7 +35,7 @@ export default function AwardPage() {
                 <Avatar name={r.employee.userName} />
                 <div>
                   <strong className="text-[15px]">{r.employee.userName}</strong>
-                  <div className="text-[13px] text-muted">{hoursText(r.total)}/tuần · {hoursText(r.fortnight)}/2 tuần · {r.broken} ngày broken shift</div>
+                  <div className="text-[13px] text-muted">{hoursText(r.total)}/week · {hoursText(r.fortnight)}/fortnight · {r.broken} broken shift day(s)</div>
                 </div>
               </div>
               <ul>
@@ -49,7 +49,7 @@ export default function AwardPage() {
             </Card>
           ))}
         </CardGrid>
-      ) : <Empty>Không phát hiện vấn đề nào trong tuần này.</Empty>}
+      ) : <Empty>No issues found this week.</Empty>}
     </>
   );
 }

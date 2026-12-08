@@ -29,7 +29,7 @@ function csvObjects(text) {
 // Chấp nhận: mảng JSON, object bọc mảng, hoặc nhiều object cách nhau bằng dấu phẩy. Còn lại coi là CSV.
 export function parseRecords(text, wrapperKey) {
   const t = str(text).replace(/^﻿/, '');
-  if (!t) throw new Error('Chưa có dữ liệu để nhập.');
+  if (!t) throw new Error('There is no data to import.');
   if (!/^[[{"]/.test(t)) return csvObjects(t);
   let data;
   try {
@@ -40,7 +40,7 @@ export function parseRecords(text, wrapperKey) {
       const body = t.replace(/,\s*$/, '');
       data = JSON.parse(body.startsWith('"') ? `{${body}}` : `[${body}]`);
     } catch (_) {
-      throw new Error('JSON không hợp lệ: ' + err.message);
+      throw new Error('Invalid JSON: ' + err.message);
     }
   }
   const find = (v, depth) => {
@@ -60,6 +60,6 @@ export function parseRecords(text, wrapperKey) {
   };
   if (data && !Array.isArray(data) && (data.userId != null || data.originalShiftStart)) return [data];
   const list = find(data, 0);
-  if (!list) throw new Error('Không tìm thấy mảng dữ liệu trong JSON.');
+  if (!list) throw new Error('No data array found in the JSON.');
   return list;
 }

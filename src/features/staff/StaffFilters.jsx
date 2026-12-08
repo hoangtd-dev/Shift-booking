@@ -11,17 +11,17 @@ export const matchesFilters = (e, f) =>
   (!f.language || !!e.languages?.includes(f.language)) &&
   (!f.pending || !!e.pending === (f.pending === 'pending'));
 
-const ALL = ['', 'Tất cả'];
+const ALL = ['', 'All'];
 
 export default function StaffFilters({ filters, onChange }) {
   const bind = (key) => ({ value: filters[key], onChange: (e) => onChange({ ...filters, [key]: e.target.value }) });
   return (
     <>
-      <Field label="Tìm theo tên"><Input type="search" {...bind('name')} /></Field>
-      <Field label="Giới tính"><Select options={[ALL, ...GENDER_OPTIONS]} {...bind('gender')} /></Field>
-      <Field label="Hợp đồng"><Select options={[ALL, ...TYPE_OPTIONS]} {...bind('type')} /></Field>
-      <Field label="Ngôn ngữ"><Select options={[ALL, ...LANGUAGES.map((l) => [l, l])]} {...bind('language')} /></Field>
-      <Field label="Trạng thái"><Select options={[ALL, ['pending', 'Pending'], ['approved', 'Đã duyệt']]} {...bind('pending')} /></Field>
+      <Field label="Search by name"><Input type="search" {...bind('name')} /></Field>
+      <Field label="Gender"><Select options={[ALL, ...GENDER_OPTIONS]} {...bind('gender')} /></Field>
+      <Field label="Contract"><Select options={[ALL, ...TYPE_OPTIONS]} {...bind('type')} /></Field>
+      <Field label="Language"><Select options={[ALL, ...LANGUAGES.map((l) => [l, l])]} {...bind('language')} /></Field>
+      <Field label="Status"><Select options={[ALL, ['pending', 'Pending'], ['approved', 'Approved']]} {...bind('pending')} /></Field>
     </>
   );
 }

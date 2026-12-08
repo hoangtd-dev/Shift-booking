@@ -13,8 +13,8 @@ export default function SearchResults({ end }) {
   const { search, week } = useUi();
   const { days, start, gender } = search;
   if (!end) return null;
-  if (!data.employees.length) return <Empty>Chưa có danh sách nhân viên. Thêm ở tab "Nhân viên" hoặc nút "Dữ liệu".</Empty>;
-  if (!days.length) return <Warning>Hãy chọn ít nhất một thứ.</Warning>;
+  if (!data.employees.length) return <Empty>No staff list yet. Add staff in the "Staff" tab or via the "Data" button.</Empty>;
+  if (!days.length) return <Warning>Select at least one day.</Warning>;
 
   const area = search.area.trim();
   const found = area ? sydneySuburb(area) : null;
@@ -24,16 +24,16 @@ export default function SearchResults({ end }) {
 
   return (
     <>
-      {area && !target && <Warning>Không có suburb Sydney nào khớp "{area}", danh sách chưa xếp theo khoảng cách.</Warning>}
-      <h2>{results.length} nhân viên rảnh</h2>
+      {area && !target && <Warning>No Sydney suburb matches "{area}", so the list is not sorted by distance.</Warning>}
+      <h2>{results.length} staff available</h2>
       <p className="mb-3 text-[13px] text-muted">
-        {start} - {end}{end <= start && ' (qua đêm)'}{target && ` · xếp từ gần đến xa ${titleCase(target.name)}`}
+        {start} - {end}{end <= start && ' (overnight)'}{target && ` · sorted nearest first from ${titleCase(target.name)}`}
       </p>
       <CardGrid>
         {results.map((r) => <PersonCard key={r.employee.userName} result={r} days={days} showDistance={!!target} />)}
       </CardGrid>
       {onLeave.length > 0 && (
-        <Collapsible summary={`Đang nghỉ phép (${onLeave.length})`}>
+        <Collapsible summary={`On leave (${onLeave.length})`}>
           {onLeave.map(([e, list]) => <li key={e.userName}>{e.userName}: {list.join(', ')}</li>)}
         </Collapsible>
       )}

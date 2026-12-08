@@ -11,12 +11,12 @@ export default function PersonCard({ result: { employee, free, distance }, days,
         <Avatar name={employee.userName} />
         <div>
           <strong className="text-[15px]">{employee.userName}</strong><PendingBadge employee={employee} />
-          {showDistance && <div className="text-[12.5px] font-medium text-brand-text">{distance ? distanceText(distance) : 'Chưa rõ khu vực'}</div>}
+          {showDistance && <div className="text-[12.5px] font-medium text-brand-text">{distance ? distanceText(distance) : 'Area unknown'}</div>}
         </div>
       </div>
       <div className="mb-2 flex flex-wrap gap-1.5">
         {days.map((d) => (
-          <span key={d} title={free.has(d) ? 'Rảnh' : 'Không rảnh'}
+          <span key={d} title={free.has(d) ? 'Free' : 'Not free'}
             className={cn('rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold',
               free.has(d) ? 'border-transparent bg-ok/10 text-ok' : 'border-dashed border-line-strong text-muted/70 line-through')}>
             {DAYS[d]}
@@ -25,7 +25,7 @@ export default function PersonCard({ result: { employee, free, distance }, days,
       </div>
       {days.filter((d) => free.get(d)?.nearest).map((d) => {
         const s = free.get(d).nearest;
-        return <div key={d} className="text-[13px] text-muted">{DAYS[d]} có ca {timeRange(s)} · {suburb(s.eventScheduleAddress)}</div>;
+        return <div key={d} className="text-[13px] text-muted">{DAYS[d]} has a shift {timeRange(s)} · {suburb(s.eventScheduleAddress)}</div>;
       })}
     </Card>
   );

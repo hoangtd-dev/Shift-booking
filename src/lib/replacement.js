@@ -24,17 +24,17 @@ const subset = (index, people) => ({
   holidays: [...new Set(people.flatMap((e) => index.get(e).holidays))],
 });
 
-// Cảnh báo SCHADS phát sinh thêm nếu `employee` nhận ca `added`
+// SCHADS warnings phát sinh thêm nếu `employee` nhận ca `added`
 function issueChecker(own, monday) {
   const report = (shifts) => {
     const view = { ...own, shifts };
     const of = (m) => checkAward(view, projectWeek(shifts, m), m)[0];
     const previous = of(addDays(monday, -7)), current = of(monday), next = of(addDays(monday, 7));
     // tuần trước chỉ cần xét nghỉ giữa ca (Chủ nhật -> Thứ 2)
-    const issues = current.issues.concat(previous.issues.filter((i) => i.rule === 'rest' && i.text.startsWith('Chủ nhật')));
+    const issues = current.issues.concat(previous.issues.filter((i) => i.rule === 'rest' && i.text.startsWith('Sunday')));
     const fortnight = current.total + next.total;
     if (fortnight > 76) {
-      issues.push({ rule: 'fortnight', level: 'high', text: `Tổng ${Math.round(fortnight * 10) / 10} giờ trong 2 tuần, quá 76 giờ.` });
+      issues.push({ rule: 'fortnight', level: 'high', text: `${Math.round(fortnight * 10) / 10} hours in the fortnight, over 76 hours.` });
     }
     return { issues, total: current.total, fortnight };
   };

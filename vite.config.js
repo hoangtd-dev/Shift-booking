@@ -9,7 +9,7 @@ function authConfig(mode, command) {
   const env = loadEnv(mode, process.cwd(), ['ADMIN_', 'STAFF_', 'APP_']);
   const passwords = { admin: env.ADMIN_PASSWORD || env.APP_PASSWORD, staff: env.STAFF_PASSWORD };
   if (!passwords.admin && command === 'build') {
-    throw new Error('Thiếu ADMIN_PASSWORD (trong .env hoặc Environment Variables).');
+    throw new Error('Missing ADMIN_PASSWORD (in .env or Environment Variables).');
   }
   const iterations = 310000;
   const accounts = {};

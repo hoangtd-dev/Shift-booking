@@ -34,7 +34,7 @@ export default function PersonalCalendar({ employee, shiftsFor }) {
 
   return (
     <Card>
-      <Segmented options={[[1, '1 tuần'], [2, '2 tuần']]} value={weeks} onChange={setWeeks} />
+      <Segmented options={[[1, '1 week'], [2, '2 weeks']]} value={weeks} onChange={setWeeks} />
       <RosterCalendar week={week} weeks={weeks} getEvents={getEvents} />
     </Card>
   );

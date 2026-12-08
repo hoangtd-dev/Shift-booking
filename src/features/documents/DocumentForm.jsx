@@ -26,16 +26,16 @@ export default function DocumentForm({ doc, onSave, onCancel }) {
 
   return (
       <FormRow onSubmit={submit}>
-        <Field label="Tiêu đề" className="basis-full"><Input required {...bind('title')} /></Field>
-        <Field label="Danh mục"><Input list="doc-categories" {...bind('category')} /></Field>
-        <Field label="Danh mục con"><Input list="doc-subcategories" {...bind('subcategory')} /></Field>
+        <Field label="Title" className="basis-full"><Input required {...bind('title')} /></Field>
+        <Field label="Category"><Input list="doc-categories" {...bind('category')} /></Field>
+        <Field label="Sub-category"><Input list="doc-subcategories" {...bind('subcategory')} /></Field>
         <datalist id="doc-categories">{unique(data.documents.map((d) => d.category)).map((c) => <option key={c} value={c} />)}</datalist>
         <datalist id="doc-subcategories">
           {unique(data.documents.filter((d) => d.category === form.category).map((d) => d.subcategory)).map((c) => <option key={c} value={c} />)}
         </datalist>
-        <Field label="Nội dung" className="basis-full"><Textarea rows={14} {...bind('content')} /></Field>
-        <Button type="submit" variant="primary">Lưu</Button>
-        <Button onClick={onCancel}>Hủy</Button>
+        <Field label="Content" className="basis-full"><Textarea rows={14} {...bind('content')} /></Field>
+        <Button type="submit" variant="primary">Save</Button>
+        <Button onClick={onCancel}>Cancel</Button>
       </FormRow>
   );
 }

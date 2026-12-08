@@ -31,26 +31,26 @@ export default function RecurringShifts({ employee }) {
   };
 
   const columns = [
-    { header: 'Thứ', cell: (s) => <strong>{dayOf(s)}</strong> },
-    { header: 'Giờ', cell: timeRange },
-    { header: 'Khu vực', cell: (s) => suburb(s.eventScheduleAddress) || '—' },
-    { header: 'Trạng thái', cell: (s) => s.statusLabel },
+    { header: 'Day', cell: (s) => <strong>{dayOf(s)}</strong> },
+    { header: 'Time', cell: timeRange },
+    { header: 'Area', cell: (s) => suburb(s.eventScheduleAddress) || '—' },
+    { header: 'Status', cell: (s) => s.statusLabel },
     {
-      header: 'Lặp lại',
-      cell: (s) => <Select aria-label="Lặp lại" disabled={!edit} options={FREQUENCY_OPTIONS} value={frequencyOf(s)}
+      header: 'Repeats',
+      cell: (s) => <Select aria-label="Repeats" disabled={!edit} options={FREQUENCY_OPTIONS} value={frequencyOf(s)}
         onChange={(e) => update(s, { frequency: e.target.value })} />,
     },
     {
-      header: 'Tính từ ngày',
-      cell: (s) => (frequencyOf(s) === 'weekly' ? '—' : <Input type="date" aria-label="Tính từ ngày" disabled={!edit}
+      header: 'Starting from',
+      cell: (s) => (frequencyOf(s) === 'weekly' ? '—' : <Input type="date" aria-label="Starting from" disabled={!edit}
         value={s.originalShiftStart.slice(0, 10)} onChange={(e) => { if (e.target.value) moveTo(s, e.target.value); }} />),
     },
   ];
   return (
-    <Card title="Ca làm lặp lại">
+    <Card title="Recurring shifts">
       {list.length
         ? <DataTable columns={columns} rows={list} rowKey={(s) => patternKey(s)} />
-        : <p className="text-[13px] text-muted">Chưa có ca nào.</p>}
+        : <p className="text-[13px] text-muted">No shifts yet.</p>}
     </Card>
   );
 }

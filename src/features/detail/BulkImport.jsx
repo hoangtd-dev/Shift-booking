@@ -21,25 +21,25 @@ export default function BulkImport({ employee }) {
     const file = input.files[0];
     if (!file) return;
     try {
-      setText(await loading.run('Đang tải file…', () => file.text()));
-      status.ok(`Đã tải ${file.name}. Bấm "Nhập ca" để lưu.`);
+      setText(await loading.run('Loading file…', () => file.text()));
+      status.ok(`Loaded ${file.name}. Click "Import shifts" to save.`);
     } catch (e) {
-      status.error('Không đọc được file: ' + e.message);
+      status.error('Could not read the file: ' + e.message);
     }
     input.value = '';
   };
 
   const run = async () => {
     try {
-      const parsed = await loading.run('Đang xử lý ca làm…', () => parseShifts(text));
+      const parsed = await loading.run('Processing shifts…', () => parseShifts(text));
       const { list, saved, replaced } = importShiftsFor(data, employee, parsed);
       // không có ca hợp lệ thì không xóa gì, tránh dán nhầm làm mất lịch
-      if (!saved) return status.error(`Không có ca hợp lệ nào của ${employee.userName}. Lịch hiện tại được giữ nguyên.`);
-      if (replaced && !remove) return status.error(`${employee.userName} đã có ca. Nhập hàng loạt sẽ xóa ca cũ nên chỉ admin làm được.`);
-      if (replaced && !confirm(`Thay ${replaced} ca hiện có của ${employee.userName} bằng ${saved} ca mới?`)) return;
+      if (!saved) return status.error(`No valid shifts for ${employee.userName}. The current roster is unchanged.`);
+      if (replaced && !remove) return status.error(`${employee.userName} already has shifts. Bulk import deletes the old ones, so only admin can do it.`);
+      if (replaced && !confirm(`Replace ${replaced} existing shift(s) of ${employee.userName} with ${saved} new one(s)?`)) return;
       const employees = data.employees.map((x) => (x === employee ? { ...x, pending: true } : x));
       if (commit({ shifts: list, employees })) {
-        status.ok(`Đã thay lịch của ${employee.userName}: ${saved} ca.`);
+        status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s).`);
         setText('');
       }
     } catch (e) {
@@ -48,12 +48,12 @@ export default function BulkImport({ employee }) {
   };
 
   return (
-    <Card title="Nhập ca làm hàng loạt">
-      <p className="mb-2.5 text-[13px] text-muted"><strong>Thay toàn bộ ca hiện có</strong> của nhân viên này. Chỉ lấy ca lặp lại, trạng thái Published, Cancelled, Approved hoặc Invoiced.</p>
-      <Textarea aria-label="Dữ liệu ca làm (JSON hoặc CSV)" value={text} onChange={(e) => setText(e.target.value)} />
+    <Card title="Bulk import shifts">
+      <p className="mb-2.5 text-[13px] text-muted"><strong>Replaces all existing shifts</strong> of this staff member. Only recurring shifts with status Published, Cancelled, Approved or Invoiced are taken.</p>
+      <Textarea aria-label="Shift data (JSON or CSV)" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <FileInput onChange={upload} />
-        <Button variant="primary" onClick={run}>Nhập ca</Button>
+        <Button variant="primary" onClick={run}>Import shifts</Button>
       </div>
       <Message message={status.message} />
       {loading.overlay}

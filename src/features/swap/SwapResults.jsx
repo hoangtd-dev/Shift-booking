@@ -7,45 +7,45 @@ import { distanceText, hoursText } from '../../lib/format.js';
 
 export default function SwapResults({ result, shift }) {
   const columns = [
-    { header: 'Nhân viên', cell: (c) => <div><NameCell name={c.employee.userName} /><PendingBadge employee={c.employee} /></div> },
+    { header: 'Staff member', cell: (c) => <div><NameCell name={c.employee.userName} /><PendingBadge employee={c.employee} /></div> },
     {
-      header: 'Giờ đề xuất',
+      header: 'Suggested time',
       cell: (c) => (
         <div>
           <strong>{c.start} - {c.end}</strong>
-          {c.start !== shift.originalShiftStart.slice(11) && <div className="text-[13px] text-muted">đổi giờ</div>}
-          {c.otherTimes > 0 && <div className="text-[13px] text-muted">còn {c.otherTimes} khung khác</div>}
+          {c.start !== shift.originalShiftStart.slice(11) && <div className="text-[13px] text-muted">time changed</div>}
+          {c.otherTimes > 0 && <div className="text-[13px] text-muted">{c.otherTimes} other time(s)</div>}
         </div>
       ),
     },
-    { header: 'Khoảng cách', cell: (c) => (c.distance ? distanceText(c.distance) : 'Chưa rõ') },
-    { header: 'Giờ sau khi nhận (1 / 2 tuần)', cell: (c) => `${hoursText(c.total)} / ${hoursText(c.fortnight)}` },
+    { header: 'Distance', cell: (c) => (c.distance ? distanceText(c.distance) : 'Unknown') },
+    { header: 'Hours after taking it (1 / 2 weeks)', cell: (c) => `${hoursText(c.total)} / ${hoursText(c.fortnight)}` },
     {
       header: 'SCHADS',
       cell: (c) => (c.issues.length ? (
         <div>
-          <Badge tone="warn">Cần kiểm tra</Badge>
+          <Badge tone="warn">Check</Badge>
           {c.issues.map((i) => <div key={i.text} className="text-[13px] text-muted">{i.text}</div>)}
         </div>
-      ) : <Badge tone="ok">Không phát sinh</Badge>),
+      ) : <Badge tone="ok">No new issues</Badge>),
     },
   ];
   return (
     <>
       {result.region
-        ? <p className="text-[13px] text-muted">Chỉ xét nhân viên có ca trong khu vực: <strong>{result.region}</strong></p>
-        : <Warning>Không xác định được khu vực của ca này nên đang xét tất cả nhân viên.</Warning>}
+        ? <p className="text-[13px] text-muted">Only staff with shifts in this area are considered: <strong>{result.region}</strong></p>
+        : <Warning>The area of this shift is unknown, so all staff are considered.</Warning>}
       {result.current.map((c) => (
         <p key={c.employee.userName} className="text-[13px] text-muted">
-          Hiện tại: {c.employee.userName} · {c.distance ? distanceText(c.distance) : 'chưa rõ khoảng cách'}
+          Current: {c.employee.userName} · {c.distance ? distanceText(c.distance) : 'distance unknown'}
         </p>
       ))}
-      <h2 className="my-2.5">{result.candidates.length} người có thể thay</h2>
+      <h2 className="my-2.5">{result.candidates.length} possible replacement(s)</h2>
       {result.candidates.length
         ? <DataTable columns={columns} rows={result.candidates} rowKey={(c) => c.employee.userName} />
-        : <Empty>Không tìm được ai phù hợp. Thử bỏ lọc giới tính hoặc nới khung giờ.</Empty>}
+        : <Empty>No suitable person found. Try removing the gender filter or widening the time window.</Empty>}
       {result.rejected.length > 0 && (
-        <Collapsible summary={`Rảnh nhưng sẽ vi phạm SCHADS (${result.rejected.length})`}>
+        <Collapsible summary={`Free but would breach SCHADS (${result.rejected.length})`}>
           {result.rejected.map((c) => (
             <li key={c.employee.userName}>{c.employee.userName}: {c.issues.filter((i) => i.level === 'high').map((i) => i.text).join(' ')}</li>
           ))}

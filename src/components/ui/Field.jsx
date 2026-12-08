@@ -40,6 +40,6 @@ export const FileInput = (props) => (
 
 export const WeekInput = ({ week, onPick }) => (
   <label className="flex items-center gap-2 text-[13px] text-muted">
-    Tuần <Input type="date" value={week} onChange={(e) => onPick(e.target.value)} />
+    Week <Input type="date" value={week} onChange={(e) => onPick(e.target.value)} />
   </label>
 );

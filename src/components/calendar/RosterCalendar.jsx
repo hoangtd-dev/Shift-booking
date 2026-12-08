@@ -1,5 +1,5 @@
 import FullCalendar from '@fullcalendar/react';
-import viLocale from '@fullcalendar/core/locales/vi';
+import enLocale from '@fullcalendar/core/locales/en-gb';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
@@ -17,7 +17,7 @@ export default function RosterCalendar({ week, weeks, getEvents, hideDates, onSh
       <FullCalendar
         key={`${week}-${weeks}`}
         plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
-        locale={viLocale}
+        locale={enLocale}
         timeZone="UTC" // giữ nguyên ngày ghi trong dữ liệu
         firstDay={1}
         initialDate={week}

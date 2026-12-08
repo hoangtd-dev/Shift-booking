@@ -10,7 +10,7 @@ export const shiftEvent = (s, detail, tip) => ({
     kind: 'shift',
     cancelled: isCancelled(s),
     title: timeRange(s),
-    detail: isCancelled(s) ? `Đã hủy · ${suburb(s.eventScheduleAddress)}` : detail,
+    detail: isCancelled(s) ? `Cancelled · ${suburb(s.eventScheduleAddress)}` : detail,
     tip,
     shift: s,
   }),
@@ -21,7 +21,7 @@ export function leaveEvents(holidays, from, to, detailOf = () => '') {
   const events = [];
   for (const x of holidays) {
     for (let d = x.startDate > from ? x.startDate : from; d <= x.endDate && d < to; d = addDays(d, 1)) {
-      events.push(event(d, 0, { kind: 'leave', title: 'Nghỉ phép', detail: detailOf(x) }));
+      events.push(event(d, 0, { kind: 'leave', title: 'Leave', detail: detailOf(x) }));
     }
   }
   return events;
@@ -32,8 +32,8 @@ export const busyEvents = (employee, from, to) => busyBlocks(employee, from, to)
   return {
     ...event(b.originalShiftStart.slice(0, 10), 1, {
       kind: 'personal',
-      title: range === '00:00 - 00:00' ? 'Bận cả ngày' : range,
-      detail: b.note || 'Bận riêng',
+      title: range === '00:00 - 00:00' ? 'Busy all day' : range,
+      detail: b.note || 'Personal',
     }),
     sortKey: b.originalShiftStart,
   };
@@ -47,6 +47,6 @@ export function freeEvents(data, employee, from, to) {
   }
   return [...days].map(([d, ranges]) => {
     const all = ranges[0] === '06:00 - 22:00';
-    return event(d, 2, { kind: 'free', center: all, title: all ? 'Rảnh cả ngày' : 'Rảnh', detail: all ? '' : ranges.join(', ') });
+    return event(d, 2, { kind: 'free', center: all, title: all ? 'Free all day' : 'Free', detail: all ? '' : ranges.join(', ') });
   });
 }

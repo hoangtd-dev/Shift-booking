@@ -19,12 +19,12 @@ export default function StaffPage() {
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <StaffFilters filters={filters} onChange={setFilters} />
-          {addStaff && <Button variant="primary" className="ml-auto" onClick={() => { formStatus.clear(); setAdding(true); }}>＋ Thêm nhân viên</Button>}
+          {addStaff && <Button variant="primary" className="ml-auto" onClick={() => { formStatus.clear(); setAdding(true); }}>＋ Add staff</Button>}
         </div>
         <Message message={status.message} />
       </Card>
       {adding && (
-        <Modal title="Thêm nhân viên" onClose={() => setAdding(false)}>
+        <Modal title="Add staff" onClose={() => setAdding(false)}>
           <AddStaffForm status={{ ...formStatus, ok: status.ok }} onDone={() => setAdding(false)} />
         </Modal>
       )}

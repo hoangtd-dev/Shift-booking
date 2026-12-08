@@ -11,7 +11,7 @@ export default function Warnings() {
       {missing.length > 0 && (
         <Warning>
           <details>
-            <summary>⚠ {missing.length} tên trong danh sách nghỉ phép không khớp nhân viên nào — những người này có thể vẫn hiện là "rảnh"</summary>
+            <summary>⚠ {missing.length} name(s) in the leave list match no staff member, so those people may still show as "free"</summary>
             <ul className="list-disc pl-6">{missing.map((n) => <li key={n}>{n}</li>)}</ul>
           </details>
         </Warning>

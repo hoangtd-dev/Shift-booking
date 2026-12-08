@@ -7,7 +7,7 @@ import { SessionProvider } from './SessionContext.jsx';
 
 export default function AuthGate({ children }) {
   const [session, setSession] = useState(currentSession);
-  const [error, setError] = useState(configured ? '' : 'Chưa cấu hình tài khoản: điền file .env rồi chạy lại "npm run dev".');
+  const [error, setError] = useState(configured ? '' : 'No account configured: fill in the .env file, then run "npm run dev" again.');
   const [busy, setBusy] = useState(false);
 
   const signOut = () => {
@@ -25,12 +25,12 @@ export default function AuthGate({ children }) {
       const next = await login(username.value.trim(), password.value);
       if (next) setSession(next);
       else {
-        setError('Sai tên đăng nhập hoặc mật khẩu.');
+        setError('Wrong username or password.');
         password.value = '';
         password.focus();
       }
     } catch {
-      setError('Trình duyệt không hỗ trợ đăng nhập ở địa chỉ này (cần https hoặc localhost).');
+      setError('This browser cannot sign in at this address (https or localhost required).');
     }
     setBusy(false);
   };
@@ -39,10 +39,10 @@ export default function AuthGate({ children }) {
     <div className="grid min-h-screen place-items-center p-4">
       <Card className="w-full max-w-[340px]">
         <form onSubmit={submit} className="flex flex-col gap-3.5">
-          <h2>Đăng nhập</h2>
-          <Field label="Tên đăng nhập"><Input name="username" autoComplete="username" required /></Field>
-          <Field label="Mật khẩu"><Input name="password" type="password" autoComplete="current-password" required /></Field>
-          <Button type="submit" variant="primary" disabled={!configured || busy}>Đăng nhập</Button>
+          <h2>Sign in</h2>
+          <Field label="Username"><Input name="username" autoComplete="username" required /></Field>
+          <Field label="Password"><Input name="password" type="password" autoComplete="current-password" required /></Field>
+          <Button type="submit" variant="primary" disabled={!configured || busy}>Sign in</Button>
           {error && <p className="text-bad" role="alert">{error}</p>}
         </form>
       </Card>

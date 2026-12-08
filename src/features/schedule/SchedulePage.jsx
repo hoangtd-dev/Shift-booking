@@ -40,16 +40,16 @@ export default function SchedulePage({ active }) {
       <div>
         <Toolbar>
           <div>
-            <h2>{selected || 'Tất cả nhân viên'}</h2>
+            <h2>{selected || 'All staff'}</h2>
             <p className="text-[13px] text-muted">
-              {data.shifts.length ? `${list.length} ca trong tuần này`
-                : 'Chưa có ca nào được lưu. Thêm ca ở "＋ Thêm ca làm" hoặc trang chi tiết nhân viên.'}
+              {data.shifts.length ? `${list.length} shift(s) this week`
+                : 'No shifts saved yet. Add one with "＋ Add shift" or from a staff member\'s page.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <WeekInput week={week} onPick={pickWeek} />
-            <Button onClick={() => { setChoice(''); setTerm(''); pickWeek(todayDate()); }}>Bỏ lọc</Button>
-            <Button onClick={() => setAsTable(!asTable)}>{asTable ? 'Xem dạng lịch' : 'Xem dạng bảng'}</Button>
+            <Button onClick={() => { setChoice(''); setTerm(''); pickWeek(todayDate()); }}>Clear filter</Button>
+            <Button onClick={() => setAsTable(!asTable)}>{asTable ? 'Calendar view' : 'Table view'}</Button>
           </div>
         </Toolbar>
         {edit && <AddShiftForm onAdded={setChoice} />}

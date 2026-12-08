@@ -1,8 +1,8 @@
 import { addDays, weekdayOf } from './dates.js';
 import { frequencyOf } from './recurrence.js';
 
-export const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
-export const FREQUENCY_OPTIONS = [['weekly', 'Hằng tuần'], ['fortnightly', '2 tuần/lần'], ['monthly', 'Hằng tháng']];
+export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const FREQUENCY_OPTIONS = [['weekly', 'Weekly'], ['fortnightly', 'Fortnightly'], ['monthly', 'Monthly']];
 export const TYPE_OPTIONS = [['casual', 'Casual'], ['part-time', 'Part-time'], ['full-time', 'Full-time']];
 export const GENDER_OPTIONS = [['female', 'Female'], ['male', 'Male']];
 export const LANGUAGES = ['Vietnamese', 'English', 'Cambodia', 'Chinese'];
@@ -17,8 +17,8 @@ export const todayDate = () => new Date(Date.now() - new Date().getTimezoneOffse
 export const fmtDate = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
 export const dayOf = (s) => DAYS[weekdayOf(s.originalShiftStart.slice(0, 10))];
 export const timeRange = (s) => `${s.originalShiftStart.slice(11)} - ${s.originalShiftEnd.slice(11)}`;
-export const staffNames = (s) => s.eventResources.map((r) => r.userFullName).join(', ') || 'Chưa phân công';
-export const hoursText = (n) => `${Math.round(n * 10) / 10} giờ`;
+export const staffNames = (s) => s.eventResources.map((r) => r.userFullName).join(', ') || 'Unassigned';
+export const hoursText = (n) => `${Math.round(n * 10) / 10} hours`;
 export const inWeek = (s, monday) => {
   const d = s.originalShiftStart.slice(0, 10);
   return d >= monday && d <= addDays(monday, 6);
@@ -29,8 +29,8 @@ export const suburb = (address) => {
   return m ? m[1].trim() : address;
 };
 export const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-export const distanceText = (d) => `${d.km < 0.5 ? 'Cùng khu' : `${d.km.toFixed(1)} km`} · ${
-  d.sameDay ? 'từ ca trong ngày ở' : 'từng làm ở'} ${titleCase(d.place)}`;
+export const distanceText = (d) => `${d.km < 0.5 ? 'Same area' : `${d.km.toFixed(1)} km`} · ${
+  d.sameDay ? 'from a same-day shift in' : 'has worked in'} ${titleCase(d.place)}`;
 
 export const initials = (name) => {
   const words = name.replace(/\([^)]*\)/g, ' ').trim().split(/\s+/);

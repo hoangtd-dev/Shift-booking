@@ -21,25 +21,25 @@ export default function AddStaffForm({ status, onDone }) {
     const userName = `${firstName} ${lastName}`.trim();
     if (!firstName || !lastName) return;
     if (data.employees.some((e) => normName(e.userName) === normName(userName))) {
-      status.error(`${userName} đã có trong danh sách.`);
+      status.error(`${userName} is already in the list.`);
       return;
     }
     const employee = { userId: null, ...form, userName, firstName, lastName };
     if (commit({ employees: [...data.employees, employee] })) {
-      status.ok(`Đã thêm ${userName}.`);
+      status.ok(`Added ${userName}.`);
       onDone();
     }
   };
 
   return (
       <FormRow onSubmit={submit}>
-        <Field label="Tên (first name)"><Input required {...bind('firstName')} /></Field>
-        <Field label="Họ (last name)"><Input required {...bind('lastName')} /></Field>
-        <Field label="Giới tính"><Select options={GENDER_OPTIONS} {...bind('gender')} /></Field>
-        <Field label="Hợp đồng"><Select options={TYPE_OPTIONS} {...bind('employmentType')} /></Field>
-        <ToggleGroup legend="Ngôn ngữ" variant="pill" options={LANGUAGES.map((l) => [l, l])}
+        <Field label="First name"><Input required {...bind('firstName')} /></Field>
+        <Field label="Last name"><Input required {...bind('lastName')} /></Field>
+        <Field label="Gender"><Select options={GENDER_OPTIONS} {...bind('gender')} /></Field>
+        <Field label="Contract"><Select options={TYPE_OPTIONS} {...bind('employmentType')} /></Field>
+        <ToggleGroup legend="Languages" variant="pill" options={LANGUAGES.map((l) => [l, l])}
           selected={form.languages} onChange={(languages) => setForm({ ...form, languages })} />
-        <Button type="submit" variant="primary">Thêm nhân viên</Button>
+        <Button type="submit" variant="primary">Add staff</Button>
         <Message message={status.message} />
       </FormRow>
   );

@@ -25,7 +25,7 @@ export default function StaffTable({ status, filters }) {
   const remove = useDeleteEmployee();
   const [draft, setDraft] = useState(null); // chỉ sửa 1 dòng mỗi lần
 
-  if (!data.employees.length) return <Empty>Chưa có nhân viên.</Empty>;
+  if (!data.employees.length) return <Empty>No staff yet.</Empty>;
   const report = new Map(awardReport(data, week).map((r) => [r.employee, r]));
   const editing = (e) => canEdit && draft?.name === e.userName;
   const change = (changes) => setDraft({ ...draft, ...changes });
@@ -35,32 +35,32 @@ export default function StaffTable({ status, filters }) {
   const save = (employee) => {
     const { name, ...changes } = draft;
     setDraft(null);
-    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes } : x)) })) status.ok(`Đã lưu ${name}.`);
+    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes } : x)) })) status.ok(`Saved ${name}.`);
   };
 
   const columns = [
     {
-      header: 'Nhân viên',
+      header: 'Staff member',
       cell: (e) => (
-        <button type="button" title="Xem chi tiết" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
+        <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
           <NameCell name={e.userName} /><PendingBadge employee={e} /><span className="text-muted">›</span>
         </button>
       ),
     },
     {
-      header: 'Giới tính',
+      header: 'Gender',
       cell: (e) => (editing(e)
-        ? <Select aria-label="Giới tính" options={GENDER_OPTIONS} value={draft.gender} onChange={(ev) => change({ gender: ev.target.value })} />
+        ? <Select aria-label="Gender" options={GENDER_OPTIONS} value={draft.gender} onChange={(ev) => change({ gender: ev.target.value })} />
         : labelOf(GENDER_OPTIONS, genderOf(e))),
     },
     {
-      header: 'Hợp đồng',
+      header: 'Contract',
       cell: (e) => (editing(e)
-        ? <Select aria-label="Hợp đồng" options={TYPE_OPTIONS} value={draft.employmentType} onChange={(ev) => change({ employmentType: ev.target.value })} />
+        ? <Select aria-label="Contract" options={TYPE_OPTIONS} value={draft.employmentType} onChange={(ev) => change({ employmentType: ev.target.value })} />
         : labelOf(TYPE_OPTIONS, typeOf(e))),
     },
     {
-      header: 'Ngôn ngữ',
+      header: 'Languages',
       cell: (e) => {
         if (editing(e)) {
           return <ToggleGroup variant="pill" options={LANGUAGES.map((l) => [l, l])} selected={draft.languages}
@@ -71,29 +71,29 @@ export default function StaffTable({ status, filters }) {
           : '—';
       },
     },
-    { header: '1 tuần', cell: (e) => hoursText(report.get(e).total) },
-    { header: '2 tuần', cell: (e) => hoursText(report.get(e).fortnight) },
+    { header: '1 week', cell: (e) => hoursText(report.get(e).total) },
+    { header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
     {
-      header: 'Thao tác',
+      header: 'Actions',
       cell: (e) => (
         <div className="flex justify-end gap-2">
           {editing(e) ? (
             <>
-              <IconButton icon="save" label="Lưu" variant="success" onClick={() => save(e)} />
-              <IconButton icon="cancel" label="Hủy" onClick={() => setDraft(null)} />
+              <IconButton icon="save" label="Save" variant="success" onClick={() => save(e)} />
+              <IconButton icon="cancel" label="Cancel" onClick={() => setDraft(null)} />
             </>
           ) : (
             <>
               {e.pending && <Button size="sm" variant="success" onClick={() => approve(e)}>Approve</Button>}
-              <IconButton icon="edit" label={`Sửa ${e.userName}`} onClick={() => edit(e)} />
+              <IconButton icon="edit" label={`Edit ${e.userName}`} onClick={() => edit(e)} />
             </>
           )}
-          {canRemove && <Button size="sm" variant="danger" onClick={() => { if (remove(e)) status.ok(`Đã xóa ${e.userName}.`); }}>Xóa</Button>}
+          {canRemove && <Button size="sm" variant="danger" onClick={() => { if (remove(e)) status.ok(`Deleted ${e.userName}.`); }}>Delete</Button>}
         </div>
       ),
     },
   ];
   const rows = data.employees.filter((e) => matchesFilters(e, filters)).sort(byName);
-  if (!rows.length) return <Empty>Không có nhân viên nào khớp bộ lọc.</Empty>;
+  if (!rows.length) return <Empty>No staff match the filters.</Empty>;
   return <DataTable columns={columns} rows={rows} rowKey={(e) => e.userName} />;
 }

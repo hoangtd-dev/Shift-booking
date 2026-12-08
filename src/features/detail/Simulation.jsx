@@ -22,7 +22,7 @@ export default function Simulation({ employee, active, onChange }) {
   const run = (input) => {
     try {
       const mine = parseShifts(input).records.filter(shiftOwnedBy(data.employees, employee));
-      if (!mine.length) return status.error(`Không có ca hợp lệ nào của ${employee.userName}.`);
+      if (!mine.length) return status.error(`No valid shifts for ${employee.userName}.`);
       const match = buildMatcher(data.employees);
       const shifts = sortShifts(mine).map((s) => ({
         ...s, eventResources: s.eventResources.filter((r) => match(r.userFullName).includes(employee)),
@@ -30,7 +30,7 @@ export default function Simulation({ employee, active, onChange }) {
       const mondays = [...new Set(shifts.map((s) => mondayOf(s.originalShiftStart.slice(0, 10))))].sort();
       onChange({ shifts, repeat: mondays.length === 1 });
       pickWeek(mondays[0]);
-      status.ok(`Đang mô phỏng ${shifts.length} ca (chưa lưu).`);
+      status.ok(`Simulating ${shifts.length} shift(s) (not saved).`);
     } catch (e) {
       status.error(e.message);
     }
@@ -41,23 +41,23 @@ export default function Simulation({ employee, active, onChange }) {
     const file = input.files[0];
     if (!file) return;
     try {
-      const content = await loading.run('Đang tải file…', () => file.text());
+      const content = await loading.run('Loading file…', () => file.text());
       setText(content);
       run(content);
     } catch (e) {
-      status.error('Không đọc được file: ' + e.message);
+      status.error('Could not read the file: ' + e.message);
     }
     input.value = '';
   };
 
   return (
-    <Card title="Mô phỏng lịch (không lưu)">
-      <p className="mb-2.5 text-[13px] text-muted">Dán dữ liệu ca làm để xem trước giờ làm và checklist SCHADS. Lịch giả định thay toàn bộ ca hiện có của người này.</p>
-      <Textarea aria-label="Dữ liệu ca làm để mô phỏng" value={text} onChange={(e) => setText(e.target.value)} />
+    <Card title="Roster simulation (not saved)">
+      <p className="mb-2.5 text-[13px] text-muted">Paste shift data to preview hours and the SCHADS checklist. The simulated roster replaces all of this person's current shifts.</p>
+      <Textarea aria-label="Shift data to simulate" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <FileInput onChange={upload} />
-        <Button variant="primary" onClick={() => run(text)}>Mô phỏng</Button>
-        {active && <Button onClick={() => { onChange(null); status.clear(); }}>Thoát mô phỏng</Button>}
+        <Button variant="primary" onClick={() => run(text)}>Simulate</Button>
+        {active && <Button onClick={() => { onChange(null); status.clear(); }}>Exit simulation</Button>}
       </div>
       <Message message={status.message} />
       {loading.overlay}

@@ -28,23 +28,23 @@ export default function DocumentsPage() {
     }
   };
   const remove = (doc) => {
-    if (confirm(`Xóa tài liệu "${doc.title}"?`)) commit({ documents: data.documents.filter((d) => d.id !== doc.id) });
+    if (confirm(`Delete document "${doc.title}"?`)) commit({ documents: data.documents.filter((d) => d.id !== doc.id) });
   };
 
-  let main = <Empty>{data.documents.length ? 'Chọn một tài liệu để xem.' : 'Chưa có tài liệu nào.'}</Empty>;
+  let main = <Empty>{data.documents.length ? 'Select a document to view.' : 'No documents yet.'}</Empty>;
   const form = editing && edit && <DocumentForm key={editing.id || 'new'} doc={editing} onSave={save} onCancel={() => setEditing(null)} />;
-  if (form && editing.id) main = <Card title="Sửa tài liệu">{form}</Card>;
+  if (form && editing.id) main = <Card title="Edit document">{form}</Card>;
   else if (open) main = <DocumentView doc={open} onEdit={edit ? () => setEditing(open) : null} onDelete={() => remove(open)} />;
 
   return (
     <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-5 max-[800px]:grid-cols-1 max-[800px]:gap-0">
       <Card className="p-3!">
-        {edit && <Button variant="primary" className="mb-2.5 w-full" onClick={() => setEditing({})}>＋ Tài liệu mới</Button>}
-        <Input type="search" aria-label="Tìm tài liệu" className="mb-2.5 w-full" value={term} onChange={(e) => setTerm(e.target.value)} />
+        {edit && <Button variant="primary" className="mb-2.5 w-full" onClick={() => setEditing({})}>＋ New document</Button>}
+        <Input type="search" aria-label="Search documents" className="mb-2.5 w-full" value={term} onChange={(e) => setTerm(e.target.value)} />
         <DocumentTree documents={shown} selected={openId} onSelect={(id) => { setOpenId(id); setEditing(null); }} />
       </Card>
       {main}
-      {form && !editing.id && <Modal title="Tài liệu mới" onClose={() => setEditing(null)}>{form}</Modal>}
+      {form && !editing.id && <Modal title="New document" onClose={() => setEditing(null)}>{form}</Modal>}
     </div>
   );
 }

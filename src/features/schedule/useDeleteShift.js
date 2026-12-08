@@ -11,8 +11,8 @@ export function useDeleteShift(selected) {
     const me = data.employees.find((e) => e.userName === selected);
     const mine = (r) => me && match(r.userFullName).includes(me);
     const onlyMe = me && shift.eventResources.some(mine) && shift.eventResources.some((r) => !mine(r));
-    if (!confirm(`${onlyMe ? `Gỡ ${me.userName} khỏi ca` : 'Xóa ca'} ${dayOf(shift)} ${timeRange(shift)} (${staffNames(shift)})?\n` +
-      'Áp dụng cho ca này ở mọi lần lặp.')) return;
+    if (!confirm(`${onlyMe ? `Remove ${me.userName} from shift` : 'Delete shift'} ${dayOf(shift)} ${timeRange(shift)} (${staffNames(shift)})?\n` +
+      'This applies to every repeat of the shift.')) return;
     const key = shift.key || patternKey(shift);
     commit({
       shifts: data.shifts.flatMap((s) => {

@@ -16,16 +16,16 @@ export default function LeaveForm({ onSaved }) {
 
   const submit = (ev) => {
     ev.preventDefault();
-    if (form.endDate < form.startDate) return error.error('Ngày kết thúc phải sau ngày bắt đầu.');
+    if (form.endDate < form.startDate) return error.error('The end date must not be before the start date.');
     if (commit({ holidays: mergeHolidays(data.holidays, [{ ...form, name }]).list })) onSaved();
   };
 
   return (
     <FormRow onSubmit={submit}>
-      <Field label="Nhân viên"><Select required {...bind('name')} value={name} options={names.map((n) => [n, n])} /></Field>
-      <Field label="Từ ngày"><Input type="date" required {...bind('startDate')} /></Field>
-      <Field label="Đến ngày"><Input type="date" required {...bind('endDate')} /></Field>
-      <Button type="submit" variant="primary">Thêm kỳ nghỉ</Button>
+      <Field label="Staff member"><Select required {...bind('name')} value={name} options={names.map((n) => [n, n])} /></Field>
+      <Field label="From date"><Input type="date" required {...bind('startDate')} /></Field>
+      <Field label="To date"><Input type="date" required {...bind('endDate')} /></Field>
+      <Button type="submit" variant="primary">Add leave</Button>
       <Message message={error.message} />
     </FormRow>
   );

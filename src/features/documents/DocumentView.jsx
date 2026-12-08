@@ -11,13 +11,13 @@ export default function DocumentView({ doc, onEdit, onDelete }) {
           <h2>{doc.title}</h2>
           <p className="text-[13px] text-muted">
             {doc.category || NO_CATEGORY}{doc.subcategory && ` › ${doc.subcategory}`}
-            {doc.updatedAt && ` · cập nhật ${fmtDate(doc.updatedAt)}`}
+            {doc.updatedAt && ` · updated ${fmtDate(doc.updatedAt)}`}
           </p>
         </div>
         {onEdit && (
           <div className="flex gap-2">
-            <Button size="sm" onClick={onEdit}>Sửa</Button>
-            <Button size="sm" variant="danger" onClick={onDelete}>Xóa</Button>
+            <Button size="sm" onClick={onEdit}>Edit</Button>
+            <Button size="sm" variant="danger" onClick={onDelete}>Delete</Button>
           </div>
         )}
       </div>

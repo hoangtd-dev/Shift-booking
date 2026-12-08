@@ -25,8 +25,8 @@ export default function StaffDetailPage() {
   const { edit } = useCan('staff');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
-  const back = <Button onClick={() => setTab('staff')}>← Danh sách nhân viên</Button>;
-  if (!employee) return <><Empty>Chưa có nhân viên.</Empty>{back}</>;
+  const back = <Button onClick={() => setTab('staff')}>← Staff list</Button>;
+  if (!employee) return <><Empty>No staff yet.</Empty>{back}</>;
 
   // Các ca (có ngày thật) dùng cho tuần bắt đầu từ `monday`
   const shiftsFor = (monday) => {
@@ -50,9 +50,9 @@ export default function StaffDetailPage() {
       </Toolbar>
       {sim && (
         <Warning>
-          Đang xem lịch MÔ PHỎNG, chưa lưu gì. {sim.repeat
-            ? 'Dữ liệu chỉ có 1 tuần nên được coi là lặp lại hằng tuần.'
-            : 'Hiển thị đúng ngày trong dữ liệu, không lặp lại.'}
+          Viewing a SIMULATED roster, nothing is saved. {sim.repeat
+            ? 'The data covers only 1 week, so it is treated as repeating weekly.'
+            : 'Shown on the exact dates in the data, without repeating.'}
         </Warning>
       )}
       <Simulation employee={employee} active={!!sim} onChange={setSim} />

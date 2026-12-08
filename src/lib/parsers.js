@@ -8,7 +8,7 @@ export function parseEmployees(text) {
   parseRecords(text, 'employees').forEach((r, i) => {
     const firstName = str(r && r.firstName), lastName = str(r && r.lastName);
     const userName = str(r && r.userName) || `${firstName} ${lastName}`.trim();
-    if (!userName) return errors.push(`Nhân viên thứ ${i + 1}: thiếu tên.`);
+    if (!userName) return errors.push(`Staff record ${i + 1}: missing name.`);
     const userId = str(r.userId) === '' ? null : Number(r.userId);
     const record = { userId: Number.isFinite(userId) ? userId : null, userName, firstName, lastName };
     if (str(r.employmentType)) record.employmentType = str(r.employmentType);
@@ -33,7 +33,7 @@ export function parseShifts(text) {
     const id = str(r && r.id);
     const start = normDateTime(r && r.originalShiftStart);
     const end = normDateTime(r && r.originalShiftEnd);
-    if (!id || !start || !end) return errors.push(`Ca thứ ${i + 1}: thiếu id hoặc giờ bắt đầu/kết thúc.`);
+    if (!id || !start || !end) return errors.push(`Shift ${i + 1}: missing id or start/end time.`);
     const resources = Array.isArray(r.eventResources)
       ? r.eventResources.map((x) => str(x && x.userFullName))
       : str(r.userFullName || r.eventResources).split(';').map(str); // CSV
@@ -67,11 +67,11 @@ export function parseShifts(text) {
 
 export function parseHolidays(text) {
   const t = str(text).replace(/^﻿/, '');
-  if (!t) throw new Error('Chưa có dữ liệu để nhập.');
+  if (!t) throw new Error('There is no data to import.');
   let rows; // [tên, ngày đầu, ngày cuối, dòng gốc]
   if (t.startsWith('[')) {
     let data;
-    try { data = JSON.parse(t); } catch (e) { throw new Error('JSON không hợp lệ: ' + e.message); }
+    try { data = JSON.parse(t); } catch (e) { throw new Error('Invalid JSON: ' + e.message); }
     rows = data.map((r) => [r.name, r.startDate, r.endDate, JSON.stringify(r)]);
   } else {
     const date = '"?(\\d{1,2}/\\d{1,2}/\\d{4}|\\d{4}-\\d{1,2}-\\d{1,2})"?';
@@ -86,7 +86,7 @@ export function parseHolidays(text) {
     const startDate = parseDate(a), endDate = parseDate(b);
     if (i === 0 && !/\d/.test(line)) return; // dòng tiêu đề
     if (!str(name) || !startDate || !endDate || endDate < startDate) {
-      return errors.push(`Dòng ${i + 1} không đọc được: "${line.trim()}"`);
+      return errors.push(`Line ${i + 1} could not be read: "${line.trim()}"`);
     }
     records.push({ name: str(name).replace(/\s+/g, ' '), startDate, endDate });
   });

@@ -37,25 +37,25 @@ export default function AddShiftForm({ onAdded }) {
     if (commit({ shifts: [...data.shifts, shift] })) {
       onAdded(who);
       setOpen(false);
-      status.ok(`Đã thêm ca ${start} - ${end} cho ${who}.`);
+      status.ok(`Added shift ${start} - ${end} for ${who}.`);
     }
   };
 
   return (
     <div className="mb-3.5">
-      <Button variant="primary" onClick={() => { status.clear(); setOpen(true); }}>＋ Thêm ca làm</Button>
+      <Button variant="primary" onClick={() => { status.clear(); setOpen(true); }}>＋ Add shift</Button>
       <Message message={status.message} />
       {open && (
-        <Modal title="Thêm ca làm" onClose={() => setOpen(false)}>
+        <Modal title="Add shift" onClose={() => setOpen(false)}>
         <FormRow onSubmit={submit}>
-          <Field label="Nhân viên"><Select required {...bind('who')} value={who} options={names.map((n) => [n, n])} /></Field>
-          <Field label="Thứ"><Select {...bind('day')} options={DAYS.map((d, i) => [i, d])} /></Field>
-          <Field label="Bắt đầu"><Input type="time" required {...bind('start')} /></Field>
-          <Field label="Kết thúc"><Input type="time" required {...bind('end')} /></Field>
-          <Field label="Địa chỉ hoặc suburb"><Input required {...bind('address')} /></Field>
-          <Field label="Loại"><Input {...bind('type')} /></Field>
-          <Field label="Lặp lại"><Select {...bind('frequency')} options={FREQUENCY_OPTIONS} /></Field>
-          <Button type="submit" variant="primary">Thêm ca</Button>
+          <Field label="Staff member"><Select required {...bind('who')} value={who} options={names.map((n) => [n, n])} /></Field>
+          <Field label="Day"><Select {...bind('day')} options={DAYS.map((d, i) => [i, d])} /></Field>
+          <Field label="Start"><Input type="time" required {...bind('start')} /></Field>
+          <Field label="End"><Input type="time" required {...bind('end')} /></Field>
+          <Field label="Address or suburb"><Input required {...bind('address')} /></Field>
+          <Field label="Type"><Input {...bind('type')} /></Field>
+          <Field label="Repeats"><Select {...bind('frequency')} options={FREQUENCY_OPTIONS} /></Field>
+          <Button type="submit" variant="primary">Add shift</Button>
         </FormRow>
         </Modal>
       )}

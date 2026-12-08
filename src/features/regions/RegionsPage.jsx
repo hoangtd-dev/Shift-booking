@@ -7,7 +7,7 @@ export default function RegionsPage() {
   const groups = groupByRegion(data);
   return (
     <>
-      <p className="mb-3 text-[13px] text-muted">Khu vực làm việc theo địa chỉ các ca. Một người làm nhiều khu sẽ xuất hiện ở nhiều mục.</p>
+      <p className="mb-3 text-[13px] text-muted">Work areas based on shift addresses. Someone working in several areas appears in each.</p>
       {groups.length ? (
         <CardGrid>
           {groups.map((g) => (
@@ -16,14 +16,14 @@ export default function RegionsPage() {
                 {g.people.map((p) => (
                   <li key={p.employee.userName} className="border-t border-line py-2">
                     {p.employee.userName}
-                    <span className="text-[13px] text-muted">{p.count ? ` · ${p.count} ca` : ' · chưa có ca có địa chỉ'}</span>
+                    <span className="text-[13px] text-muted">{p.count ? ` · ${p.count} shift(s)` : ' · no shifts with an address'}</span>
                   </li>
                 ))}
               </ul>
             </Card>
           ))}
         </CardGrid>
-      ) : <Empty>Chưa có danh sách nhân viên.</Empty>}
+      ) : <Empty>No staff list yet.</Empty>}
     </>
   );
 }
