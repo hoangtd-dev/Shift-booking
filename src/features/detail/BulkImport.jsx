@@ -37,7 +37,7 @@ export default function BulkImport({ employee }) {
       if (!saved) return status.error(`No valid shifts for ${employee.userName}. The current roster is unchanged.`);
       if (replaced && !remove) return status.error(`${employee.userName} already has shifts. Bulk import deletes the old ones, so only admin can do it.`);
       if (replaced && !confirm(`Replace ${replaced} existing shift(s) of ${employee.userName} with ${saved} new one(s)?`)) return;
-      const employees = data.employees.map((x) => (x === employee ? { ...x, pending: true } : x));
+      const employees = data.employees.map((x) => (x === employee ? { ...x, approved: false } : x));
       if (commit({ shifts: list, employees })) {
         status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s).`);
         setText('');

@@ -2,29 +2,29 @@
 
 @theme {
   --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-bg: #08090c;
-  --color-surface: #111318;
-  --color-surface-2: #181b22;
-  --color-surface-3: #20242d;
-  --color-line: #262a34;
-  --color-line-strong: #353a47;
-  --color-ink: #eceef4;
-  --color-muted: #8d94a7;
-  --color-brand: #7c6cff;
-  --color-brand-hover: #8f81ff;
-  --color-brand-text: #b9b0ff;
-  --color-ok: #4ade94;
-  --color-bad: #ff7b7b;
-  --color-warn: #f5c451;
+  --color-bg: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f5f9;
+  --color-surface-3: #e9ebf2;
+  --color-line: #e2e5ee;
+  --color-line-strong: #cbd0de;
+  --color-ink: #1b1e28;
+  --color-muted: #5f667a;
+  --color-brand: #6552f0;
+  --color-brand-hover: #5441dc;
+  --color-brand-text: #4a37c8;
+  --color-ok: #0f7a45;
+  --color-bad: #c62f2f;
+  --color-warn: #8a5a00;
 }
 
 @layer base {
-  :root { color-scheme: dark; }
+  :root { color-scheme: light; }
   body {
     min-height: 100vh;
     font-size: 14.5px;
     color: var(--color-ink);
-    background: radial-gradient(900px 420px at 50% -160px, rgb(124 108 255 / .16), transparent 70%) no-repeat, var(--color-bg);
+    background: radial-gradient(900px 420px at 50% -160px, rgb(101 82 240 / .10), transparent 70%) no-repeat, var(--color-bg);
   }
   button:not(:disabled), summary { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }

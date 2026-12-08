@@ -2,7 +2,7 @@ import { cn } from '../../lib/cn.js';
 
 export default function Card({ className, title, children }) {
   return (
-    <div className={cn('mb-4 rounded-2xl border border-line bg-surface p-5 shadow-xl shadow-black/30 max-[800px]:p-3.5', className)}>
+    <div className={cn('mb-4 rounded-2xl border border-line bg-surface p-5 shadow-xl shadow-black/5 max-[800px]:p-3.5', className)}>
       {title && <h2 className="mb-2.5">{title}</h2>}
       {children}
     </div>

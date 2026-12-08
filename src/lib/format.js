@@ -11,6 +11,8 @@ export const labelOf = (options, value) => (options.find(([v]) => v === value) |
 export const frequencyLabel = (s) => labelOf(FREQUENCY_OPTIONS, frequencyOf(s));
 // Chưa chọn thì coi là female / casual
 export const genderOf = (e) => e.gender || 'female';
+// Ai chưa được admin duyệt đều là pending (kể cả dữ liệu cũ)
+export const isPending = (e) => e.approved !== true;
 export const typeOf = (e) => e.employmentType || 'casual';
 
 export const todayDate = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);

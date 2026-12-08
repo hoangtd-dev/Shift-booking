@@ -5,8 +5,8 @@ export function useApprove() {
   return (employee) => commit({
     employees: data.employees.map((x) => {
       if (x !== employee) return x;
-      const { pending, ...rest } = x;
-      return rest;
+      const { pending, ...rest } = x; // bỏ cờ của bản cũ
+      return { ...rest, approved: true };
     }),
   });
 }

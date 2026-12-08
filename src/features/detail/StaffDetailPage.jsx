@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
+import { isPending } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -22,7 +23,7 @@ export default function StaffDetailPage() {
   const { data } = useData();
   const { week, pickWeek, detailName, setTab } = useUi();
   const approve = useApprove();
-  const { edit } = useCan('staff');
+  const { edit, approve: canApprove } = useCan('staff');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
   const back = <Button onClick={() => setTab('staff')}>← Staff list</Button>;
@@ -41,7 +42,7 @@ export default function StaffDetailPage() {
           <Avatar name={employee.userName} />
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
-          {edit && employee.pending && <Button size="sm" variant="success" onClick={() => approve(employee)}>Approve</Button>}
+          {canApprove && isPending(employee) && <Button size="sm" variant="success" onClick={() => approve(employee)}>Approve</Button>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <WeekInput week={week} onPick={pickWeek} />

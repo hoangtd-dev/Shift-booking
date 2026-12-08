@@ -1,5 +1,5 @@
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
-import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, typeOf } from '../../lib/format.js';
+import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, isPending, typeOf } from '../../lib/format.js';
 import { normName } from '../../lib/names.js';
 
 export const NO_FILTER = { name: '', gender: '', type: '', language: '', pending: '' };
@@ -9,7 +9,7 @@ export const matchesFilters = (e, f) =>
   (!f.gender || genderOf(e) === f.gender) &&
   (!f.type || typeOf(e) === f.type) &&
   (!f.language || !!e.languages?.includes(f.language)) &&
-  (!f.pending || !!e.pending === (f.pending === 'pending'));
+  (!f.pending || isPending(e) === (f.pending === 'pending'));
 
 const ALL = ['', 'All'];
 
