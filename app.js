@@ -51,7 +51,7 @@
   const DAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
   const todayDate = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   let week = R.mondayOf(todayDate()); // tuần dùng để đối chiếu nghỉ phép
-  const weekView = () => ({ ...data, shifts: R.projectWeek(data.shifts, week) });
+  const weekView = () => ({ ...data, shifts: R.withoutLeave(data, R.projectWeek(data.shifts, week)) });
   const timeRange = (s) => `${s.originalShiftStart.slice(11)} - ${s.originalShiftEnd.slice(11)}`;
   const staffNames = (s) => s.eventResources.map((r) => r.userFullName).join(', ') || 'Chưa phân công';
 
@@ -102,7 +102,7 @@
         type: 'button',
         className: 'person-item' + (selected === value ? ' active' : ''),
         onclick: () => { selected = value; renderSchedule(); },
-      }, avatar, h('span', null, label));
+      }, avatar, h('span', null, label), pendingBadge(data.employees.find((e) => e.userName === value)));
     };
     $('#people').replaceChildren(button('', 'Tất cả nhân viên', '∗'),
       ...names.filter((n) => R.normName(n).includes(term)).map((n) => button(n, n, initials(n))));
@@ -281,7 +281,7 @@
     if (weeks === 2) {
       const next = R.addDays(week, 7);
       const match = R.buildMatcher(data.employees);
-      list = list.concat(R.projectWeek(data.shifts, next).filter((s) => {
+      list = list.concat(R.withoutLeave(data, R.projectWeek(data.shifts, next)).filter((s) => {
         const d = s.originalShiftStart.slice(0, 10);
         if (d < next || d > R.addDays(next, 6)) return false;
         return !name || s.eventResources.some((r) =>
@@ -377,7 +377,7 @@
 
     box.append(h('div', { className: 'grid' }, results.map((r) => h('div', { className: 'card person' },
       h('div', { className: 'person-head' }, avatarOf(r.employee.userName),
-        h('div', null, h('strong', null, r.employee.userName),
+        h('div', null, h('strong', null, r.employee.userName), pendingBadge(r.employee),
           target ? h('div', { className: 'distance' }, r.distance ? distanceText(r.distance) : 'Chưa rõ khu vực') : null)),
       h('div', { className: 'day-pills' }, days.map((d) => h('span', {
         className: r.free.has(d) ? 'on' : 'off',
@@ -405,6 +405,17 @@
       })))));
   }
   let detailName = ''; // nhân viên đang xem ở trang chi tiết
+
+  // pending = mới nhập ca, chưa kiểm tra. Đã duyệt thì không hiện gì.
+  const pendingBadge = (e) => (e && e.pending ? h('span', { className: 'pending' }, 'Pending') : null);
+  const approve = (employee) => commit({
+    employees: data.employees.map((x) => {
+      if (x !== employee) return x;
+      const { pending, ...rest } = x;
+      return rest;
+    }),
+  });
+  const approveButton = (e) => h('button', { type: 'button', className: 'small approve', onclick: () => approve(e) }, 'Approve');
   const nameCell = (name) => h('div', { className: 'name-cell' }, avatarOf(name), h('strong', null, name));
 
   // ---------- Nghỉ phép ----------
@@ -532,7 +543,7 @@
   function staffRow(e, totals) {
     const editing = draft && draft.name === e.userName;
     const link = h('button', { type: 'button', className: 'name-link', title: 'Xem chi tiết', onclick: () => openDetail(e) },
-      nameCell(e.userName), h('span', { className: 'muted' }, '›'));
+      nameCell(e.userName), pendingBadge(e), h('span', { className: 'muted' }, '›'));
     const week1 = hoursText(totals.total);
     const week2 = hoursText(totals.fortnight);
     const remove = h('button', { type: 'button', className: 'small danger', onclick: () => deleteEmployee(e) }, 'Xóa');
@@ -549,7 +560,7 @@
           : '—',
         week1,
         week2,
-        h('div', { className: 'actions' }, iconButton('edit', `Sửa ${e.userName}`, () => {
+        h('div', { className: 'actions' }, e.pending ? approveButton(e) : null, iconButton('edit', `Sửa ${e.userName}`, () => {
           draft = {
             name: e.userName,
             gender: genderOf(e),
@@ -778,7 +789,7 @@
     // gộp ca của cả hai tuần, bỏ bản lặp
     const all = new Map();
     for (const monday of [week, R.addDays(week, 7)]) {
-      for (const s of detailShifts(employee, monday)) all.set(`${s.id}|${s.originalShiftStart}`, s);
+      for (const s of R.withoutLeave(data, detailShifts(employee, monday))) all.set(`${s.id}|${s.originalShiftStart}`, s);
     }
     const shifts = [...all.values()];
     const events = shifts.filter((s) => s.originalShiftStart.slice(0, 10) >= from && s.originalShiftStart.slice(0, 10) < to)
@@ -897,7 +908,8 @@
 
   function renderDetail() {
     const employee = detailEmployee();
-    $('#detail-title').replaceChildren(...(employee ? [avatarOf(employee.userName), h('h2', null, employee.userName)] : []));
+    $('#detail-title').replaceChildren(...(employee ? [avatarOf(employee.userName), h('h2', null, employee.userName), pendingBadge(employee),
+      employee.pending ? approveButton(employee) : null].filter(Boolean) : []));
     if (employee) {
       renderSimulation();
       renderDetailSummary(employee);
@@ -949,7 +961,8 @@
         return;
       }
       if (replaced && !confirm(`Thay ${replaced} ca hiện có của ${employee.userName} bằng ${saved} ca mới?`)) return;
-      if (commit({ shifts: list }, '#d-message', `Đã thay lịch của ${employee.userName}: ${saved} ca.`)) $('#d-text').value = '';
+      const employees = data.employees.map((x) => (x === employee ? { ...x, pending: true } : x));
+      if (commit({ shifts: list, employees }, '#d-message', `Đã thay lịch của ${employee.userName}: ${saved} ca.`)) $('#d-text').value = '';
     } catch (e) {
       showMessage($('#d-message'), e.message, false);
     }

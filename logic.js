@@ -140,6 +140,7 @@
       if (str(r.employmentType)) record.employmentType = str(r.employmentType);
       if (Array.isArray(r.unavailable)) record.unavailable = r.unavailable;
       if (str(r.gender)) record.gender = str(r.gender);
+      if (r.pending === true) record.pending = true;
       if (Array.isArray(r.languages)) record.languages = r.languages.map(str).filter(Boolean);
       records.push(record);
     });
@@ -517,12 +518,31 @@
     }));
   }
 
+  /* Ngày nghỉ phép thì không có ca: gỡ người đang nghỉ khỏi ca ngày đó (ca không còn ai thì bỏ).
+     Chỉ áp dụng khi hiển thị / tính toán, dữ liệu đã lưu giữ nguyên. */
+  function withoutLeave(data, shifts) {
+    if (!data.holidays.length) return shifts;
+    const match = buildMatcher(data.employees);
+    return shifts.flatMap((s) => {
+      const date = s.originalShiftStart.slice(0, 10);
+      const away = data.holidays.filter((x) => x.startDate <= date && x.endDate >= date);
+      if (!away.length) return [s];
+      const people = new Set(away.flatMap((x) => match(x.name)));
+      const names = new Set(away.map((x) => normName(x.name)));
+      const present = s.eventResources.filter((r) =>
+        !names.has(normName(r.userFullName)) && !match(r.userFullName).some((e) => people.has(e)));
+      if (present.length === s.eventResources.length) return [s];
+      return present.length ? [{ ...s, eventResources: present }] : [];
+    });
+  }
+
   // ---------- Cảnh báo theo SCHADS Award (MA000100) ----------
   const MEAL_GAP = 60; // phút; nghỉ ngắn hơn hoặc bằng mức này coi là nghỉ giữa ca, không phải broken shift
 
   /* Kiểm tra 1 tuần. `shifts` là kết quả projectWeek(…, monday).
      level: 'high' = có vẻ vi phạm, 'medium' = cần kiểm tra / cần thỏa thuận hoặc trả overtime. */
   function checkAward(data, shifts, monday) {
+    shifts = withoutLeave(data, shifts);
     const match = buildMatcher(data.employees);
     const nextMonday = addDays(monday, 7);
     const DAY = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
@@ -594,13 +614,6 @@
       if (type !== 'casual' && daysOff < 2) {
         add('daysOff', 'medium', `Chỉ có ${daysOff} ngày nghỉ trọn trong tuần (cần 2, hoặc 4 trong 2 tuần).`);
       }
-      const onLeave = data.holidays.filter((x) => match(x.name).includes(employee));
-      for (const t of [...worked].sort((a, b) => a - b)) {
-        const date = new Date(t * 86400000).toISOString().slice(0, 10);
-        if (date >= monday && date < nextMonday && onLeave.some((x) => x.startDate <= date && x.endDate >= date)) {
-          add('leave', 'high', `${dayName(t * 1440)}: có ca trong ngày đang nghỉ phép.`);
-        }
-      }
       issues.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
       return { employee, total: total / 60, broken, issues };
     });
@@ -665,7 +678,6 @@
       ['brokenMany', 'Dưới 3 ngày broken shift mỗi tuần'],
       ['minimum', 'Mỗi đợt làm ít nhất 2 giờ'],
       ['overlap', 'Không có ca trùng giờ'],
-      ['leave', 'Không có ca trong ngày nghỉ phép'],
     ];
     const items = rules.map(([rule, label]) => {
       const issues = results.flatMap((r, i) => r.issues.filter((x) => x.rule === rule)
@@ -681,6 +693,7 @@
   }
 
   const api = {
+    withoutLeave,
     checklist,
     awardReport, uniqueShifts, frequencyOf,
     busyBlocks,
