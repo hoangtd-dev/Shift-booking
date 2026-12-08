@@ -75,3 +75,12 @@ const only=R.suggestReplacements(rg,rg.shifts[0],{gender:''});
 assert.deepStrictEqual(only.candidates.map(c=>c.employee.userName),['B']);
 assert(only.region);
 console.log('region OK');
+
+const W=await import('../src/lib/workload.js');
+let logs=W.addLog([],{id:'1',memberId:'a',date:'2026-12-07',standard:10,staffing:2,leave:1});
+logs=W.addLog(logs,{id:'2',memberId:'a',date:'2026-12-07',standard:10,staffing:0,leave:0});
+logs=W.addLog(logs,{id:'3',memberId:'b',date:'2026-12-07',standard:3,staffing:0,leave:0});
+const sm=W.summarise([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],logs,'2026-12-07','2026-12-13',20);
+assert.equal(logs.length,2);
+assert.deepStrictEqual(sm.people.map(p=>[p.member.name,p.points,p.status]),[['A',25,'over'],['B',3,'light'],['C',0,'none']]);
+console.log('workload OK');

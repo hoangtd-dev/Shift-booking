@@ -1,0 +1,56 @@
+import { useState } from 'react';
+import Button from '../../components/ui/Button.jsx';
+import { Empty } from '../../components/ui/Card.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
+import { Input } from '../../components/ui/Field.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
+import { fmtDate } from '../../lib/format.js';
+import { TASKS, emailsOf, pointsOf } from '../../lib/workload.js';
+import { useData } from '../../state/DataContext.jsx';
+
+export default function LogTable({ logs }) {
+  const { data, commit } = useData();
+  const [draft, setDraft] = useState(null);
+  if (!logs.length) return <Empty>No emails recorded in this period.</Empty>;
+
+  const names = new Map(data.teamMembers.map((m) => [m.id, m.name]));
+  const editing = (l) => draft?.id === l.id;
+  const save = () => {
+    const clean = { ...draft, ...Object.fromEntries(TASKS.map((t) => [t.id, Math.max(0, Math.floor(Number(draft[t.id]) || 0))])) };
+    if (commit({ emailLogs: data.emailLogs.map((l) => (l.id === clean.id ? clean : l)) })) setDraft(null);
+  };
+  const remove = (log) => {
+    if (confirm(`Delete the entry of ${names.get(log.memberId)} on ${fmtDate(log.date)}?`)) {
+      commit({ emailLogs: data.emailLogs.filter((l) => l.id !== log.id) });
+    }
+  };
+
+  const columns = [
+    { header: 'Date', cell: (l) => fmtDate(l.date) },
+    { header: 'Who', cell: (l) => <strong>{names.get(l.memberId) || '—'}</strong> },
+    ...TASKS.map((t) => ({
+      header: t.label,
+      cell: (l) => (editing(l)
+        ? <Input type="number" min="0" aria-label={t.label} className="w-20" value={draft[t.id]} onChange={(e) => setDraft({ ...draft, [t.id]: e.target.value })} />
+        : l[t.id]),
+    })),
+    { header: 'Emails', cell: emailsOf },
+    { header: 'Points', cell: pointsOf },
+    {
+      header: 'Actions',
+      cell: (l) => (
+        <div className="flex justify-end gap-2">
+          {editing(l) ? (
+            <>
+              <IconButton icon="save" label="Save" variant="success" onClick={save} />
+              <IconButton icon="cancel" label="Cancel" onClick={() => setDraft(null)} />
+            </>
+          ) : <IconButton icon="edit" label="Edit entry" onClick={() => setDraft({ ...l })} />}
+          <Button size="sm" variant="danger" onClick={() => remove(l)}>Delete</Button>
+        </div>
+      ),
+    },
+  ];
+  const rows = [...logs].sort((a, b) => b.date.localeCompare(a.date) || (names.get(a.memberId) || '').localeCompare(names.get(b.memberId) || ''));
+  return <DataTable columns={columns} rows={rows} rowKey={(l) => l.id} />;
+}

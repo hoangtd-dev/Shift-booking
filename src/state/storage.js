@@ -1,8 +1,10 @@
+import { parseLogs, parseMembers } from '../lib/workload.js';
 import { parseDocuments } from '../lib/documents.js';
 import { isWanted, parseEmployees, parseHolidays, parseShifts } from '../lib/parsers.js';
 
 // Khóa localStorage và định dạng dữ liệu giữ nguyên như bản cũ
-export const KEYS = ['employees', 'shifts', 'holidays', 'documents'];
+export const KEYS = ['employees', 'shifts', 'holidays', 'documents', 'teamMembers', 'emailLogs'];
+export const ADMIN_KEYS = ['teamMembers', 'emailLogs']; // dashboard: chỉ admin được xuất / nhập
 const REQUIRED = ['employees', 'shifts', 'holidays']; // backup cũ chưa có documents
 const PARSERS = { employees: parseEmployees, shifts: parseShifts, holidays: parseHolidays };
 
@@ -49,5 +51,7 @@ export function parseBackup(text) {
   const clean = Object.fromEntries(REQUIRED.map((k) =>
     [k, backup[k].length ? PARSERS[k](JSON.stringify(backup[k])).records : []]));
   if (Array.isArray(backup.documents)) clean.documents = parseDocuments(backup.documents);
+  if (Array.isArray(backup.teamMembers)) clean.teamMembers = parseMembers(backup.teamMembers);
+  if (Array.isArray(backup.emailLogs)) clean.emailLogs = parseLogs(backup.emailLogs);
   return clean;
 }
