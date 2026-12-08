@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import Badge from '../../components/ui/Badge.jsx';
+import LeaveLinks from './LeaveLinks.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { fmtDate } from '../../lib/format.js';
-import { TASKS, emailsOf, pointsOf } from '../../lib/workload.js';
+import { TASKS, emailsOf, leaveKey, pointsOf, taskCount } from '../../lib/workload.js';
 import { useData } from '../../state/DataContext.jsx';
 
 export default function LogTable({ logs, counted }) {
@@ -34,12 +35,25 @@ export default function LogTable({ logs, counted }) {
       </>
     ) },
     { header: 'Who', cell: (l) => <strong>{names.get(l.memberId) || '—'}</strong> },
-    ...TASKS.map((t) => ({
+    ...TASKS.filter((t) => t.id !== 'leave').map((t) => ({
       header: t.label,
       cell: (l) => (editing(l)
         ? <Input type="number" min="0" aria-label={t.label} className="w-20" value={draft[t.id]} onChange={(e) => setDraft({ ...draft, [t.id]: e.target.value })} />
         : l[t.id]),
     })),
+    {
+      header: 'Leave',
+      cell: (l) => (editing(l)
+        ? <LeaveLinks value={draft} entryId={l.id} onChange={(leave) => setDraft({ ...draft, ...leave })} />
+        : (
+          <div>
+            {taskCount(l, 'leave')}
+            {(l.leaveLinks || []).map((h) => (
+              <div key={leaveKey(h)} className="text-[13px] text-muted">{h.name} · {fmtDate(h.startDate)}</div>
+            ))}
+          </div>
+        )),
+    },
     { header: 'Emails', cell: emailsOf },
     { header: 'Points', cell: pointsOf },
     {

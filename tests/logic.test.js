@@ -77,7 +77,7 @@ assert(only.region);
 console.log('region OK');
 
 const W=await import('../src/lib/workload.js');
-let logs=W.addLog([],{id:'1',memberId:'a',date:'2026-12-07',standard:10,staffing:2,leave:1});
+let logs=W.addLog([],{id:'1',memberId:'a',date:'2026-12-07',standard:10,staffing:2,leave:1,leaveLinks:[{name:'Z',startDate:'2026-12-01',endDate:'2026-12-01'}]});
 logs=W.addLog(logs,{id:'2',memberId:'a',date:'2026-12-07',standard:10,staffing:0,leave:0});
 logs=W.addLog(logs,{id:'3',memberId:'b',date:'2026-12-07',standard:3,staffing:0,leave:0});
 const sm=W.summarise([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],logs,'2026-12-07','2026-12-13',20,'2026-12-08');
@@ -92,3 +92,17 @@ assert.deepStrictEqual(weekdayHolidays(2027),['01-01','01-26','03-26','03-27','0
 const off=W.summarise([{id:'a',name:'A',daysOff:[{from:'2026-12-09',to:'2026-12-09'}]}],logs,'2026-12-07','2026-12-13',20,'2026-12-31');
 assert.deepStrictEqual([off.workingDays,off.people[0].days,off.people[0].daysOff,off.people[0].average],[5,4,1,6.25]);
 console.log('working days OK');
+
+const lk=(name)=>({name,startDate:'2026-12-20',endDate:'2026-12-21'});
+const merged=W.addLog([{id:'x',memberId:'a',date:'2026-12-07',standard:0,staffing:0,leave:1,leaveLinks:[lk('A')]}],{id:'y',memberId:'a',date:'2026-12-07',standard:0,staffing:0,leave:1,leaveLinks:[lk('B')]});
+assert.deepStrictEqual([merged[0].leave,W.pointsOf(merged[0]),W.parseLogs(merged)[0].leaveLinks.map(h=>h.name)],[2,4,['A','B']]);
+console.log('leave link OK');
+
+const B=await import('../src/lib/backup.js');
+const h=(y)=>({name:'A',startDate:y+'-03-01',endDate:y+'-03-02'});
+const full={employees:[],shifts:[],documents:[],holidays:[h(2025),h(2026)],emailLogs:[{id:'1',date:'2025-05-05'},{id:'2',date:'2026-05-05'}],teamMembers:[{id:'a',daysOff:[{from:'2025-01-02',to:'2025-01-02'},{from:'2026-01-02',to:'2026-01-02'}]}]};
+const slice=B.yearSlice(full,2025);
+assert.deepStrictEqual([slice.holidays.length,slice.emailLogs.map(l=>l.id),slice.teamMembers[0].daysOff.length],[1,['1'],1]);
+const back=B.mergeYear(full,slice);
+assert.deepStrictEqual([back.holidays.length,back.emailLogs.length,back.teamMembers[0].daysOff.length,back.year],[2,2,2,undefined]);
+console.log('year backup OK');

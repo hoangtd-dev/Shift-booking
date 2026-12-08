@@ -11,9 +11,12 @@ export const TASKS = [
 export const DEFAULT_CAPACITY = 20; // điểm / người / ngày
 const LIGHT_RATIO = 0.6;
 
+export const leaveKey = (h) => `${h.name}|${h.startDate}|${h.endDate}`;
 const count = (v) => Math.max(0, Math.floor(Number(v) || 0));
-export const pointsOf = (log) => TASKS.reduce((n, t) => n + count(log[t.id]) * t.points, 0);
-export const emailsOf = (log) => TASKS.reduce((n, t) => n + count(log[t.id]), 0);
+// Leave task chỉ tính theo kỳ nghỉ đã gắn
+export const taskCount = (log, id) => (id === 'leave' ? (log.leaveLinks || []).length : count(log[id]));
+export const pointsOf = (log) => TASKS.reduce((n, t) => n + taskCount(log, t.id) * t.points, 0);
+export const emailsOf = (log) => TASKS.reduce((n, t) => n + taskCount(log, t.id), 0);
 
 export const parseMembers = (list) => list.filter((m) => m && str(m.id) && str(m.name))
   .map((m) => ({
@@ -25,18 +28,22 @@ export const parseMembers = (list) => list.filter((m) => m && str(m.id) && str(m
 export const isDayOff = (member, date) => (member.daysOff || []).some((d) => d.from <= date && d.to >= date);
 
 export const parseLogs = (list) => list.filter((l) => l && str(l.id) && str(l.memberId) && /^\d{4}-\d{2}-\d{2}$/.test(str(l.date)))
-  .map((l) => ({ id: str(l.id), memberId: str(l.memberId), date: str(l.date), ...Object.fromEntries(TASKS.map((t) => [t.id, count(l[t.id])])) }));
+  .map((l) => ({ id: str(l.id), memberId: str(l.memberId), date: str(l.date), ...Object.fromEntries(TASKS.map((t) => [t.id, count(l[t.id])])),
+    // giữ bản chụp kỳ nghỉ: tab Leave tự xóa kỳ nghỉ đã qua
+    ...(Array.isArray(l.leaveLinks) && { leaveLinks: l.leaveLinks.filter((h) => h?.name && h.startDate && h.endDate)
+      .map((h) => ({ name: str(h.name), startDate: str(h.startDate), endDate: str(h.endDate) })) }) }));
 
 // Cùng người, cùng ngày thì cộng dồn vào một dòng
 export function addLog(logs, entry) {
   const old = logs.find((l) => l.memberId === entry.memberId && l.date === entry.date);
   if (!old) return [...logs, entry];
   const sum = Object.fromEntries(TASKS.map((t) => [t.id, count(old[t.id]) + count(entry[t.id])]));
-  return logs.map((l) => (l === old ? { ...old, ...sum } : l));
+  const leaveLinks = [...(old.leaveLinks || []), ...(entry.leaveLinks || [])];
+  return logs.map((l) => (l === old ? { ...old, ...sum, leaveLinks } : l));
 }
 
 const total = (logs) => ({
-  ...Object.fromEntries(TASKS.map((t) => [t.id, logs.reduce((n, l) => n + count(l[t.id]), 0)])),
+  ...Object.fromEntries(TASKS.map((t) => [t.id, logs.reduce((n, l) => n + taskCount(l, t.id), 0)])),
   emails: logs.reduce((n, l) => n + emailsOf(l), 0),
   points: logs.reduce((n, l) => n + pointsOf(l), 0),
 });

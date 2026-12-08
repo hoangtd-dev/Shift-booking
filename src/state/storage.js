@@ -37,9 +37,9 @@ export function load() {
   return { data, errors };
 }
 
-export function downloadBackup(data, date) {
+export function downloadBackup(data, name) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `roster-backup-${date}.json` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: `roster-backup-${name}.json` });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -53,5 +53,6 @@ export function parseBackup(text) {
   if (Array.isArray(backup.documents)) clean.documents = parseDocuments(backup.documents);
   if (Array.isArray(backup.teamMembers)) clean.teamMembers = parseMembers(backup.teamMembers);
   if (Array.isArray(backup.emailLogs)) clean.emailLogs = parseLogs(backup.emailLogs);
+  if (Number.isInteger(backup.year)) clean.year = backup.year;
   return clean;
 }
