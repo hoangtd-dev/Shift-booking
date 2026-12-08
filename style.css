@@ -256,3 +256,9 @@ body.locked #login { display: grid; place-items: center; min-height: 100vh; padd
 }
 
 @media (max-width: 800px) { #b-days { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.full { flex: 1 0 100%; margin: 0; }
+.name-link { min-height: 0; gap: 10px; padding: 4px 8px 4px 0; background: none; border-color: transparent; }
+.name-link:hover strong { color: var(--brand-text); text-decoration: underline; }
+#detail-title h2 { margin: 0; }
+#busy { margin-bottom: 16px; }

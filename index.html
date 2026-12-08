@@ -23,12 +23,11 @@
       <button data-tab="search" class="active">Tìm nhân viên rảnh</button>
       <button data-tab="schedule">Xem lịch</button>
       <button data-tab="staff">Nhân viên</button>
-      <button data-tab="detail">Chi tiết NV</button>
       <button data-tab="leave">Nghỉ phép</button>
       <button data-tab="regions">Khu vực</button>
       <button data-tab="award">Cảnh báo <span id="award-count" class="badge" hidden></span></button>
     </nav>
-    <button type="button" class="small" data-tab="import">Nhập hàng loạt</button>
+    <button type="button" class="small" data-tab="import">Dữ liệu</button>
     <button type="button" class="small" id="logout">Đăng xuất</button>
   </header>
 
@@ -110,8 +109,12 @@
     </section>
 
     <section id="tab-detail">
+      <div class="toolbar">
+        <div class="name-cell" id="detail-title"></div>
+        <button type="button" id="detail-back">← Danh sách nhân viên</button>
+      </div>
       <form id="busy-form" class="card controls">
-        <label>Nhân viên <select id="b-who" required></select></label>
+        <h2 class="full">Giờ bận do việc riêng</h2>
         <fieldset class="days">
           <legend>Bận vào các thứ</legend>
           <div id="b-days" class="day-picker"></div>
@@ -124,6 +127,17 @@
         <div id="busy-message" class="message"></div>
       </form>
       <div id="busy"></div>
+
+      <div class="card">
+        <h2>Nhập ca làm hàng loạt</h2>
+        <p class="muted">Chỉ ca Published, lặp lại và có tên nhân viên này được lưu.</p>
+        <textarea id="d-text" aria-label="Dữ liệu ca làm (JSON hoặc CSV)"></textarea>
+        <div class="row">
+          <input type="file" id="d-file" accept=".json,.csv,.txt">
+          <button type="button" class="primary" id="d-import">Nhập ca</button>
+        </div>
+        <div id="d-message" class="message"></div>
+      </div>
     </section>
 
     <section id="tab-award">
@@ -159,44 +173,12 @@
     </section>
 
     <section id="tab-import">
-      <div class="card import" data-kind="employees">
-        <h2>Danh sách nhân viên <span class="count"></span></h2>
-        <textarea></textarea>
-        <div class="row">
-          <input type="file" accept=".json,.csv,.txt">
-          <button class="primary do-import">Nhập thêm</button>
-          <button class="danger do-clear">Xóa danh sách này</button>
-        </div>
-        <div class="message"></div>
-      </div>
-
-      <div class="card import" data-kind="shifts">
-        <h2>Danh sách ca làm <span class="count"></span></h2>
-        <textarea></textarea>
-        <div class="row">
-          <input type="file" accept=".json,.csv,.txt">
-          <button class="primary do-import">Nhập thêm</button>
-          <button class="danger do-clear">Xóa danh sách này</button>
-        </div>
-        <div class="message"></div>
-      </div>
-
-      <div class="card import" data-kind="holidays">
-        <h2>Danh sách nghỉ phép <span class="count"></span></h2>
-        <textarea></textarea>
-        <div class="row">
-          <input type="file" accept=".json,.csv,.txt">
-          <button class="primary do-import">Nhập thêm</button>
-          <button class="danger do-clear">Xóa danh sách này</button>
-        </div>
-        <div class="message"></div>
-      </div>
-
       <div class="card">
-        <h2>Sao lưu</h2>
+        <h2>Dữ liệu</h2>
+        <p class="muted">Xuất file để chuyển sang máy khác. Chỉ nhập được file do ứng dụng này xuất ra.</p>
         <div class="row">
-          <button id="export">Xuất dữ liệu</button>
-          <label class="button">Nhập lại từ backup <input type="file" id="restore" accept=".json" hidden></label>
+          <button id="export" class="primary">Xuất dữ liệu</button>
+          <label class="button">Nhập từ file đã xuất <input type="file" id="restore" accept=".json" hidden></label>
           <button id="clear-all" class="danger">Xóa toàn bộ dữ liệu</button>
         </div>
         <div id="backup-message" class="message"></div>

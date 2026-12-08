@@ -572,25 +572,35 @@
     });
   }
 
-  /* Chỉ giữ ca có người khớp danh sách nhân viên; tên không khớp trong ca làm chung bị gỡ. */
-  function keepMatched(shifts, employees) {
-    const match = buildMatcher(employees);
-    const records = [], unmatchedIds = [], names = new Set();
-    for (const s of shifts) {
-      const known = s.eventResources.filter((r) => {
-        const found = match(r.userFullName).length > 0;
-        if (!found) names.add(r.userFullName);
-        return found;
-      });
-      if (known.length) records.push({ ...s, eventResources: known });
-      else unmatchedIds.push(String(s.id));
+  /* Nhập ca cho riêng `employee`: ca của người khác bị bỏ qua, ca đã lưu của người khác giữ nguyên.
+     Ca có trong file mà không còn thuộc người này (đổi người, hủy...) thì gỡ họ khỏi ca đó. */
+  function importShiftsFor(data, employee, parsed) {
+    const match = buildMatcher(data.employees);
+    const isMine = (r) => match(r.userFullName).includes(employee);
+    const incoming = new Map(parsed.records.filter((s) => s.eventResources.some(isMine))
+      .map((s) => [String(s.id), s]));
+    const inFile = new Set(parsed.records.map((s) => String(s.id)).concat(parsed.skippedIds));
+
+    const list = [];
+    for (const old of data.shifts) {
+      const id = String(old.id);
+      if (!inFile.has(id)) { list.push(old); continue; }
+      const others = old.eventResources.filter((r) => !isMine(r));
+      const next = incoming.get(id);
+      if (next) {
+        list.push({ ...next, eventResources: others.concat(next.eventResources.filter(isMine)) });
+        incoming.delete(id);
+      } else if (others.length) list.push({ ...old, eventResources: others });
+      else if (!old.eventResources.length) list.push(old);
     }
-    return { records, unmatchedIds, names: [...names].sort() };
+    for (const s of incoming.values()) list.push({ ...s, eventResources: s.eventResources.filter(isMine) });
+    const saved = parsed.records.filter((s) => s.eventResources.some(isMine)).length;
+    return { list, saved };
   }
 
   const api = {
     busyBlocks,
-    keepMatched,
+    importShiftsFor,
     patternKey, checkAward,
     weekdayOf, mondayOf, projectWeek,
     buildGeo, distanceKm, sortByDistance,

@@ -102,7 +102,7 @@
 
     $('#schedule-count').textContent = data.shifts.length
       ? `${list.length} ca lặp lại mỗi tuần`
-      : 'Chưa có ca nào được lưu. Bấm "Nhập hàng loạt" hoặc "＋ Thêm ca làm".';
+      : 'Chưa có ca nào được lưu. Thêm ca ở "＋ Thêm ca làm" hoặc trang chi tiết nhân viên.';
     $('#f-week').value = week;
     $('#q-week').value = week;
     const box = $('#schedule');
@@ -282,7 +282,7 @@
     box.replaceChildren();
     if (!$('#search-form').checkValidity()) return;
     if (!data.employees.length) {
-      box.append(h('p', { className: 'card muted' }, 'Chưa có danh sách nhân viên. Bấm "Nhập hàng loạt".'));
+      box.append(h('p', { className: 'card muted' }, 'Chưa có danh sách nhân viên. Thêm ở tab "Nhân viên" hoặc nút "Dữ liệu".'));
       return;
     }
     const days = $$('#q-days input:checked').map((c) => Number(c.value));
@@ -353,6 +353,7 @@
         return td;
       })))));
   }
+  let detailName = ''; // nhân viên đang xem ở trang chi tiết
   const nameCell = (name) => h('div', { className: 'name-cell' }, avatarOf(name), h('strong', null, name));
 
   // ---------- Nghỉ phép ----------
@@ -450,7 +451,8 @@
       ? dataTable(['Nhân viên', 'Hợp đồng', 'Giờ / tuần', 'Thao tác'], data.employees.slice()
         .sort((a, b) => a.userName.localeCompare(b.userName, 'vi'))
         .map((e) => [
-          nameCell(e.userName),
+          h('button', { type: 'button', className: 'name-link', title: 'Xem chi tiết', onclick: () => openDetail(e) },
+            nameCell(e.userName), h('span', { className: 'muted' }, '›')),
           h('select', {
             ariaLabel: `Hợp đồng của ${e.userName}`,
             onchange: (ev) => commit({
@@ -464,7 +466,7 @@
       : h('p', { className: 'card muted' }, 'Chưa có nhân viên.'));
 
     const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
-    for (const id of ['#s-who', '#h-who', '#b-who']) {
+    for (const id of ['#s-who', '#h-who']) {
       const select = $(id);
       const previous = select.value;
       select.replaceChildren(...names.map((n) => h('option', { value: n }, n)));
@@ -551,13 +553,26 @@
 
   const busyText = (u) => (u.start === '00:00' && u.end === '00:00' ? 'Cả ngày'
     : `${u.start} - ${u.end}${u.end <= u.start ? ' (hôm sau)' : ''}`);
-  const detailEmployee = () => data.employees.find((e) => e.userName === $('#b-who').value);
+  const detailEmployee = () => data.employees.find((e) => e.userName === detailName);
+
+  function openDetail(employee) {
+    detailName = employee.userName;
+    $('#busy-form').reset();
+    $('#b-all').onchange();
+    $('#d-text').value = '';
+    $('#busy-message').replaceChildren();
+    $('#d-message').replaceChildren();
+    renderDetail();
+    showTab('detail');
+    window.scrollTo(0, 0);
+  }
   const setBusy = (employee, unavailable, text) => commit({
     employees: data.employees.map((e) => (e === employee ? { ...e, unavailable } : e)),
   }, '#busy-message', text);
 
   function renderDetail() {
     const employee = detailEmployee();
+    $('#detail-title').replaceChildren(...(employee ? [avatarOf(employee.userName), h('h2', null, employee.userName)] : []));
     const list = ((employee && employee.unavailable) || []).slice()
       .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
     $('#busy').replaceChildren(list.length
@@ -578,7 +593,24 @@
         employee ? `${employee.userName} chưa có giờ bận riêng nào.` : 'Chưa có nhân viên.'));
   }
 
-  $('#b-who').onchange = () => { $('#busy-message').replaceChildren(); renderDetail(); };
+  $('#detail-back').onclick = () => showTab('staff');
+  $('#d-file').onchange = async () => {
+    const file = $('#d-file').files[0];
+    if (!file) return;
+    $('#d-text').value = await file.text();
+    $('#d-file').value = '';
+  };
+  $('#d-import').onclick = () => {
+    const employee = detailEmployee();
+    if (!employee) return;
+    try {
+      const parsed = R.parseShifts($('#d-text').value);
+      const { list, saved } = R.importShiftsFor(data, employee, parsed);
+      if (commit({ shifts: list }, '#d-message', `Đã lưu ${saved} ca cho ${employee.userName}.`)) $('#d-text').value = '';
+    } catch (e) {
+      showMessage($('#d-message'), e.message, false);
+    }
+  };
   $('#b-all').onchange = () => {
     for (const id of ['#b-start', '#b-end']) {
       $(id).value = $('#b-all').checked ? '00:00' : '';
@@ -636,17 +668,9 @@
         h('ul', null, names.map((n) => h('li', null, n)))));
     };
     add(miss.holidays, 'tên trong danh sách nghỉ phép không khớp nhân viên nào — những người này có thể vẫn hiện là "rảnh"');
-    add(miss.shifts, 'tên trong ca làm không có trong danh sách nhân viên');
-  }
-
-  function renderImport() {
-    for (const el of $$('.import')) {
-      $('.count', el).textContent = `(đang lưu ${data[el.dataset.kind].length})`;
-    }
   }
 
   function renderAll() {
-    renderImport();
     renderWarnings();
     renderStaff();
     renderDetail();
@@ -678,68 +702,11 @@
 
   function showTab(name) {
     if (name === 'leave') purgePastHolidays();
-    $$('header [data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+    $$('header [data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === (name === 'detail' ? 'staff' : name)));
     $$('main > section').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + name));
     if (name === 'schedule' && calendar) calendar.updateSize(); // lịch cần đo lại khi vừa hiện ra
   }
   $$('header [data-tab]').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
-
-  for (const el of $$('.import')) {
-    const key = el.dataset.kind;
-    const kind = KINDS[key];
-    const area = $('textarea', el);
-    const file = $('input[type=file]', el);
-    const msg = $('.message', el);
-
-    file.onchange = async () => {
-      if (!file.files[0]) return;
-      area.value = await file.files[0].text();
-      file.value = '';
-      showMessage(msg, 'Đã đọc file. Bấm "Nhập thêm" để lưu.', true);
-    };
-
-    $('.do-import', el).onclick = () => {
-      try {
-        const parsed = kind.parse(area.value);
-        const { errors, skippedIds = [] } = parsed;
-        let { records } = parsed;
-        let unmatched = { unmatchedIds: [], names: [] };
-        if (key === 'shifts') {
-          if (!data.employees.length) {
-            return showMessage(msg, 'Chưa có nhân viên nào. Hãy nhập danh sách nhân viên trước, rồi nhập ca làm.', false);
-          }
-          unmatched = R.keepMatched(records, data.employees);
-          records = unmatched.records;
-        }
-        const dropped = unmatched.unmatchedIds;
-        const notes = [...errors, ...unmatched.names.map((n) => `Không khớp nhân viên: ${n}`)];
-        if (!records.length && !skippedIds.length && !dropped.length) {
-          return showMessage(msg, 'Không có record hợp lệ nào.', false, errors);
-        }
-        // ca đã lưu mà nay không còn Published/lặp lại thì gỡ đi
-        const skipped = new Set(skippedIds);
-        const remove = new Set([...skippedIds, ...dropped]);
-        const kept = remove.size ? data[key].filter((x) => !remove.has(String(x.id))) : data[key];
-        const { list, added, updated } = kind.merge(kept, records);
-        save(key, list);
-        area.value = '';
-        showMessage(msg, `Đã lưu ${records.length} ${kind.label} (mới: ${added}, cập nhật: ${updated}` +
-          (errors.length ? `, lỗi: ${errors.length}` : '') + `). Tổng đang có: ${list.length}.` +
-          (skipped.size ? ` Không lưu ${skipped.size} ca không phải Published + lặp lại.` : '') +
-          (dropped.length ? ` Bỏ qua ${dropped.length} ca không khớp nhân viên nào.` : ''), true, notes);
-        renderAll();
-      } catch (e) {
-        showMessage(msg, e.message, false);
-      }
-    };
-
-    $('.do-clear', el).onclick = () => {
-      if (!confirm(`Xóa toàn bộ ${kind.label} đã lưu?`)) return;
-      save(key, []);
-      showMessage(msg, `Đã xóa danh sách ${kind.label}.`, true);
-      renderAll();
-    };
-  }
 
   // ---------- Sao lưu ----------
   const backupMsg = $('#backup-message');
@@ -780,7 +747,6 @@
     if (!confirm('Xóa toàn bộ nhân viên, ca làm và nghỉ phép? Không thể hoàn tác.')) return;
     Object.keys(KINDS).forEach((k) => { save(k, []); });
     loadErrors.length = 0;
-    $$('.import .message').forEach((m) => m.replaceChildren());
     showMessage(backupMsg, 'Đã xóa toàn bộ dữ liệu.', true);
     renderAll();
   };
