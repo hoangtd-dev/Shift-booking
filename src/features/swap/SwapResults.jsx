@@ -2,7 +2,7 @@ import { NameCell } from '../../components/ui/Avatar.jsx';
 import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { Collapsible } from '../../components/ui/Notice.jsx';
+import { Collapsible, Warning } from '../../components/ui/Notice.jsx';
 import { distanceText, hoursText } from '../../lib/format.js';
 
 export default function SwapResults({ result, shift }) {
@@ -32,6 +32,9 @@ export default function SwapResults({ result, shift }) {
   ];
   return (
     <>
+      {result.region
+        ? <p className="text-[13px] text-muted">Chỉ xét nhân viên có ca trong khu vực: <strong>{result.region}</strong></p>
+        : <Warning>Không xác định được khu vực của ca này nên đang xét tất cả nhân viên.</Warning>}
       {result.current.map((c) => (
         <p key={c.employee.userName} className="text-[13px] text-muted">
           Hiện tại: {c.employee.userName} · {c.distance ? distanceText(c.distance) : 'chưa rõ khoảng cách'}

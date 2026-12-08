@@ -68,3 +68,10 @@ let s1=R.suggestReplacements(sd,sd.shifts[0],{gender:''});
 assert.deepStrictEqual(nm(s1.candidates),['C 09:00','D 09:00']);assert.equal(s1.candidates[0].employee.userName,'D');assert(s1.candidates[1].issues.some(i=>i.rule==='rest'));
 let s2=R.suggestReplacements(sd,sd.shifts[0],{gender:'female',window:{from:'09:00',to:'14:00'}});
 console.log('flex',nm(s2.candidates),'rejected',nm(s2.rejected),s1.rejected.map(c=>c.employee.userName+':'+c.issues.map(i=>i.text)));
+
+const at=(x,a)=>({...x,eventScheduleAddress:a});
+const rg={employees:P,holidays:[],shifts:[at(sw(1,'A','09:00','11:00'),'Cabramatta NSW 2166'),at(sw(2,'B','09:00','11:00','08'),'Liverpool NSW 2170'),at(sw(3,'C','09:00','11:00','08'),'Chatswood NSW 2067')]};
+const only=R.suggestReplacements(rg,rg.shifts[0],{gender:''});
+assert.deepStrictEqual(only.candidates.map(c=>c.employee.userName),['B']);
+assert(only.region);
+console.log('region OK');

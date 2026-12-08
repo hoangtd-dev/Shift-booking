@@ -19,7 +19,7 @@ const REGIONS = [
   [5000, 5199, 'SA - Adelaide'],
   [6000, 6199, 'WA - Perth'],
 ];
-const UNKNOWN_REGION = 'Chưa xác định';
+export const UNKNOWN_REGION = 'Chưa xác định';
 
 export function regionOf(address) {
   const m = str(address).match(/\b(NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s+(\d{4})\b/i);

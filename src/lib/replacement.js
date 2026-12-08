@@ -4,6 +4,8 @@ import { findAvailable } from './availability.js';
 import { sortByDistance } from './geo.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
 import { checkAward } from './award.js';
+import { regionOf, UNKNOWN_REGION } from './regions.js';
+import { isCancelled } from './shifts.js';
 
 // Cảnh báo SCHADS phát sinh thêm nếu `employee` nhận ca `added`
 function newIssues(data, employee, added, monday) {
@@ -25,6 +27,20 @@ function newIssues(data, employee, added, monday) {
   return { issues: after.issues.filter((i) => !known.has(i.text)), total: after.total, fortnight: after.fortnight };
 }
 
+// Khu vực của địa chỉ; địa chỉ chỉ ghi tên suburb thì tra thêm bang + mã bưu điện
+function areaOf(address, geo) {
+  const region = regionOf(address);
+  const p = region === UNKNOWN_REGION && geo ? geo(address) : null;
+  return p ? regionOf(`${p.state} ${p.postcode}`) : region;
+}
+
+/* Chỉ xét người có ca (không bị hủy) trong khu vực này */
+function workersIn(data, region, match, geo) {
+  return new Set(data.shifts
+    .filter((s) => !isCancelled(s) && areaOf(s.eventScheduleAddress, geo) === region)
+    .flatMap((s) => s.eventResources.flatMap((r) => match(r.userFullName))));
+}
+
 /* shift: ca có ngày thật trong tuần cần thay. window: {from, to} nếu khách cho đổi giờ.
    Người phải làm thêm việc vi phạm (mức high) bị loại; mức medium vẫn hiện kèm ghi chú. */
 export function suggestReplacements(data, shift, { window: range, gender, geo }) {
@@ -43,10 +59,15 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
   const target = geo ? geo(shift.eventScheduleAddress) : null;
   const distanceFrom = (list) => (target ? sortByDistance(list, view, target, geo) : list);
 
+  // không xác định được khu vực của ca thì đành xét tất cả
+  const region = areaOf(shift.eventScheduleAddress, geo);
+  const local = region === UNKNOWN_REGION ? null : workersIn(data, region, match, geo);
+
   const options = new Map(); // nhân viên -> các khung giờ nhận được
   for (const t of starts) {
     const start = clock(t), end = clock((t + length) % 1440);
     for (const f of distanceFrom(findAvailable(view, { date, start, end }).free)) {
+      if (local && !local.has(f.employee)) continue;
       if (current.has(f.employee) || (gender && (f.employee.gender || 'female') !== gender)) continue;
       if (!options.has(f.employee)) options.set(f.employee, []);
       options.get(f.employee).push({ ...f, start, end, shift: Math.abs(t - toMinutes(original)) });
@@ -85,5 +106,5 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
     nearest: others.shifts.find((s) => s.originalShiftStart.slice(0, 10) === date &&
       s.eventResources.some((r) => match(r.userFullName).includes(employee))) || null,
   })), others, target, geo) : [];
-  return { candidates, rejected, current: now };
+  return { candidates, rejected, current: now, region: local ? region : null };
 }
