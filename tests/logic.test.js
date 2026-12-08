@@ -80,7 +80,15 @@ const W=await import('../src/lib/workload.js');
 let logs=W.addLog([],{id:'1',memberId:'a',date:'2026-12-07',standard:10,staffing:2,leave:1});
 logs=W.addLog(logs,{id:'2',memberId:'a',date:'2026-12-07',standard:10,staffing:0,leave:0});
 logs=W.addLog(logs,{id:'3',memberId:'b',date:'2026-12-07',standard:3,staffing:0,leave:0});
-const sm=W.summarise([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],logs,'2026-12-07','2026-12-13',20);
+const sm=W.summarise([{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}],logs,'2026-12-07','2026-12-13',20,'2026-12-08');
 assert.equal(logs.length,2);
 assert.deepStrictEqual(sm.people.map(p=>[p.member.name,p.points,p.status]),[['A',25,'over'],['B',3,'light'],['C',0,'none']]);
 console.log('workload OK');
+
+const H=await import('../src/lib/nswHolidays.js');
+const weekdayHolidays=y=>[...H.nswHolidays(y).keys()].sort().map(d=>d.slice(5));
+assert.deepStrictEqual(weekdayHolidays(2026),['01-01','01-26','04-03','04-04','04-05','04-06','04-25','04-27','06-08','10-05','12-25','12-26','12-28']);
+assert.deepStrictEqual(weekdayHolidays(2027),['01-01','01-26','03-26','03-27','03-28','03-29','04-25','04-26','06-14','10-04','12-25','12-26','12-27','12-28']);
+const off=W.summarise([{id:'a',name:'A',daysOff:[{from:'2026-12-09',to:'2026-12-09'}]}],logs,'2026-12-07','2026-12-13',20,'2026-12-31');
+assert.deepStrictEqual([off.workingDays,off.people[0].days,off.people[0].daysOff,off.people[0].average],[5,4,1,6.25]);
+console.log('working days OK');

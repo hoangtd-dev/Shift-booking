@@ -1,5 +1,6 @@
 import { str } from './text.js';
 import { addDays } from './dates.js';
+import { isWorkingDay } from './nswHolidays.js';
 
 // Màu đã kiểm tra bằng validator của dataviz trên nền trắng
 export const TASKS = [
@@ -15,7 +16,13 @@ export const pointsOf = (log) => TASKS.reduce((n, t) => n + count(log[t.id]) * t
 export const emailsOf = (log) => TASKS.reduce((n, t) => n + count(log[t.id]), 0);
 
 export const parseMembers = (list) => list.filter((m) => m && str(m.id) && str(m.name))
-  .map((m) => ({ id: str(m.id), name: str(m.name) }));
+  .map((m) => ({
+    id: str(m.id),
+    name: str(m.name),
+    ...(Array.isArray(m.daysOff) && { daysOff: m.daysOff.filter((d) => d?.from && d?.to).map((d) => ({ from: str(d.from), to: str(d.to) })) }),
+  }));
+
+export const isDayOff = (member, date) => (member.daysOff || []).some((d) => d.from <= date && d.to >= date);
 
 export const parseLogs = (list) => list.filter((l) => l && str(l.id) && str(l.memberId) && /^\d{4}-\d{2}-\d{2}$/.test(str(l.date)))
   .map((l) => ({ id: str(l.id), memberId: str(l.memberId), date: str(l.date), ...Object.fromEntries(TASKS.map((t) => [t.id, count(l[t.id])])) }));
@@ -34,21 +41,33 @@ const total = (logs) => ({
   points: logs.reduce((n, l) => n + pointsOf(l), 0),
 });
 
-/* Đánh giá theo điểm trung bình mỗi ngày CÓ NHẬP số liệu, so với định mức. */
-export function summarise(members, logs, from, to, capacity) {
+/* Chỉ tính ngày làm việc: thứ 2 - 6, trừ lễ NSW và ngày nghỉ của từng người.
+   Trung bình = điểm / số ngày làm việc đã qua (ngày chưa nhập tính là 0).
+   Hôm nay chỉ tính khi đã có số liệu; ngày tương lai không tính. */
+export function summarise(members, logs, from, to, capacity, today) {
+  const dates = [];
+  for (let date = from; date <= to && dates.length < 366; date = addDays(date, 1)) {
+    if (isWorkingDay(date)) dates.push(date);
+  }
   const inRange = logs.filter((l) => l.date >= from && l.date <= to);
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const working = new Set(dates);
+  const counted = inRange.filter((l) => working.has(l.date) && byId.has(l.memberId) && !isDayOff(byId.get(l.memberId), l.date));
+
   const people = members.map((member) => {
-    const mine = inRange.filter((l) => l.memberId === member.id);
+    const mine = counted.filter((l) => l.memberId === member.id);
+    const logged = new Set(mine.map((l) => l.date));
+    const days = dates.filter((d) => !isDayOff(member, d) && (d < today || logged.has(d))).length;
     const sums = total(mine);
-    const days = new Set(mine.map((l) => l.date)).size;
     const average = days ? sums.points / days : 0;
-    const status = !days ? 'none' : average > capacity ? 'over' : average < capacity * LIGHT_RATIO ? 'light' : 'normal';
-    return { member, ...sums, days, average, status, overDays: mine.filter((l) => pointsOf(l) > capacity).length };
+    const status = !mine.length ? 'none' : average > capacity ? 'over' : average < capacity * LIGHT_RATIO ? 'light' : 'normal';
+    return {
+      member, ...sums, days, average, status,
+      daysOff: dates.filter((d) => isDayOff(member, d)).length,
+      overDays: mine.filter((l) => pointsOf(l) > capacity).length,
+    };
   }).sort((a, b) => b.average - a.average || a.member.name.localeCompare(b.member.name));
 
-  const daily = [];
-  for (let date = from; date <= to && daily.length < 62; date = addDays(date, 1)) {
-    daily.push({ date, ...total(inRange.filter((l) => l.date === date)) });
-  }
-  return { people, daily, totals: total(inRange), logs: inRange };
+  const daily = dates.slice(0, 62).map((date) => ({ date, ...total(counted.filter((l) => l.date === date)) }));
+  return { people, daily, totals: total(counted), logs: inRange, counted: new Set(counted), workingDays: dates.length };
 }

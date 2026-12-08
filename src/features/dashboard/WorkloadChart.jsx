@@ -11,7 +11,7 @@ export default function WorkloadChart({ people, capacity }) {
   return (
     <Card title="Workload by person">
       <p className="mb-2 text-[13px] text-muted">
-        Average points per day with entries. The dashed line is the capacity of {capacity}. Over it is overloaded, under {round(capacity * 0.6)} is light.
+        Average points per working day so far (days off excluded, days without entries count as 0). The dashed line is the capacity of {capacity}. Over it is overloaded, under {round(capacity * 0.6)} is light.
       </p>
       <Legend />
       {people.map((p) => (
@@ -28,7 +28,8 @@ export default function WorkloadChart({ people, capacity }) {
               <div className="absolute -inset-y-1 border-l border-dashed border-ink/60" style={{ left: `${(capacity / max) * 100}%` }} />
             </div>
             <div className="mt-1 text-[12.5px] text-muted">
-              <span className="font-semibold text-ink">{round(p.average)} pt/day</span> · {p.emails} emails · {round(p.points)} pt in {p.days} day(s)
+              <span className="font-semibold text-ink">{round(p.average)} pt/day</span> · {p.emails} emails · {round(p.points)} pt over {p.days} working day(s)
+              {p.daysOff > 0 && ` · ${p.daysOff} day(s) off`}
               {p.overDays > 0 && ` · ${p.overDays} day(s) over capacity`}
               {p.emails > 0 && ` · ${TASKS.map((t) => `${p[t.id]} ${t.label.toLowerCase()}`).join(', ')}`}
             </div>

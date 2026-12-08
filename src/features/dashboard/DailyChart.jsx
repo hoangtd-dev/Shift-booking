@@ -6,7 +6,7 @@ import Legend from './Legend.jsx';
 export default function DailyChart({ daily }) {
   const max = Math.max(1, ...daily.map((d) => d.points));
   return (
-    <Card title="Team points per day">
+    <Card title="Team points per working day">
       <Legend />
       <div className="flex h-48 items-end gap-1 overflow-x-auto border-b border-line">
         {daily.map((d) => (

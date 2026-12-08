@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
@@ -8,7 +9,7 @@ import { fmtDate } from '../../lib/format.js';
 import { TASKS, emailsOf, pointsOf } from '../../lib/workload.js';
 import { useData } from '../../state/DataContext.jsx';
 
-export default function LogTable({ logs }) {
+export default function LogTable({ logs, counted }) {
   const { data, commit } = useData();
   const [draft, setDraft] = useState(null);
   if (!logs.length) return <Empty>No emails recorded in this period.</Empty>;
@@ -26,7 +27,12 @@ export default function LogTable({ logs }) {
   };
 
   const columns = [
-    { header: 'Date', cell: (l) => fmtDate(l.date) },
+    { header: 'Date', cell: (l) => (
+      <>
+        {fmtDate(l.date)}
+        {!counted.has(l) && <Badge className="ml-1.5">Not counted</Badge>}
+      </>
+    ) },
     { header: 'Who', cell: (l) => <strong>{names.get(l.memberId) || '—'}</strong> },
     ...TASKS.map((t) => ({
       header: t.label,
