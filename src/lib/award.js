@@ -1,3 +1,4 @@
+import { memoByWeek } from './memo.js';
 import { buildMatcher } from './names.js';
 import { addDays, minutes, weekdayOf } from './dates.js';
 import { isCancelled } from './shifts.js';
@@ -17,13 +18,19 @@ export function checkAward(data, shifts, monday) {
   const hours = (m) => `${Math.round(m / 6) / 10} giờ`;
   const start = minutes(`${monday}T00:00`), end = minutes(`${nextMonday}T00:00`);
 
+  // chia ca theo người một lần, thay vì mỗi người lại quét toàn bộ ca
+  const times = new Map(data.employees.map((e) => [e, []]));
+  for (const s of shifts) {
+    if (isCancelled(s)) continue;
+    const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)];
+    new Set(s.eventResources.flatMap((r) => match(r.userFullName))).forEach((e) => times.get(e).push(time));
+  }
+
   return data.employees.map((employee) => {
     const type = employee.employmentType || 'casual';
     const issues = [];
     const add = (rule, level, text) => issues.push({ rule, level, text });
-    const mine = shifts.filter((s) => !isCancelled(s) && s.eventResources.some((r) => match(r.userFullName).includes(employee)))
-      .map((s) => [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)])
-      .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const mine = times.get(employee).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
     // gộp ca chồng / nối tiếp thành khoảng làm việc liên tục
     const periods = [];
@@ -87,7 +94,7 @@ export function checkAward(data, shifts, monday) {
 }
 
 /* Cảnh báo + tổng giờ 1 tuần và 2 tuần (tuần chọn + tuần kế tiếp) cho từng nhân viên. */
-export function awardReport(data, monday) {
+export const awardReport = memoByWeek((data, monday) => {
   const next = addDays(monday, 7);
   const second = new Map(checkAward(data, projectWeek(data.shifts, next), next).map((r) => [r.employee, r.total]));
   return checkAward(data, projectWeek(data.shifts, monday), monday).map((r) => {
@@ -98,7 +105,7 @@ export function awardReport(data, monday) {
     }
     return { ...r, fortnight, issues };
   });
-}
+});
 
 /* Checklist SCHADS cho 1 nhân viên trong 2 tuần. listFor(thứ 2) trả về các ca có ngày thật của tuần đó. */
 export function checklist(data, employee, monday, listFor) {

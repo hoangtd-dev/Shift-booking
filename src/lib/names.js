@@ -22,9 +22,14 @@ export function buildMatcher(employees) {
     add(alias, withoutNickname(e.userName), e);
     add(alias, withoutNickname(full), e);
   }
-  return (name) => {
+  const cache = new Map(); // cùng một tên được hỏi rất nhiều lần
+  const find = (name) => {
     const key = normName(name);
     const found = exact.get(key) || alias.get(key) || alias.get(withoutNickname(name));
     return found ? [...found] : [];
+  };
+  return (name) => {
+    if (!cache.has(name)) cache.set(name, find(name));
+    return cache.get(name);
   };
 }

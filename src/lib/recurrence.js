@@ -1,3 +1,4 @@
+import { memoByWeek } from './memo.js';
 import { normName, buildMatcher } from './names.js';
 import { addDays, weekdayOf, mondayOf } from './dates.js';
 import { sortShifts, isCancelled } from './shifts.js';
@@ -41,7 +42,7 @@ export function uniqueShifts(shifts) {
 
 /* Ca lặp lại -> trải lên tuần bắt đầu từ `monday` (kèm tuần liền trước và sau cho ca qua đêm).
    Cùng thứ, giờ, người và địa chỉ ở nhiều tuần chỉ tính 1 lần. */
-export function projectWeek(shifts, monday) {
+export const projectWeek = memoByWeek((shifts, monday) => {
   return sortShifts(uniqueShifts(shifts).flatMap((s) => {
     const date = s.originalShiftStart.slice(0, 10);
     const length = (Date.parse(s.originalShiftEnd.slice(0, 10)) - Date.parse(date)) / 86400000;
@@ -54,7 +55,7 @@ export function projectWeek(shifts, monday) {
         originalShiftEnd: `${addDays(day, length)}T${s.originalShiftEnd.slice(11)}`,
       }));
   }));
-}
+});
 
 /* Ngày nghỉ phép thì không có ca: gỡ người đang nghỉ khỏi ca ngày đó (ca không còn ai thì bỏ).
    Chỉ áp dụng khi hiển thị / tính toán, dữ liệu đã lưu giữ nguyên. */
