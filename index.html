@@ -50,7 +50,7 @@
         </select></label>
         <label>Khu vực (Sydney) <input type="search" id="q-area" list="suburbs" autocomplete="off"></label>
         <datalist id="suburbs"></datalist>
-        <label>Tính nghỉ phép cho tuần có ngày <input type="date" id="q-week" required></label>
+        <label>Tuần cần người (chọn một ngày) <input type="date" id="q-week" required></label>
         <button type="submit" class="primary">Tìm</button>
       </form>
       <div id="search-result"></div>
@@ -69,7 +69,7 @@
               <p id="schedule-count" class="muted"></p>
             </div>
             <div class="row">
-              <label class="muted">Nghỉ phép tuần <input type="date" id="f-week"></label>
+              <label class="muted">Tuần <input type="date" id="f-week"></label>
               <button type="button" id="f-reset">Bỏ lọc</button>
               <button type="button" id="f-view">Xem dạng bảng</button>
             </div>
@@ -83,11 +83,16 @@
               <label>Kết thúc <input type="time" id="s-end" required></label>
               <label>Địa chỉ hoặc suburb <input type="text" id="s-address" required></label>
               <label>Loại <input type="text" id="s-type" value="NDIS"></label>
+              <label>Lặp lại <select id="s-frequency"></select></label>
               <button type="submit" class="primary">Thêm ca</button>
             </form>
             <div id="shift-message" class="message"></div>
           </details>
           <div id="calendar-box" class="card">
+            <div class="segmented" id="span-picker">
+              <button type="button" data-weeks="1" class="active">1 tuần</button>
+              <button type="button" data-weeks="2">2 tuần</button>
+            </div>
             <div class="legend">
               <span class="chip shift">Ca làm</span>
               <span class="chip free">Rảnh (06:00 - 22:00)</span>
@@ -121,7 +126,15 @@
     <section id="tab-detail">
       <div class="toolbar">
         <div class="name-cell" id="detail-title"></div>
-        <button type="button" id="detail-back">← Danh sách nhân viên</button>
+        <div class="row">
+          <label class="muted">Tuần <input type="date" id="d-week"></label>
+          <button type="button" id="detail-back">← Danh sách nhân viên</button>
+        </div>
+      </div>
+      <div id="d-summary"></div>
+      <div class="card">
+        <h2>Ca làm lặp lại</h2>
+        <div id="d-shifts"></div>
       </div>
       <form id="busy-form" class="card controls">
         <h2 class="full">Giờ bận do việc riêng</h2>
@@ -195,6 +208,11 @@
       </div>
     </section>
   </main>
+
+  <div id="loading" hidden role="status">
+    <div class="spinner"></div>
+    <span id="loading-text"></span>
+  </div>
 
   <script src="vendor/fullcalendar.min.js"></script>
   <script src="vendor/fullcalendar-vi.min.js"></script>

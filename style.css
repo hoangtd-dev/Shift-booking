@@ -272,3 +272,22 @@ body.locked #login { display: grid; place-items: center; min-height: 100vh; padd
 .lang-picker span { display: block; padding: 5px 11px; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 20px; cursor: pointer; }
 .lang-picker input:checked + span { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-text); }
 .lang-picker input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+button.icon { min-height: 28px; width: 32px; padding: 0; }
+button.icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.icon.confirm { color: var(--green); border-color: rgba(74, 222, 148, .45); }
+.lang-picker .lang-tag { cursor: default; color: var(--brand-text); border-color: transparent; background: var(--brand-soft); }
+#loading { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(8, 9, 12, .72); }
+.spinner { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--line-strong); border-top-color: var(--brand); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.stat { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.stat strong { font-size: 24px; letter-spacing: -.02em; }
+.issues { list-style: none; padding: 0; margin: 0; }
+.issues .issue::before { top: 7px; }
+
+.segmented { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; }
+.segmented button { min-height: 30px; padding: 3px 14px; border: 0; background: none; color: var(--muted); }
+.segmented button.active { background: var(--brand-soft); color: var(--brand-text); }
+#calendar.two-weeks .plain-day .fc-daygrid-day-top { display: flex; color: var(--muted); }

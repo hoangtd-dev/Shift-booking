@@ -55,6 +55,26 @@
   const timeRange = (s) => `${s.originalShiftStart.slice(11)} - ${s.originalShiftEnd.slice(11)}`;
   const staffNames = (s) => s.eventResources.map((r) => r.userFullName).join(', ') || 'Chưa phân công';
 
+  const FREQUENCY_LABELS = [['weekly', 'Hằng tuần'], ['fortnightly', '2 tuần/lần'], ['monthly', 'Hằng tháng']];
+  const frequencyOptions = (value) => FREQUENCY_LABELS.map(([v, label]) => h('option', { value: v, selected: v === value }, label));
+  const frequencyLabel = (s) => FREQUENCY_LABELS.find(([v]) => v === R.frequencyOf(s))[1];
+  const hoursText = (n) => `${Math.round(n * 10) / 10} giờ`;
+
+  // ---------- Loading ----------
+  /* Hiện vòng quay trong khi chạy `work`; giữ tối thiểu 0,4 giây để không chớp nháy. */
+  async function withLoading(text, work) {
+    $('#loading-text').textContent = text;
+    $('#loading').hidden = false;
+    const minimum = new Promise((r) => setTimeout(r, 400));
+    try {
+      await new Promise((r) => setTimeout(r, 30)); // để trình duyệt kịp vẽ
+      return await work();
+    } finally {
+      await minimum;
+      $('#loading').hidden = true;
+    }
+  }
+
   // ---------- Xem lịch ----------
   // Nhân viên đang xem: null = chưa chọn (lấy người đầu tiên), '' = tất cả
   let selected = null;
@@ -101,7 +121,7 @@
     });
 
     $('#schedule-count').textContent = data.shifts.length
-      ? `${list.length} ca lặp lại mỗi tuần`
+      ? `${list.length} ca trong tuần này`
       : 'Chưa có ca nào được lưu. Thêm ca ở "＋ Thêm ca làm" hoặc trang chi tiết nhân viên.';
     $('#f-week').value = week;
     $('#q-week').value = week;
@@ -125,7 +145,7 @@
       const d = DAYS[R.weekdayOf(s.originalShiftStart.slice(0, 10))];
       if (d !== day) {
         day = d;
-        body.append(h('tr', { className: 'day' }, h('td', { colSpan: 6 }, d)));
+        body.append(h('tr', { className: 'day' }, h('td', { colSpan: 7 }, d)));
       }
       body.append(h('tr', null,
         cell('Giờ', timeRange(s)),
@@ -133,14 +153,16 @@
         cell('Trạng thái', s.statusLabel),
         cell('Địa chỉ', s.eventScheduleAddress),
         cell('Loại', s.clientType),
+        cell('Lặp lại', frequencyLabel(s)),
         cell('', h('button', { className: 'danger small', onclick: () => deleteShift(s) }, 'Xóa'))));
     }
-    const head = ['Giờ', 'Nhân viên', 'Trạng thái', 'Địa chỉ', 'Loại', ''].map((t) => h('th', null, t));
+    const head = ['Giờ', 'Nhân viên', 'Trạng thái', 'Địa chỉ', 'Loại', 'Lặp lại', ''].map((t) => h('th', null, t));
     box.append(h('table', null, h('thead', null, h('tr', null, head)), body));
   }
 
   // ---------- Lịch trực quan (FullCalendar) ----------
   let calendar = null;
+  let weeks = 1; // số tuần hiển thị trên lịch: 1 hoặc 2
 
   const suburb = (address) => {
     const m = address.match(/([^,]+?)\s+(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\s+\d{4}/i);
@@ -155,6 +177,14 @@
       firstDay: 1,
       initialDate: week,
       initialView: narrow ? 'listWeek' : 'dayGridWeek',
+      views: {
+        fortnight: {
+          type: narrow ? 'list' : 'dayGrid',
+          duration: { weeks: 2 },
+          dateAlignment: 'week',
+          ...(narrow ? { listDayFormat: { weekday: 'long', day: 'numeric', month: 'numeric' } } : {}),
+        },
+      },
       headerToolbar: false,
       dayHeaderContent: (info) => DAYS[(info.date.getUTCDay() + 6) % 7],
       listDayFormat: { weekday: 'long' },
@@ -172,6 +202,8 @@
       dateClick: (info) => {
         const day = R.weekdayOf(info.dateStr.slice(0, 10));
         $$('#q-days input').forEach((c, i) => { c.checked = i === day; });
+        const clicked = R.mondayOf(info.dateStr.slice(0, 10));
+        if (clicked !== week) { week = clicked; renderAll(); }
         searched = false;
         $('#search-result').replaceChildren();
         showTab('search');
@@ -239,6 +271,20 @@
 
   function renderCalendar(list, name) {
     if (!calendar) createCalendar();
+    const view = weeks === 2 ? 'fortnight' : window.innerWidth < 700 ? 'listWeek' : 'dayGridWeek';
+    if (calendar.view.type !== view) calendar.changeView(view);
+    $('#calendar').classList.toggle('two-weeks', weeks === 2);
+    // tuần thứ hai: lấy thêm ca của tuần kế tiếp theo cùng bộ lọc
+    if (weeks === 2) {
+      const next = R.addDays(week, 7);
+      const match = R.buildMatcher(data.employees);
+      list = list.concat(R.projectWeek(data.shifts, next).filter((s) => {
+        const d = s.originalShiftStart.slice(0, 10);
+        if (d < next || d > R.addDays(next, 6)) return false;
+        return !name || s.eventResources.some((r) =>
+          [r.userFullName, ...match(r.userFullName).map((e) => e.userName)].some((n) => R.normName(n).includes(name)));
+      }));
+    }
     calendar.gotoDate(week);
     calendar.removeAllEventSources();
     calendar.addEventSource((range, done) =>
@@ -438,8 +484,8 @@
     const onlyMe = me && shift.eventResources.some(mine) && shift.eventResources.some((r) => !mine(r));
     const day = DAYS[R.weekdayOf(shift.originalShiftStart.slice(0, 10))];
     if (!confirm(`${onlyMe ? `Gỡ ${me.userName} khỏi ca` : 'Xóa ca'} ${day} ${timeRange(shift)} (${staffNames(shift)})?\n` +
-      'Áp dụng cho ca này ở mọi tuần.')) return;
-    const key = R.patternKey(shift);
+      'Áp dụng cho ca này ở mọi lần lặp.')) return;
+    const key = shift.key || R.patternKey(shift);
     commit({
       shifts: data.shifts.flatMap((s) => {
         if (R.patternKey(s) !== key) return [s];
@@ -460,37 +506,81 @@
     }, '#staff-message', `Đã xóa ${employee.userName}.`);
   }
 
+  let draft = null; // dòng đang sửa: { name, gender, employmentType, languages }
+
+  const ICONS = {
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>',
+    save: '<path d="M5 13l4 4L19 7"/>',
+    cancel: '<path d="M6 6l12 12M18 6L6 18"/>',
+  };
+  function iconButton(icon, label, onclick, className = '') {
+    const button = h('button', { type: 'button', className: `icon ${className}`, title: label, ariaLabel: label, onclick });
+    button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>`; // chuỗi cố định
+    return button;
+  }
+
+  function saveDraft(employee) {
+    const { name, ...changes } = draft;
+    draft = null;
+    commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes } : x)) },
+      '#staff-message', `Đã lưu ${name}.`);
+  }
+
+  function staffRow(e, totals) {
+    const editing = draft && draft.name === e.userName;
+    const link = h('button', { type: 'button', className: 'name-link', title: 'Xem chi tiết', onclick: () => openDetail(e) },
+      nameCell(e.userName), h('span', { className: 'muted' }, '›'));
+    const week1 = hoursText(totals.total);
+    const week2 = hoursText(totals.fortnight);
+    const remove = h('button', { type: 'button', className: 'small danger', onclick: () => deleteEmployee(e) }, 'Xóa');
+    const label = (options, value) => options(value).find((o) => o.value === value).textContent;
+
+    if (!editing) {
+      const languages = e.languages || [];
+      return [
+        link,
+        label(genderOptions, genderOf(e)),
+        label(typeOptions, e.employmentType || 'casual'),
+        languages.length
+          ? h('div', { className: 'lang-picker' }, languages.map((l) => h('span', { className: 'lang-tag' }, l)))
+          : '—',
+        week1,
+        week2,
+        h('div', { className: 'actions' }, iconButton('edit', `Sửa ${e.userName}`, () => {
+          draft = {
+            name: e.userName,
+            gender: genderOf(e),
+            employmentType: e.employmentType || 'casual',
+            languages: languages.slice(),
+          };
+          renderStaff();
+        }), remove),
+      ];
+    }
+    return [
+      link,
+      h('select', { ariaLabel: 'Giới tính', onchange: (ev) => { draft.gender = ev.target.value; } },
+        genderOptions(draft.gender)),
+      h('select', { ariaLabel: 'Hợp đồng', onchange: (ev) => { draft.employmentType = ev.target.value; } },
+        typeOptions(draft.employmentType)),
+      h('div', { className: 'lang-picker' }, languageToggles(draft.languages, (name, on) => {
+        draft.languages = LANGUAGES.filter((l) => (l === name ? on : draft.languages.includes(l)));
+      })),
+      week1,
+      week2,
+      h('div', { className: 'actions' },
+        iconButton('save', 'Lưu', () => saveDraft(e), 'confirm'),
+        iconButton('cancel', 'Hủy', () => { draft = null; renderStaff(); }),
+        remove),
+    ];
+  }
+
   function renderStaff() {
-    const hours = new Map(R.checkAward(data, weekView().shifts, week).map((r) => [r.employee, r.total]));
+    const report = new Map(R.awardReport(data, week).map((r) => [r.employee, r]));
     $('#staff').replaceChildren(data.employees.length
-      ? dataTable(['Nhân viên', 'Giới tính', 'Hợp đồng', 'Ngôn ngữ', 'Giờ / tuần', 'Thao tác'], data.employees.slice()
+      ? dataTable(['Nhân viên', 'Giới tính', 'Hợp đồng', 'Ngôn ngữ', '1 tuần', '2 tuần', 'Thao tác'], data.employees.slice()
         .sort((a, b) => a.userName.localeCompare(b.userName, 'vi'))
-        .map((e) => [
-          h('button', { type: 'button', className: 'name-link', title: 'Xem chi tiết', onclick: () => openDetail(e) },
-            nameCell(e.userName), h('span', { className: 'muted' }, '›')),
-          h('select', {
-            ariaLabel: `Giới tính của ${e.userName}`,
-            onchange: (ev) => commit({
-              employees: data.employees.map((x) => (x === e ? { ...x, gender: ev.target.value } : x)),
-            }),
-          }, genderOptions(genderOf(e))),
-          h('select', {
-            ariaLabel: `Hợp đồng của ${e.userName}`,
-            onchange: (ev) => commit({
-              employees: data.employees.map((x) => (x === e ? { ...x, employmentType: ev.target.value } : x)),
-            }),
-          }, typeOptions(e.employmentType || 'casual')),
-          h('div', { className: 'lang-picker' }, languageToggles(e.languages || [], (name, on) => commit({
-            employees: data.employees.map((x) => {
-              if (x !== e) return x;
-              const has = x.languages || [];
-              return { ...x, languages: LANGUAGES.filter((l) => (l === name ? on : has.includes(l))) };
-            }),
-          }))),
-          `${Math.round(hours.get(e) * 10) / 10} giờ`,
-          h('div', { className: 'actions' },
-            h('button', { type: 'button', className: 'small danger', onclick: () => deleteEmployee(e) }, 'Xóa')),
-        ]))
+        .map((e) => staffRow(e, report.get(e))))
       : h('p', { className: 'card muted' }, 'Chưa có nhân viên.'));
 
     const names = data.employees.map((e) => e.userName).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -504,6 +594,7 @@
 
   $('#e-gender').replaceChildren(...genderOptions('female'));
   $('#e-languages').replaceChildren(...languageToggles([]));
+  $('#s-frequency').replaceChildren(...frequencyOptions('weekly'));
   $('#e-type').replaceChildren(...typeOptions('casual'));
   $('#s-day').replaceChildren(...DAYS.map((d, i) => h('option', { value: String(i) }, d)));
 
@@ -534,6 +625,7 @@
       statusLabel: 'Published',
       clientType: $('#s-type').value.trim(),
       isRecurred: true,
+      frequency: $('#s-frequency').value,
       eventResources: [{ userFullName: $('#s-who').value }],
       eventScheduleAddress: $('#s-address').value.trim(),
     };
@@ -601,9 +693,66 @@
     employees: data.employees.map((e) => (e === employee ? { ...e, unavailable } : e)),
   }, '#busy-message', text);
 
+  // Đổi chu kỳ / ngày mốc: gom các bản của ca đó thành 1 bản duy nhất
+  function updatePattern(shift, changes) {
+    const key = R.patternKey(shift);
+    commit({ shifts: data.shifts.filter((s) => R.patternKey(s) !== key).concat({ ...shift, ...changes }) });
+  }
+
+  function moveTo(shift, date) {
+    const length = (Date.parse(shift.originalShiftEnd.slice(0, 10)) - Date.parse(shift.originalShiftStart.slice(0, 10))) / 86400000;
+    updatePattern(shift, {
+      originalShiftStart: `${date}T${shift.originalShiftStart.slice(11)}`,
+      originalShiftEnd: `${R.addDays(date, length)}T${shift.originalShiftEnd.slice(11)}`,
+    });
+  }
+
+  function renderDetailShifts(employee) {
+    const match = R.buildMatcher(data.employees);
+    const list = R.uniqueShifts(data.shifts)
+      .filter((s) => s.eventResources.some((r) => match(r.userFullName).includes(employee)))
+      .sort((a, b) => R.weekdayOf(a.originalShiftStart.slice(0, 10)) - R.weekdayOf(b.originalShiftStart.slice(0, 10)) ||
+        a.originalShiftStart.slice(11).localeCompare(b.originalShiftStart.slice(11)));
+    $('#d-shifts').replaceChildren(list.length
+      ? dataTable(['Thứ', 'Giờ', 'Khu vực', 'Trạng thái', 'Lặp lại', 'Tính từ ngày'], list.map((s) => [
+        h('strong', null, DAYS[R.weekdayOf(s.originalShiftStart.slice(0, 10))]),
+        timeRange(s),
+        suburb(s.eventScheduleAddress) || '—',
+        s.statusLabel,
+        h('select', { ariaLabel: 'Lặp lại', onchange: (ev) => updatePattern(s, { frequency: ev.target.value }) },
+          frequencyOptions(R.frequencyOf(s))),
+        R.frequencyOf(s) === 'weekly' ? '—' : h('input', {
+          type: 'date',
+          ariaLabel: 'Tính từ ngày',
+          value: s.originalShiftStart.slice(0, 10),
+          onchange: (ev) => { if (ev.target.value) moveTo(s, ev.target.value); },
+        }),
+      ]))
+      : h('p', { className: 'muted' }, 'Chưa có ca nào.'));
+  }
+
+  function renderDetailSummary(employee) {
+    const r = R.awardReport(data, week).find((x) => x.employee === employee);
+    const stat = (label, value) => h('div', { className: 'stat' }, h('span', { className: 'muted' }, label), h('strong', null, value));
+    $('#d-week').value = week;
+    $('#d-summary').replaceChildren(
+      h('div', { className: 'stats' },
+        stat(`Tuần từ ${fmtDate(week)}`, hoursText(r.total)),
+        stat(`2 tuần đến ${fmtDate(R.addDays(week, 13))}`, hoursText(r.fortnight)),
+        stat('Broken shift trong tuần', `${r.broken} ngày`)),
+      h('div', { className: 'card' }, h('h2', null, `Cảnh báo (${r.issues.length})`),
+        r.issues.length
+          ? h('ul', { className: 'issues' }, r.issues.map((i) => h('li', { className: 'issue ' + i.level }, i.text)))
+          : h('p', { className: 'muted' }, 'Không phát hiện vấn đề nào.')));
+  }
+
   function renderDetail() {
     const employee = detailEmployee();
     $('#detail-title').replaceChildren(...(employee ? [avatarOf(employee.userName), h('h2', null, employee.userName)] : []));
+    if (employee) {
+      renderDetailSummary(employee);
+      renderDetailShifts(employee);
+    }
     const list = ((employee && employee.unavailable) || []).slice()
       .sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
     $('#busy').replaceChildren(list.length
@@ -624,18 +773,24 @@
         employee ? `${employee.userName} chưa có giờ bận riêng nào.` : 'Chưa có nhân viên.'));
   }
 
+  $('#d-week').onchange = () => { if ($('#d-week').value) { week = R.mondayOf($('#d-week').value); renderAll(); } };
   $('#detail-back').onclick = () => showTab('staff');
   $('#d-file').onchange = async () => {
     const file = $('#d-file').files[0];
     if (!file) return;
-    $('#d-text').value = await file.text();
+    try {
+      $('#d-text').value = await withLoading('Đang tải file…', () => file.text());
+      showMessage($('#d-message'), `Đã tải ${file.name}. Bấm "Nhập ca" để lưu.`, true);
+    } catch (e) {
+      showMessage($('#d-message'), 'Không đọc được file: ' + e.message, false);
+    }
     $('#d-file').value = '';
   };
-  $('#d-import').onclick = () => {
+  $('#d-import').onclick = async () => {
     const employee = detailEmployee();
     if (!employee) return;
     try {
-      const parsed = R.parseShifts($('#d-text').value);
+      const parsed = await withLoading('Đang xử lý ca làm…', () => R.parseShifts($('#d-text').value));
       const { list, saved, replaced } = R.importShiftsFor(data, employee, parsed);
       // không có ca hợp lệ thì không xóa gì, tránh dán nhầm làm mất lịch
       if (!saved) {
@@ -677,7 +832,7 @@
 
   // ---------- Cảnh báo SCHADS ----------
   function renderAward() {
-    const results = R.checkAward(data, weekView().shifts, week).filter((r) => r.issues.length);
+    const results = R.awardReport(data, week).filter((r) => r.issues.length);
     const high = (r) => r.issues.filter((i) => i.level === 'high').length;
     results.sort((a, b) => high(b) - high(a) || b.issues.length - a.issues.length);
     $('#a-week').value = week;
@@ -687,7 +842,7 @@
       ? h('div', { className: 'grid' }, results.map((r) => h('div', { className: 'card' },
         h('div', { className: 'person-head' }, avatarOf(r.employee.userName), h('div', null,
           h('strong', null, r.employee.userName),
-          h('div', { className: 'muted' }, `${Math.round(r.total * 10) / 10} giờ/tuần · ${r.broken} ngày broken shift`))),
+          h('div', { className: 'muted' }, `${hoursText(r.total)}/tuần · ${hoursText(r.fortnight)}/2 tuần · ${r.broken} ngày broken shift`))),
         h('ul', null, r.issues.map((i) => h('li', { className: 'issue ' + i.level }, i.text))))))
       : h('p', { className: 'card muted' }, 'Không phát hiện vấn đề nào trong tuần này.'));
   }
@@ -762,7 +917,7 @@
     if (!file) return;
     const previous = { ...data };
     try {
-      const backup = JSON.parse(await file.text());
+      const backup = await withLoading('Đang tải dữ liệu…', async () => JSON.parse(await file.text()));
       const keys = Object.keys(KINDS);
       if (!keys.every((k) => Array.isArray(backup[k]))) throw new Error('File này không phải backup của ứng dụng.');
       // đi qua parser để chắc chắn dữ liệu đúng định dạng
@@ -797,10 +952,17 @@
     if (!toTable) calendar.updateSize();
   };
   $('#p-search').oninput = renderPeople;
+  $$('#span-picker button').forEach((b) => {
+    b.onclick = () => {
+      weeks = Number(b.dataset.weeks);
+      $$('#span-picker button').forEach((x) => x.classList.toggle('active', x === b));
+      renderSchedule();
+    };
+  });
   $('#l-name').oninput = renderLeave;
   const setWeek = (date) => { if (date) week = R.mondayOf(date); };
-  $('#f-week').onchange = () => { setWeek($('#f-week').value); renderSchedule(); renderAward(); };
-  $('#q-week').onchange = () => { setWeek($('#q-week').value); renderSchedule(); renderAward(); };
+  $('#f-week').onchange = () => { setWeek($('#f-week').value); renderAll(); };
+  $('#q-week').onchange = () => { setWeek($('#q-week').value); renderAll(); };
   $('#f-reset').onclick = () => { selected = ''; $('#p-search').value = ''; week = R.mondayOf(todayDate()); renderSchedule(); };
   $('#search-form').onsubmit = (ev) => { ev.preventDefault(); searched = true; renderSearch(); };
   // đổi điều kiện thì ẩn kết quả cũ để tránh đọc nhầm
