@@ -5,12 +5,11 @@ import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
-import { isPending } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import { useApprove } from '../staff/useApprove.js';
+import ReviewChecklist from '../staff/ReviewChecklist.jsx';
 import BulkImport from './BulkImport.jsx';
 import BusyTimes from './BusyTimes.jsx';
 import PersonalCalendar from './PersonalCalendar.jsx';
@@ -21,8 +20,7 @@ import Summary from './Summary.jsx';
 export default function StaffDetailPage() {
   const { data } = useData();
   const { week, pickWeek, detailName, setTab } = useUi();
-  const approve = useApprove();
-  const { edit, approve: canApprove } = useCan('staff');
+  const { edit } = useCan('staff');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
   const back = <Button onClick={() => setTab('staff')}>← Staff list</Button>;
@@ -40,7 +38,7 @@ export default function StaffDetailPage() {
         <div className="flex items-center gap-3">
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
-          {canApprove && isPending(employee) && <Button size="sm" variant="success" onClick={() => approve(employee)}>Approve</Button>}
+          <ReviewChecklist employee={employee} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <WeekInput week={week} onPick={pickWeek} />

@@ -10,17 +10,16 @@ import IconButton from '../../components/ui/IconButton.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, hoursText, isPending, labelOf, typeOf } from '../../lib/format.js';
+import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, fmtDate, hoursText, labelOf, lastReviewDate, typeOf } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import { useApprove } from './useApprove.js';
+import ReviewChecklist from './ReviewChecklist.jsx';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
 
 export default function StaffTable({ status, filters }) {
   const { data, commit } = useData();
   const { week, openDetail } = useUi();
-  const approve = useApprove();
-  const { edit: canEdit, remove: canRemove, approve: canApprove } = useCan('staff');
+  const { edit: canEdit, remove: canRemove } = useCan('staff');
   const remove = useDeleteEmployee();
   const [draft, setDraft] = useState(null); // chỉ sửa 1 dòng mỗi lần
 
@@ -70,6 +69,11 @@ export default function StaffTable({ status, filters }) {
           : '—';
       },
     },
+    { header: 'Review', cell: (e) => <ReviewChecklist employee={e} /> },
+    {
+      header: 'Last updated',
+      cell: (e) => (lastReviewDate(e) ? fmtDate(lastReviewDate(e)) : '—'),
+    },
     { header: '1 week', cell: (e) => hoursText(report.get(e).total) },
     { header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
     {
@@ -83,7 +87,6 @@ export default function StaffTable({ status, filters }) {
             </>
           ) : (
             <>
-              {canApprove && isPending(e) && <Button size="sm" variant="success" onClick={() => approve(e)}>Approve</Button>}
               <IconButton icon="edit" label={`Edit ${e.userName}`} onClick={() => edit(e)} />
             </>
           )}

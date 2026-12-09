@@ -106,3 +106,14 @@ assert.deepStrictEqual([slice.holidays.length,slice.emailLogs.map(l=>l.id),slice
 const back=B.mergeYear(full,slice);
 assert.deepStrictEqual([back.holidays.length,back.emailLogs.length,back.teamMembers[0].daysOff.length,back.year],[2,2,2,undefined]);
 console.log('year backup OK');
+
+// Duyệt 2 mục: chỉ hết pending khi cả hai xong; bản cũ approved:true = đã duyệt cả hai
+const F = await import('../src/lib/format.js');
+const PE = (o) => R.parseEmployees(JSON.stringify([{ userName: 'X', ...o }])).records[0];
+assert.equal(F.isPending(PE({})), true);
+assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01' })), true);
+assert.equal(F.isPending(PE({ personalReviewed: '2026-12-02' })), true);
+assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02' })), false);
+assert.equal(F.isPending(PE({ approved: true })), false);
+assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-05' })), '2026-12-05');
+console.log('review OK');

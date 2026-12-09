@@ -11,8 +11,15 @@ export const labelOf = (options, value) => (options.find(([v]) => v === value) |
 export const frequencyLabel = (s) => labelOf(FREQUENCY_OPTIONS, frequencyOf(s));
 // Chưa chọn thì coi là female / casual
 export const genderOf = (e) => e.gender || 'female';
-// Ai chưa được admin duyệt đều là pending (kể cả dữ liệu cũ)
-export const isPending = (e) => e.approved !== true;
+/* Hai mục duyệt của admin; mỗi mục lưu ngày duyệt (true = đã duyệt từ bản cũ, không rõ ngày).
+   Pending cho tới khi cả hai được duyệt (kể cả dữ liệu cũ). */
+export const REVIEWS = [
+  { id: 'scheduleReviewed', label: 'Current schedule review' },
+  { id: 'personalReviewed', label: 'Personal matter review' },
+];
+export const isPending = (e) => REVIEWS.some((r) => !e[r.id]);
+// Ngày duyệt gần nhất của hai mục ('' nếu chưa có ngày)
+export const lastReviewDate = (e) => REVIEWS.map((r) => e[r.id]).filter((v) => typeof v === 'string').sort().pop() || '';
 export const typeOf = (e) => e.employmentType || 'casual';
 
 export const todayDate = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
