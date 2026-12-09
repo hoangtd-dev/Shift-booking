@@ -113,7 +113,12 @@ const PE = (o) => R.parseEmployees(JSON.stringify([{ userName: 'X', ...o }])).re
 assert.equal(F.isPending(PE({})), true);
 assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01' })), true);
 assert.equal(F.isPending(PE({ personalReviewed: '2026-12-02' })), true);
-assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02' })), false);
+assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02' })), true);
+const ALL = { scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02', languageReviewed: '2026-12-03', busyReviewed: '2026-12-04' };
+assert.equal(F.isPending(PE(ALL)), false);
+assert.equal(F.reviewProgress(PE({ scheduleReviewed: '2026-12-01' })).percent, 25);
+assert.equal(F.reviewProgress(PE(ALL)).percent, 100);
 assert.equal(F.isPending(PE({ approved: true })), false);
 assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-05' })), '2026-12-05');
+assert.equal(F.reviewProgress(PE({ approved: true })).percent, 100);
 console.log('review OK');

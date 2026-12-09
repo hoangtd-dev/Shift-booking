@@ -2,18 +2,29 @@ import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { REVIEWS, fmtDate, isPending } from '../../lib/format.js';
+import { REVIEWS, fmtDate, isPending, reviewProgress } from '../../lib/format.js';
 import { useReview } from './useReview.js';
 
-// Mục duyệt nằm ở trang chi tiết: admin đánh dấu / hoàn tác, người khác chỉ xem. Cả hai xong mới hết pending.
+// Mục duyệt nằm ở trang chi tiết: admin đánh dấu / hoàn tác, người khác chỉ xem. Đủ tất cả mục mới hết pending.
 export default function ReviewSection({ employee }) {
   const { approve } = useCan('staff');
   const review = useReview();
+  const { done, total, percent } = reviewProgress(employee);
   return (
     <Card className="max-w-xl">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2>Approval</h2>
         {isPending(employee) ? <Badge tone="warn">Pending</Badge> : <Badge tone="ok">Approved</Badge>}
+      </div>
+      <div className="mb-3">
+        <div className="mb-1 flex items-baseline justify-between text-[13px]">
+          <span className="text-muted">{done} of {total} reviews done</span>
+          <strong className="text-base">{percent}%</strong>
+        </div>
+        <div role="progressbar" aria-label="Approval progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+          className="h-2 overflow-hidden rounded-full bg-surface-3">
+          <div className={percent === 100 ? 'h-full bg-ok transition-all' : 'h-full bg-brand transition-all'} style={{ width: `${percent}%` }} />
+        </div>
       </div>
       <div className="divide-y divide-line">
         {REVIEWS.map(({ id, label }) => {
