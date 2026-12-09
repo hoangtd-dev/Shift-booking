@@ -51,13 +51,16 @@ export default function DocumentsPage() {
       <div>
         {!shown.length && <Empty>{data.documents.length ? 'No matching documents.' : 'No documents yet.'}</Empty>}
         {groupDocuments(shown).map(([category, subs]) => (
-          <Card key={category} title={category}>
+          <Card key={category} className="overflow-hidden p-0!">
+            <h2 className="bg-brand px-5 py-2.5 text-white max-[800px]:px-3.5">{category}</h2>
+            <div className="p-5 pt-3 max-[800px]:p-3.5 max-[800px]:pt-2.5">
             {subs.map(([sub, docs]) => (
               <section key={sub} className="mt-2 first-of-type:mt-0">
-                {sub && <h3 className="border-b border-line pb-1 text-[13px] font-semibold text-muted">{sub}</h3>}
+                {sub && <h3 className="mb-1 rounded-md bg-brand/10 px-2.5 py-1 text-[13.5px] font-semibold text-brand-text">{sub}</h3>}
                 <div className="divide-y divide-line">{docs.map(entry)}</div>
               </section>
             ))}
+            </div>
           </Card>
         ))}
       </div>
