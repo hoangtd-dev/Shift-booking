@@ -7,11 +7,12 @@ const label = (h) => `${h.name} · ${fmtDate(h.startDate)}${h.endDate !== h.star
 
 /* Mỗi leave task = một kỳ nghỉ của staff. value: { leaveLinks: [] }, số leave task = số kỳ nghỉ đã gắn.
    Kỳ nghỉ đã được người khác / ngày khác xử lý thì không chọn lại được. */
-export default function LeaveLinks({ value, onChange, entryId }) {
+export default function LeaveLinks({ value, onChange, entryId, taken: elsewhere = [] }) {
   const { data } = useData();
   const links = value.leaveLinks || [];
   const taken = new Set([
     ...links,
+    ...elsewhere,
     ...data.emailLogs.filter((l) => l.id !== entryId).flatMap((l) => l.leaveLinks || []),
   ].map(leaveKey));
   const open = data.holidays.filter((h) => !taken.has(leaveKey(h)))
