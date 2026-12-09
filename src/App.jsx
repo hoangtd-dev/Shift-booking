@@ -11,7 +11,6 @@ import RegionsPage from './features/regions/RegionsPage.jsx';
 import SchedulePage from './features/schedule/SchedulePage.jsx';
 import SearchPage from './features/search/SearchPage.jsx';
 import StaffPage from './features/staff/StaffPage.jsx';
-import SwapPage from './features/swap/SwapPage.jsx';
 import { DataProvider } from './state/DataContext.jsx';
 import { UiProvider, useUi } from './state/UiContext.jsx';
 
@@ -21,7 +20,6 @@ const PAGES = [
   ['search', 'Find available staff', SearchPage],
   ['schedule', 'Schedule', SchedulePage],
   ['staff', 'Staff', StaffPage],
-  ['swap', 'Swap shift', SwapPage],
   ['leave', 'Leave', LeavePage],
   ['regions', 'Areas', RegionsPage],
   ['award', 'Warnings', AwardPage],
