@@ -1,27 +1,19 @@
 import Button from '../../components/ui/Button.jsx';
-import Card from '../../components/ui/Card.jsx';
-import { NO_CATEGORY } from '../../lib/documents.js';
-import { fmtDate } from '../../lib/format.js';
 
+// Một mục trong trang đọc liền: tiêu đề + nội dung, nút sửa/xóa nhỏ bên phải
 export default function DocumentView({ doc, onEdit, onDelete }) {
   return (
-    <Card>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2>{doc.title}</h2>
-          <p className="text-[13px] text-muted">
-            {doc.category || NO_CATEGORY}{doc.subcategory && ` › ${doc.subcategory}`}
-            {doc.updatedAt && ` · updated ${fmtDate(doc.updatedAt)}`}
-          </p>
-        </div>
+    <article id={`view-${doc.id}`} className="scroll-mt-24 py-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <h4 className="font-semibold">{doc.title}</h4>
         {onEdit && (
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-1.5">
             <Button size="sm" onClick={onEdit}>Edit</Button>
-            <Button size="sm" variant="danger" onClick={onDelete}>Delete</Button>
+            {onDelete && <Button size="sm" variant="danger" onClick={onDelete}>Delete</Button>}
           </div>
         )}
       </div>
-      <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.content}</div>
-    </Card>
+      {doc.content && <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.content}</div>}
+    </article>
   );
 }
