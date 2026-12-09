@@ -4,7 +4,7 @@ import { groupDocuments } from '../../lib/documents.js';
 export default function DocumentTree({ documents, selected, onSelect }) {
   const item = (doc) => (
     <button key={doc.id} type="button" onClick={() => onSelect(doc.id)}
-      className={cn('block w-full rounded-lg px-2.5 py-1.5 text-left', selected === doc.id ? 'bg-brand/15 text-brand-text' : 'hover:bg-surface-2')}>
+      className={cn('block w-full rounded-lg px-2.5 py-1.5 text-left', selected === doc.id ? 'bg-surface-3 font-semibold' : 'hover:bg-surface-2')}>
       {doc.title}
     </button>
   );

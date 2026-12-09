@@ -43,26 +43,28 @@ export default function DocumentsPage() {
 
   return (
     <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-5 max-[800px]:grid-cols-1 max-[800px]:gap-0">
-      <Card className="p-3!">
+      <Card className="p-3! sticky top-4 max-[800px]:static">
         {edit && <Button variant="primary" className="mb-2.5 w-full" onClick={() => setEditing({})}>＋ New document</Button>}
         <Input type="search" aria-label="Search documents" className="mb-2.5 w-full" value={term} onChange={(e) => setTerm(e.target.value)} />
         <DocumentTree documents={shown} selected={openId} onSelect={select} />
       </Card>
       <div>
         {!shown.length && <Empty>{data.documents.length ? 'No matching documents.' : 'No documents yet.'}</Empty>}
-        {groupDocuments(shown).map(([category, subs]) => (
-          <Card key={category} className="overflow-hidden p-0!">
-            <h2 className="bg-brand px-5 py-2.5 text-white max-[800px]:px-3.5">{category}</h2>
-            <div className="p-5 pt-3 max-[800px]:p-3.5 max-[800px]:pt-2.5">
-            {subs.map(([sub, docs]) => (
-              <section key={sub} className="mt-2 first-of-type:mt-0">
-                {sub && <h3 className="mb-1 rounded-md bg-brand/10 px-2.5 py-1 text-[13.5px] font-semibold text-brand-text">{sub}</h3>}
-                <div className="divide-y divide-line">{docs.map(entry)}</div>
+        {shown.length > 0 && (
+          <Card className="px-7 py-6 max-[800px]:px-4">
+            {groupDocuments(shown).map(([category, subs]) => (
+              <section key={category} className="mb-9 last:mb-0">
+                <h2 className="mb-4 border-b-2 border-ink pb-1.5 text-xl">{category}</h2>
+                {subs.map(([sub, docs]) => (
+                  <div key={sub} className="mb-6 last:mb-0">
+                    {sub && <h3 className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted">{sub}</h3>}
+                    <div className="divide-y divide-line">{docs.map(entry)}</div>
+                  </div>
+                ))}
               </section>
             ))}
-            </div>
           </Card>
-        ))}
+        )}
       </div>
       {form && !editing.id && <Modal title="New document" onClose={() => setEditing(null)}>{form}</Modal>}
     </div>

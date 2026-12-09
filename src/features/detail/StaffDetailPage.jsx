@@ -1,10 +1,12 @@
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
-import { PendingBadge } from '../../components/ui/Badge.jsx';
+import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card, { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
+import { awardReport } from '../../lib/award.js';
+import { REVIEWS } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -21,6 +23,7 @@ import Summary from './Summary.jsx';
 
 const SECTIONS = [
   ['overview', 'Overview'],
+  ['approval', 'Approval'],
   ['calendar', 'Schedule'],
   ['recurring', 'Recurring shifts'],
   ['busy', 'Busy times'],
@@ -35,6 +38,8 @@ export default function StaffDetailPage() {
   const [section, setSection] = useState('overview');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
+  const todo = REVIEWS.filter((r) => !employee?.[r.id]).length; // mục duyệt còn thiếu
+  const issues = employee ? awardReport(data, week).find((r) => r.employee === employee)?.issues || [] : []; // vi phạm SCHADS tuần đang xem
   const back = <Button onClick={() => setTab('staff')}>← Staff list</Button>;
   if (!employee) return <><Empty>No staff yet.</Empty>{back}</>;
 
@@ -70,6 +75,10 @@ export default function StaffDetailPage() {
               <button key={id} type="button" onClick={() => setSection(id)} aria-current={section === id ? 'page' : undefined}
                 className={cn('rounded-lg px-3 py-2 text-left whitespace-nowrap', section === id ? 'bg-brand/15 font-semibold text-brand-text' : 'hover:bg-surface-2')}>
                 {label}
+                {id === 'approval' && todo > 0 && <Badge tone="warn" className="ml-2">{todo}</Badge>}
+                {id === 'overview' && issues.length > 0 && (
+                  <Badge tone={issues.some((i) => i.level === 'high') ? 'bad' : 'warn'} className="ml-2" title="SCHADS issues this week">{issues.length}</Badge>
+                )}
               </button>
             ))}
           </nav>
@@ -77,10 +86,10 @@ export default function StaffDetailPage() {
         <div>
           {section === 'overview' && (
             <>
-              <ReviewSection employee={employee} />
               <Summary employee={employee} shiftsFor={shiftsFor} simulated={!!sim} />
             </>
           )}
+          {section === 'approval' && <ReviewSection employee={employee} />}
           {section === 'calendar' && <PersonalCalendar employee={employee} shiftsFor={shiftsFor} />}
           {section === 'recurring' && <RecurringShifts employee={employee} />}
           {section === 'busy' && <BusyTimes employee={employee} />}
