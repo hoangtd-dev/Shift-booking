@@ -13,7 +13,6 @@ import { byName } from '../../lib/employees.js';
 import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, fmtDate, hoursText, labelOf, lastReviewDate, typeOf } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import ReviewChecklist from './ReviewChecklist.jsx';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
 
 export default function StaffTable({ status, filters }) {
@@ -69,7 +68,6 @@ export default function StaffTable({ status, filters }) {
           : '—';
       },
     },
-    { header: 'Review', cell: (e) => <ReviewChecklist employee={e} /> },
     {
       header: 'Last updated',
       cell: (e) => (lastReviewDate(e) ? fmtDate(lastReviewDate(e)) : '—'),

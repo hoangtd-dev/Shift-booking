@@ -9,7 +9,7 @@ import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import ReviewChecklist from '../staff/ReviewChecklist.jsx';
+import ReviewSection from '../staff/ReviewSection.jsx';
 import BulkImport from './BulkImport.jsx';
 import BusyTimes from './BusyTimes.jsx';
 import PersonalCalendar from './PersonalCalendar.jsx';
@@ -38,13 +38,13 @@ export default function StaffDetailPage() {
         <div className="flex items-center gap-3">
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
-          <ReviewChecklist employee={employee} />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <WeekInput week={week} onPick={pickWeek} />
           {back}
         </div>
       </Toolbar>
+      <ReviewSection employee={employee} />
       {sim && (
         <Warning>
           Viewing a SIMULATED roster, nothing is saved. {sim.repeat
