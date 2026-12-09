@@ -1,11 +1,13 @@
-import { CardGrid, Empty } from '../../components/ui/Card.jsx';
+import { PendingBadge } from '../../components/ui/Badge.jsx';
+import { Empty } from '../../components/ui/Card.jsx';
+import CopyButton from '../../components/ui/CopyButton.jsx';
+import DataTable from '../../components/ui/DataTable.jsx';
 import { Collapsible, Warning } from '../../components/ui/Notice.jsx';
 import { projectWeek, withoutLeave } from '../../lib/recurrence.js';
-import { titleCase } from '../../lib/format.js';
+import { DAYS, distanceText, suburb, timeRange, titleCase } from '../../lib/format.js';
 import { geo, sydneySuburb } from '../../lib/sydney.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import PersonCard from './PersonCard.jsx';
 import { searchStaff } from './searchStaff.js';
 
 export default function SearchResults({ end }) {
@@ -22,6 +24,22 @@ export default function SearchResults({ end }) {
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
   const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, target });
 
+  const dayCell = (free, d) => {
+    if (!free.has(d)) return <span className="text-muted">—</span>;
+    const s = free.get(d).nearest;
+    return (
+      <div>
+        <span className="font-semibold text-ok">Free</span>
+        {s && <div className="text-[12px] text-muted">Shift {timeRange(s)} · {suburb(s.eventScheduleAddress)}</div>}
+      </div>
+    );
+  };
+  const columns = [
+    { header: 'Staff', cell: ({ employee }) => <div className="flex items-center gap-1.5"><strong>{employee.userName}</strong><CopyButton text={employee.userName} /><PendingBadge employee={employee} /></div> },
+    ...(target ? [{ header: 'Distance', cell: ({ distance }) => (distance ? distanceText(distance) : 'Area unknown') }] : []),
+    ...[...days].sort((a, b) => a - b).map((d) => ({ header: DAYS[d], cell: ({ free }) => dayCell(free, d) })),
+  ];
+
   return (
     <>
       {area && !target && <Warning>No Sydney suburb matches "{area}", so the list is not sorted by distance.</Warning>}
@@ -29,9 +47,7 @@ export default function SearchResults({ end }) {
       <p className="mb-3 text-[13px] text-muted">
         {start} - {end}{end <= start && ' (overnight)'}{target && ` · sorted nearest first from ${titleCase(target.name)}`}
       </p>
-      <CardGrid>
-        {results.map((r) => <PersonCard key={r.employee.userName} result={r} days={days} showDistance={!!target} />)}
-      </CardGrid>
+      {results.length > 0 && <DataTable columns={columns} rows={results} rowKey={(r) => r.employee.userName} alignLast={false} />}
       {onLeave.length > 0 && (
         <Collapsible summary={`On leave (${onLeave.length})`}>
           {onLeave.map(([e, list]) => <li key={e.userName}>{e.userName}: {list.join(', ')}</li>)}
