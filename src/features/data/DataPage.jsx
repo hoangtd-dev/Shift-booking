@@ -7,13 +7,14 @@ import Card from '../../components/ui/Card.jsx';
 import { useLoading } from '../../components/ui/Loading.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { todayDate } from '../../lib/format.js';
+import PasteImport from './PasteImport.jsx';
 import { useData } from '../../state/DataContext.jsx';
 import { ADMIN_KEYS, downloadBackup, parseBackup } from '../../state/storage.js';
 
 export default function DataPage() {
   const { data, commit, setLoadErrors } = useData();
   const status = useMessage();
-  const { remove } = useCan('data');
+  const { remove, exportData, pasteImport } = useCan('data');
   const admin = useCan('dashboard').view;
   // staff không được đụng tới dữ liệu dashboard khi xuất / nhập
   const allowed = (source) => (admin ? source : Object.fromEntries(Object.entries(source).filter(([k]) => !ADMIN_KEYS.includes(k))));
@@ -51,15 +52,20 @@ export default function DataPage() {
   };
 
   return (
+    <>
     <Card title="Data">
-      <p className="mb-3 text-[13px] text-muted">Export everything, or one year as a backup (leave and email records of that year, plus all staff, shifts and documents). Only files exported by this app can be imported.</p>
+      <p className="mb-3 text-[13px] text-muted">{exportData ? 'Export everything, or one year as a backup (leave and email records of that year, plus all staff, shifts and documents). ' : ''}Only files exported by this app can be imported.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" onClick={() => downloadBackup(allowed(data), todayDate())}>Export data</Button>
-        <div className="flex items-center gap-2">
-          <Select aria-label="Backup year" value={year} onChange={(e) => setYear(Number(e.target.value))}
-            options={yearsIn(data, currentYear).map((y) => [y, y])} />
-          <Button onClick={() => downloadBackup(allowed(yearSlice(data, year)), year)}>Export year</Button>
-        </div>
+        {exportData && (
+          <>
+            <Button variant="primary" onClick={() => downloadBackup(allowed(data), todayDate())}>Export data</Button>
+            <div className="flex items-center gap-2">
+              <Select aria-label="Backup year" value={year} onChange={(e) => setYear(Number(e.target.value))}
+                options={yearsIn(data, currentYear).map((y) => [y, y])} />
+              <Button onClick={() => downloadBackup(allowed(yearSlice(data, year)), year)}>Export year</Button>
+            </div>
+          </>
+        )}
         <label className={`${buttonClass()} cursor-pointer`}>
           Import from exported file <input type="file" accept=".json" className="sr-only" onChange={restore} />
         </label>
@@ -68,5 +74,7 @@ export default function DataPage() {
       <Message message={status.message} />
       {loading.overlay}
     </Card>
+    {pasteImport && <PasteImport />}
+    </>
   );
 }

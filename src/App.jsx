@@ -1,5 +1,5 @@
 import DocumentsPage from './features/documents/DocumentsPage.jsx';
-import { useSession } from './auth/SessionContext.jsx';
+import { isAdminUser, useSession } from './auth/SessionContext.jsx';
 import DashboardPage from './features/dashboard/DashboardPage.jsx';
 import Header from './components/layout/Header.jsx';
 import Warnings from './components/layout/Warnings.jsx';
@@ -27,7 +27,7 @@ const PAGES = [
 
 function Layout({ onLogout }) {
   const { tab, detailName } = useUi();
-  const admin = useSession().username === 'admin';
+  const admin = isAdminUser(useSession().username);
   const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
   return (
     <>
