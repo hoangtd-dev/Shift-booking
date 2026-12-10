@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useImport } from '../../features/settings/useImport.js';
-import { chooseFile, readSavedFile, syncSupported } from '../../lib/syncFile.js';
+import { readSavedFile, syncSupported } from '../../lib/syncFile.js';
 import { awardReport } from '../../lib/award.js';
 import { cn } from '../../lib/cn.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -16,7 +16,7 @@ const pickFallback = () => new Promise((resolve, reject) => {
 
 export default function Header({ tabs }) {
   const { data } = useData();
-  const { tab, setTab, week } = useUi();
+  const { tab, setTab, week, setNeedSync } = useUi();
   const importFile = useImport();
   const [syncing, setSyncing] = useState(false);
   const [note, setNote] = useState('');
@@ -27,10 +27,13 @@ export default function Header({ tabs }) {
     setNote('');
     try {
       let file = syncSupported() ? await readSavedFile() : null;
-      if (!file) {
-        if (syncSupported()) { await chooseFile(); file = await readSavedFile(); }
-        else file = await pickFallback();
+      if (!file && syncSupported()) { // chưa setup: sang Settings chọn file một lần
+        setNeedSync(true);
+        setTab('settings');
+        setSyncing(false);
+        return;
       }
+      file ||= await pickFallback();
       const result = await importFile(file, 'Current data');
       if (result) setNote(`Synced ${file.name} at ${new Date().toLocaleTimeString()}`);
     } catch (e) {

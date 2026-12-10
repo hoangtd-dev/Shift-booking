@@ -1,6 +1,6 @@
 import { useCan } from '../../auth/SessionContext.jsx';
 import { mergeYear } from '../../lib/backup.js';
-import { fileToBackupText } from '../../lib/archive.js';
+import { DATA_LABELS, fileToBackupText } from '../../lib/archive.js';
 import { useData } from '../../state/DataContext.jsx';
 import { ADMIN_KEYS, parseBackup } from '../../state/storage.js';
 
@@ -13,14 +13,15 @@ export function useImport() {
 
   return async (file, label = 'Current data') => {
     const clean = allowed(parseBackup(await fileToBackupText(file)));
+    const parts = Object.keys(clean).filter((k) => k !== 'year').map((k) => DATA_LABELS[k]).join(', ');
     const question = clean.year
-      ? `This is the ${clean.year} backup. It replaces staff, shifts, documents and the ${clean.year} records; other years of leave and email data are kept. Continue?`
-      : `${label} will be REPLACED with the backup. Continue?`;
+      ? `This is the ${clean.year} backup. It replaces ${parts}; other years of leave and email data are kept. Continue?`
+      : `${label}: ${parts} will be REPLACED with the file. Continue?`;
     if (!confirm(question)) return null;
     if (!commit(clean.year ? mergeYear(data, clean) : clean)) {
       commit(data); // ghi dở thì trả lại dữ liệu cũ
       throw new Error('could not save the data.');
     }
-    return `Restored ${clean.employees.length} staff, ${clean.shifts.length} shifts, ${clean.holidays.length} leave records, ${clean.documents?.length ?? 0} documents.`;
+    return `Imported ${Object.keys(clean).filter((k) => k !== 'year').map((k) => `${clean[k].length} ${DATA_LABELS[k].toLowerCase()}`).join(', ')}.`;
   };
 }

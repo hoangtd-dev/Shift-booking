@@ -15,12 +15,17 @@ export const ROLE_KEYS = {
   admin: ['employees', 'shifts', 'holidays', 'documents', 'teamMembers', 'emailLogs'],
   staff: ['employees', 'shifts', 'holidays', 'documents'],
 };
+export const DATA_LABELS = {
+  employees: 'Staff', shifts: 'Schedule', holidays: 'Leave', documents: 'Documents',
+  teamMembers: 'Team (Dashboard)', emailLogs: 'Emails (Dashboard)',
+};
 export const ROLE_LABELS = { admin: 'Admin (everything)', staff: 'Staff (no Dashboard data)' };
 export const roleOf = (username) => (username === 'staff' ? 'staff' : 'admin');
 
-export function buildZip(data, role, meta = {}) {
+// keys: các loại dữ liệu người dùng chọn; chỉ lấy phần vai trò đó được phép
+export function buildZip(data, role, meta = {}, keys = ROLE_KEYS[role]) {
   const files = { 'meta.json': strToU8(JSON.stringify({ app: 'roster', role, exportedAt: new Date().toISOString(), ...meta }, null, 2)) };
-  for (const key of ROLE_KEYS[role]) {
+  for (const key of ROLE_KEYS[role].filter((k) => keys.includes(k))) {
     if (Array.isArray(data[key])) files[FILES[key]] = strToU8(JSON.stringify(data[key], null, 2));
   }
   return zipSync(files);

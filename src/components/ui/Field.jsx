@@ -12,9 +12,9 @@ export const Field = ({ label, className, children }) => (
   </label>
 );
 
-export const Checkbox = ({ label, checked, onChange }) => (
-  <label className="flex min-h-10.5 items-center gap-1.5 text-xs font-medium text-muted">
-    <input type="checkbox" className="size-4 accent-brand" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+export const Checkbox = ({ label, checked, onChange, disabled }) => (
+  <label className={cn('flex min-h-10.5 items-center gap-1.5 text-xs font-medium text-muted', disabled && 'opacity-50')}>
+    <input type="checkbox" className="size-4 accent-brand" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     {label}
   </label>
 );

@@ -133,3 +133,8 @@ const zipBack = JSON.parse(A.zipToBackupText(A.buildZip(fullData, 'admin', { yea
 assert.equal(zipBack.employees.length, 3); assert.equal(zipBack.year, 2026); assert.equal(zipBack.teamMembers.length, 1);
 assert.equal(JSON.parse(A.zipToBackupText(A.buildZip(fullData, 'staff'))).teamMembers, undefined);
 console.log('zip OK');
+const Store = await import('../src/state/storage.js');
+const partial = Store.parseBackup(JSON.stringify({ employees: [{ userName: 'Only Staff', firstName: 'Only', lastName: 'Staff' }] }));
+assert.deepStrictEqual(Object.keys(partial), ['employees']);
+assert.throws(() => Store.parseBackup('{"foo":[]}'));
+console.log('partial import OK');

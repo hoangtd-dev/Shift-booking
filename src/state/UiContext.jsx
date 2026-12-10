@@ -13,6 +13,7 @@ export function UiProvider({ children }) {
   const { data } = useData();
   const [tab, setTab] = useState(() => (data.employees.length ? 'documents' : 'settings'));
   const [week, setWeek] = useState(() => mondayOf(todayDate()));
+  const [needSync, setNeedSync] = useState(false); // Sync được bấm khi chưa chọn file
   const [detailName, setDetailName] = useState('');
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [searched, setSearched] = useState(false);
@@ -20,6 +21,8 @@ export function UiProvider({ children }) {
   const value = {
     tab,
     setTab,
+    needSync,
+    setNeedSync,
     week,
     pickWeek: (date) => { if (date) setWeek(mondayOf(date)); },
     detailName,

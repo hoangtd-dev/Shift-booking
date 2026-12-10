@@ -5,7 +5,6 @@ import { isWanted, parseEmployees, parseHolidays, parseShifts } from '../lib/par
 // Khóa localStorage và định dạng dữ liệu giữ nguyên như bản cũ
 export const KEYS = ['employees', 'shifts', 'holidays', 'documents', 'teamMembers', 'emailLogs'];
 export const ADMIN_KEYS = ['teamMembers', 'emailLogs']; // dashboard: chỉ admin được xuất / nhập
-const REQUIRED = ['employees', 'shifts', 'holidays']; // backup cũ chưa có documents
 const PARSERS = { employees: parseEmployees, shifts: parseShifts, holidays: parseHolidays };
 
 export function write(changes) {
@@ -55,12 +54,16 @@ export function downloadZip(bytes, name) {
 // Đi qua parser để chắc chắn dữ liệu đúng định dạng
 export function parseBackup(text) {
   const backup = JSON.parse(text);
-  if (!REQUIRED.every((k) => Array.isArray(backup[k]))) throw new Error('This file is not a backup from this app.');
-  const clean = Object.fromEntries(REQUIRED.map((k) =>
-    [k, backup[k].length ? PARSERS[k](JSON.stringify(backup[k])).records : []]));
-  if (Array.isArray(backup.documents)) clean.documents = parseDocuments(backup.documents);
-  if (Array.isArray(backup.teamMembers)) clean.teamMembers = parseMembers(backup.teamMembers);
-  if (Array.isArray(backup.emailLogs)) clean.emailLogs = parseLogs(backup.emailLogs);
+  const present = KEYS.filter((k) => Array.isArray(backup[k]));
+  if (!present.length) throw new Error('This file is not a backup from this app.');
+  const clean = {};
+  for (const key of present) {
+    const list = backup[key];
+    if (key === 'documents') clean.documents = parseDocuments(list);
+    else if (key === 'teamMembers') clean.teamMembers = parseMembers(list);
+    else if (key === 'emailLogs') clean.emailLogs = parseLogs(list);
+    else clean[key] = list.length ? PARSERS[key](JSON.stringify(list)).records : [];
+  }
   if (Number.isInteger(backup.year)) clean.year = backup.year;
   return clean;
 }
