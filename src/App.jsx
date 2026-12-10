@@ -4,7 +4,7 @@ import DashboardPage from './features/dashboard/DashboardPage.jsx';
 import Header from './components/layout/Header.jsx';
 import Warnings from './components/layout/Warnings.jsx';
 import AwardPage from './features/award/AwardPage.jsx';
-import DataPage from './features/data/DataPage.jsx';
+import SettingsPage from './features/settings/SettingsPage.jsx';
 import StaffDetailPage from './features/detail/StaffDetailPage.jsx';
 import LeavePage from './features/leave/LeavePage.jsx';
 import RegionsPage from './features/regions/RegionsPage.jsx';
@@ -31,12 +31,12 @@ function Layout({ onLogout }) {
   const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
   return (
     <>
-      <Header tabs={pages} onLogout={onLogout} />
+      <Header tabs={pages} />
       <main className="mx-auto max-w-7xl p-6 max-[800px]:px-3 max-[800px]:py-3.5">
         <Warnings />
         {/* các trang luôn được giữ để không mất nội dung form khi đổi tab */}
         {pages.map(([id, , Page]) => <section key={id} hidden={tab !== id}><Page active={tab === id} /></section>)}
-        <section hidden={tab !== 'data'}><DataPage /></section>
+        <section hidden={tab !== 'settings'}><SettingsPage onLogout={onLogout} /></section>
         {tab === 'detail' && <StaffDetailPage key={detailName} />}
       </main>
     </>

@@ -15,7 +15,7 @@ export default function SearchResults({ end }) {
   const { search, week } = useUi();
   const { days, start, gender } = search;
   if (!end) return null;
-  if (!data.employees.length) return <Empty>No staff list yet. Add staff in the "Staff" tab or via the "Data" button.</Empty>;
+  if (!data.employees.length) return <Empty>No staff list yet. Add staff in the "Staff" tab or import data in Settings.</Empty>;
   if (!days.length) return <Warning>Select at least one day.</Warning>;
 
   const area = search.area.trim();

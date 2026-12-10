@@ -44,6 +44,13 @@ export function downloadBackup(data, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function downloadZip(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `roster-backup-${name}.zip` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Đi qua parser để chắc chắn dữ liệu đúng định dạng
 export function parseBackup(text) {
   const backup = JSON.parse(text);

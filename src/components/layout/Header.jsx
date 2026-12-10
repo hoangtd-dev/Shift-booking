@@ -1,16 +1,43 @@
-import { useMemo } from 'react';
-import { useSession } from '../../auth/SessionContext.jsx';
+import { useMemo, useState } from 'react';
+import { useImport } from '../../features/settings/useImport.js';
+import { chooseFile, readSavedFile, syncSupported } from '../../lib/syncFile.js';
 import { awardReport } from '../../lib/award.js';
 import { cn } from '../../lib/cn.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import Button from '../ui/Button.jsx';
 
-export default function Header({ tabs, onLogout }) {
+// Trình duyệt không nhớ được file: mở hộp chọn file thường
+const pickFallback = () => new Promise((resolve, reject) => {
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.zip,.json' });
+  input.onchange = () => (input.files[0] ? resolve(input.files[0]) : reject(new DOMException('cancel', 'AbortError')));
+  input.click();
+});
+
+export default function Header({ tabs }) {
   const { data } = useData();
   const { tab, setTab, week } = useUi();
-  const { username } = useSession();
+  const importFile = useImport();
+  const [syncing, setSyncing] = useState(false);
+  const [note, setNote] = useState('');
   const warnings = useMemo(() => awardReport(data, week).filter((r) => r.issues.length).length, [data, week]);
+  // Sync: đọc file đã chọn trong Settings (chưa chọn thì mở hộp chọn file) rồi nhập
+  const sync = async () => {
+    setSyncing(true);
+    setNote('');
+    try {
+      let file = syncSupported() ? await readSavedFile() : null;
+      if (!file) {
+        if (syncSupported()) { await chooseFile(); file = await readSavedFile(); }
+        else file = await pickFallback();
+      }
+      const result = await importFile(file, 'Current data');
+      if (result) setNote(`Synced ${file.name} at ${new Date().toLocaleTimeString()}`);
+    } catch (e) {
+      if (e.name !== 'AbortError') setNote(`Sync failed: ${e.message}`);
+    }
+    setSyncing(false);
+  };
   const current = tab === 'detail' ? 'staff' : tab;
 
   return (
@@ -28,9 +55,10 @@ export default function Header({ tabs, onLogout }) {
           </button>
         ))}
       </nav>
-      <div className="flex gap-2">
-        <Button size="sm" variant={current === 'data' ? 'default' : 'ghost'} onClick={() => setTab('data')}>Data</Button>
-        <Button size="sm" variant="ghost" onClick={onLogout}>Sign out ({username})</Button>
+      <div className="flex items-center gap-2">
+        {note && <span className="max-w-64 truncate text-xs text-muted" title={note} role="status">{note}</span>}
+        <Button size="sm" onClick={sync} disabled={syncing} title="Import the file chosen in Settings">{syncing ? 'Syncing…' : 'Sync'}</Button>
+        <Button size="sm" variant={current === 'settings' ? 'default' : 'ghost'} onClick={() => setTab('settings')}>Settings</Button>
       </div>
     </header>
   );

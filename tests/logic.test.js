@@ -122,3 +122,14 @@ assert.equal(F.isPending(PE({ approved: true })), false);
 assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-05' })), '2026-12-05');
 assert.equal(F.reviewProgress(PE({ approved: true })).percent, 100);
 console.log('review OK');
+
+// Sao lưu .zip: mỗi tính năng một file, staff không có dữ liệu Dashboard
+const A = await import('../src/lib/archive.js');
+const { unzipSync, strFromU8 } = await import('fflate');
+const fullData = { employees: emp, shifts: sh, holidays: hol.records, documents: [], teamMembers: [{ id: 'a', name: 'A' }], emailLogs: [] };
+assert.deepStrictEqual(Object.keys(unzipSync(A.buildZip(fullData, 'admin'))).sort(), ['documents.json', 'emails.json', 'leave.json', 'meta.json', 'schedule.json', 'staff.json', 'team.json']);
+assert.deepStrictEqual(Object.keys(unzipSync(A.buildZip(fullData, 'staff'))).sort(), ['documents.json', 'leave.json', 'meta.json', 'schedule.json', 'staff.json']);
+const zipBack = JSON.parse(A.zipToBackupText(A.buildZip(fullData, 'admin', { year: 2026 })));
+assert.equal(zipBack.employees.length, 3); assert.equal(zipBack.year, 2026); assert.equal(zipBack.teamMembers.length, 1);
+assert.equal(JSON.parse(A.zipToBackupText(A.buildZip(fullData, 'staff'))).teamMembers, undefined);
+console.log('zip OK');

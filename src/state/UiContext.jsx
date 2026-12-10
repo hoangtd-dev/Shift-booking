@@ -11,7 +11,7 @@ const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '' };
 
 export function UiProvider({ children }) {
   const { data } = useData();
-  const [tab, setTab] = useState(() => (data.employees.length ? 'documents' : 'data'));
+  const [tab, setTab] = useState(() => (data.employees.length ? 'documents' : 'settings'));
   const [week, setWeek] = useState(() => mondayOf(todayDate()));
   const [detailName, setDetailName] = useState('');
   const [search, setSearch] = useState(EMPTY_SEARCH);
