@@ -27,7 +27,7 @@ const PAGES = [
 
 function Layout({ onLogout }) {
   const { tab, detailName } = useUi();
-  const admin = isAdminUser(useSession().username);
+  const admin = isAdminUser(useSession().role);
   const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
   return (
     <>

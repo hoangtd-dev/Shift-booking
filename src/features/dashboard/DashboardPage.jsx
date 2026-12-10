@@ -17,7 +17,6 @@ import MembersPanel from './MembersPanel.jsx';
 import Stats from './Stats.jsx';
 import WorkloadChart from './WorkloadChart.jsx';
 
-const CAPACITY_KEY = 'emailCapacity';
 
 // Ngày lễ rơi vào thứ 2 - 6 trong khoảng đang xem
 function holidaysBetween(from, to) {
@@ -29,16 +28,13 @@ function holidaysBetween(from, to) {
 }
 
 export default function DashboardPage() {
-  const { data } = useData();
+  const { data, settings, saveShared } = useData();
   const [period, setPeriod] = useState(() => ({ mode: 'week', date: todayDate(), from: '', to: '' }));
   const [from, to] = period.mode === 'custom' ? [period.from, period.to] : periodRange(period.mode, period.date);
-  const [capacity, setCapacity] = useState(() => Number(localStorage.getItem(CAPACITY_KEY)) || DEFAULT_CAPACITY);
+  const [capacity, setCapacity] = useState(() => settings.shared.capacity || DEFAULT_CAPACITY);
   const [popup, setPopup] = useState(''); // '' | 'log' | 'members'
 
-  const changeCapacity = (value) => {
-    setCapacity(value);
-    if (Number(value) > 0) localStorage.setItem(CAPACITY_KEY, value);
-  };
+  const saveCapacity = () => { if (Number(capacity) > 0 && Number(capacity) !== settings.shared.capacity) saveShared({ capacity: Number(capacity) }); };
   const summary = summarise(data.teamMembers, data.emailLogs, from, to, Number(capacity) || DEFAULT_CAPACITY, todayDate());
   const holidays = holidaysBetween(from, to);
 
@@ -47,7 +43,7 @@ export default function DashboardPage() {
       <Card>
         <div className="flex flex-wrap items-end gap-3">
           <PeriodPicker period={period} onChange={setPeriod} />
-          <Field label="Capacity (points/day)"><Input type="number" min="1" className="w-28" value={capacity} onChange={(e) => changeCapacity(e.target.value)} /></Field>
+          <Field label="Capacity (points/day)"><Input type="number" min="1" className="w-28" value={capacity} onChange={(e) => setCapacity(e.target.value)} onBlur={saveCapacity} /></Field>
           <div className="ml-auto flex gap-2">
             <Button onClick={() => setPopup('members')}>Team members</Button>
             <Button variant="primary" disabled={!data.teamMembers.length} onClick={() => setPopup('log')}>＋ Add emails</Button>

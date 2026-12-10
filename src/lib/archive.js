@@ -20,7 +20,6 @@ export const DATA_LABELS = {
   teamMembers: 'Team (Dashboard)', emailLogs: 'Emails (Dashboard)',
 };
 export const ROLE_LABELS = { admin: 'Admin (everything)', staff: 'Staff (no Dashboard data)' };
-export const roleOf = (username) => (username === 'staff' ? 'staff' : 'admin');
 
 // keys: các loại dữ liệu người dùng chọn; chỉ lấy phần vai trò đó được phép
 export function buildZip(data, role, meta = {}, keys = ROLE_KEYS[role]) {

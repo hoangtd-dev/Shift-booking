@@ -11,13 +11,14 @@ import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { downloadZip } from '../../state/storage.js';
 import PasteImport from './PasteImport.jsx';
+import UsersCard from './UsersCard.jsx';
 import SyncCard from './SyncCard.jsx';
 import { useImport } from './useImport.js';
 
 export default function SettingsPage() {
   const { data, commit, setLoadErrors } = useData();
   const status = useMessage();
-  const { remove, exportData, pasteImport } = useCan('data');
+  const { remove, exportData, pasteImport, manageUsers } = useCan('data');
   const importFile = useImport();
   const loading = useLoading();
   const currentYear = Number(todayDate().slice(0, 4));
@@ -90,6 +91,7 @@ export default function SettingsPage() {
         {loading.overlay}
       </Card>
       {pasteImport && <PasteImport />}
+      {manageUsers && <UsersCard />}
     </>
   );
 }

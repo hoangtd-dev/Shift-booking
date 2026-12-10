@@ -4,12 +4,12 @@ import { DATA_LABELS, fileToBackupText } from '../../lib/archive.js';
 import { useData } from '../../state/DataContext.jsx';
 import { ADMIN_KEYS, parseBackup } from '../../state/storage.js';
 
-/* Nhập bản sao lưu (.zip hoặc .json cũ) từ một File. Vai trò staff không được nhận dữ liệu Dashboard.
+/* Nhập bản sao lưu (.zip hoặc .json cũ) từ một File. Vai trò staff không được nhận dữ liệu Dashboard và Document.
    Trả về chuỗi kết quả, hoặc null nếu người dùng hủy; lỗi thì ném ra. */
 export function useImport() {
   const { data, commit } = useData();
   const admin = useCan('dashboard').view;
-  const allowed = (source) => (admin ? source : Object.fromEntries(Object.entries(source).filter(([k]) => !ADMIN_KEYS.includes(k))));
+  const allowed = (source) => (admin ? source : Object.fromEntries(Object.entries(source).filter(([k]) => ![...ADMIN_KEYS, 'documents'].includes(k))));
 
   return async (file, label = 'Current data') => {
     const clean = allowed(parseBackup(await fileToBackupText(file)));

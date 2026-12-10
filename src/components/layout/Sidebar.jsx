@@ -7,7 +7,6 @@ import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import Icon from '../ui/Icon.jsx';
 
-const MODE_KEY = 'sidebarCollapsed';
 
 /* Thanh điều hướng cố định bên trái. Hai chế độ: chữ + icon, hoặc chỉ icon (di chuột để xem tên). */
 function Item({ icon, label, active, collapsed, badge, onClick, disabled, hint }) {
@@ -32,19 +31,19 @@ function Item({ icon, label, active, collapsed, badge, onClick, disabled, hint }
 
 export default function Sidebar({ tabs, onLogout }) {
   const { username } = useSession();
-  const { data } = useData();
+  const { data, settings, savePrefs } = useData();
   const { tab, setTab, week, lastSync } = useUi();
   const { sync, syncing, error } = useSync();
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(MODE_KEY) !== '0');
+  const [collapsed, setCollapsed] = useState(() => settings.prefs.sidebarCollapsed ?? true);
   useLayoutEffect(() => { document.documentElement.style.setProperty('--sidebar', collapsed ? '4rem' : '15rem'); }, [collapsed]);
   const warnings = useMemo(() => awardReport(data, week).filter((r) => r.issues.length).length, [data, week]);
   const current = tab === 'detail' ? 'staff' : tab;
-  const toggle = () => setCollapsed((old) => { localStorage.setItem(MODE_KEY, old ? '0' : '1'); return !old; });
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const toggle = () => setCollapsed((old) => { savePrefs({ sidebarCollapsed: !old }); return !old; });
+  const [dark, setDark] = useState(() => settings.prefs.theme === 'dark');
   const toggleTheme = () => {
     const next = !dark;
     document.documentElement.dataset.theme = next ? 'dark' : 'light';
-    localStorage.setItem('theme', next ? 'dark' : 'light');
+    savePrefs({ theme: next ? 'dark' : 'light' });
     setDark(next);
   };
   const syncHint = error || `Last sync: ${formatSync(lastSync)}`;

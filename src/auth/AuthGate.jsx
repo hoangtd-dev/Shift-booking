@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import { Field, Input } from '../components/ui/Field.jsx';
-import { configured, currentSession, login, logout } from './accounts.js';
+import { currentSession, login, logout } from './accounts.js';
 import { SessionProvider } from './SessionContext.jsx';
 
 export default function AuthGate({ children }) {
   const [session, setSession] = useState(currentSession);
-  const [error, setError] = useState(configured ? '' : 'No account configured: fill in the .env file, then run "npm run dev" again.');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const signOut = () => {
     logout();
+    document.documentElement.dataset.theme = 'light';
     setSession(null);
   };
+  // token hết hạn hoặc bị server từ chối: quay lại màn hình đăng nhập
+  useEffect(() => {
+    const expired = () => { setSession(null); setError('Your session expired. Please sign in again.'); };
+    window.addEventListener('auth-expired', expired);
+    return () => window.removeEventListener('auth-expired', expired);
+  }, []);
   if (session) return <SessionProvider value={session}>{children(signOut)}</SessionProvider>;
 
   const submit = async (ev) => {
@@ -29,8 +36,8 @@ export default function AuthGate({ children }) {
         password.value = '';
         password.focus();
       }
-    } catch {
-      setError('This browser cannot sign in at this address (https or localhost required).');
+    } catch (e) {
+      setError(e.message);
     }
     setBusy(false);
   };
@@ -42,7 +49,7 @@ export default function AuthGate({ children }) {
           <h2>Sign in</h2>
           <Field label="Username"><Input name="username" autoComplete="username" required /></Field>
           <Field label="Password"><Input name="password" type="password" autoComplete="current-password" required /></Field>
-          <Button type="submit" variant="primary" disabled={!configured || busy}>Sign in</Button>
+          <Button type="submit" variant="primary" disabled={busy}>Sign in</Button>
           {error && <p className="text-bad" role="alert">{error}</p>}
         </form>
       </Card>
