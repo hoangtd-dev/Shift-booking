@@ -28,6 +28,7 @@ export function load() {
       errors.push(`Could not read the saved "${key}" data.`);
     }
   }
+  data.documents = parseDocuments(data.documents); // bản cũ: thêm type, bỏ sub-category
   // gỡ các ca không thỏa điều kiện, kể cả dữ liệu lưu từ trước
   const wanted = data.shifts.filter(isWanted);
   if (wanted.length !== data.shifts.length) {

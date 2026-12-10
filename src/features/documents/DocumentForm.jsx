@@ -6,36 +6,28 @@ import { useData } from '../../state/DataContext.jsx';
 
 const unique = (list) => [...new Set(list.filter(Boolean))];
 
+// Form một mục Q&A: câu hỏi, danh mục, câu trả lời
 export default function DocumentForm({ doc, onSave, onCancel }) {
   const { data } = useData();
-  const [form, setForm] = useState({ title: '', category: '', subcategory: '', content: '', ...doc });
+  const [form, setForm] = useState({ type: 'qa', title: '', category: '', content: '', ...doc });
   const bind = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
 
   const submit = (ev) => {
     ev.preventDefault();
     if (!form.title.trim()) return;
-    onSave({
-      ...form,
-      id: form.id || `doc-${Date.now()}`,
-      title: form.title.trim(),
-      category: form.category.trim(),
-      subcategory: form.subcategory.trim(),
-      updatedAt: todayDate(),
-    });
+    onSave({ ...form, id: form.id || `doc-${Date.now()}`, title: form.title.trim(), category: form.category.trim(), updatedAt: todayDate() });
   };
 
   return (
-      <FormRow onSubmit={submit}>
-        <Field label="Title" className="basis-full"><Input required {...bind('title')} /></Field>
-        <Field label="Category"><Input list="doc-categories" {...bind('category')} /></Field>
-        <Field label="Sub-category"><Input list="doc-subcategories" {...bind('subcategory')} /></Field>
-        <datalist id="doc-categories">{unique(data.documents.map((d) => d.category)).map((c) => <option key={c} value={c} />)}</datalist>
-        <datalist id="doc-subcategories">
-          {unique(data.documents.filter((d) => d.category === form.category).map((d) => d.subcategory)).map((c) => <option key={c} value={c} />)}
-        </datalist>
-        <Field label="Content" className="basis-full"><Textarea rows={14} {...bind('content')} /></Field>
-        <Button type="submit" variant="primary">Save</Button>
-        <Button onClick={onCancel}>Cancel</Button>
-      </FormRow>
+    <FormRow onSubmit={submit}>
+      <Field label="Question" className="basis-full"><Input required {...bind('title')} /></Field>
+      <Field label="Category" className="basis-full">
+        <Input list="doc-categories" {...bind('category')} />
+      </Field>
+      <datalist id="doc-categories">{unique(data.documents.map((d) => d.category)).map((c) => <option key={c} value={c} />)}</datalist>
+      <Field label="Answer" className="basis-full"><Textarea rows={10} {...bind('content')} /></Field>
+      <Button type="submit" variant="primary">Save</Button>
+      <Button onClick={onCancel}>Cancel</Button>
+    </FormRow>
   );
 }
