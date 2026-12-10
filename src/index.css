@@ -19,7 +19,7 @@
 }
 
 @layer base {
-  :root { color-scheme: light; }
+  :root { color-scheme: light; --sidebar: 15rem; }
   body {
     min-height: 100vh;
     font-size: 14.5px;

@@ -1,7 +1,7 @@
 import DocumentsPage from './features/documents/DocumentsPage.jsx';
 import { isAdminUser, useSession } from './auth/SessionContext.jsx';
 import DashboardPage from './features/dashboard/DashboardPage.jsx';
-import Header from './components/layout/Header.jsx';
+import Sidebar from './components/layout/Sidebar.jsx';
 import Warnings from './components/layout/Warnings.jsx';
 import AwardPage from './features/award/AwardPage.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
@@ -15,14 +15,14 @@ import { DataProvider } from './state/DataContext.jsx';
 import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
-  ['documents', 'Document', DocumentsPage],
-  ['dashboard', 'Dashboard', DashboardPage],
-  ['search', 'Find available staff', SearchPage],
-  ['schedule', 'Schedule', SchedulePage],
-  ['staff', 'Staff', StaffPage],
-  ['leave', 'Leave', LeavePage],
-  ['regions', 'Areas', RegionsPage],
-  ['award', 'Warnings', AwardPage],
+  ['documents', 'Document', DocumentsPage, 'documents'],
+  ['dashboard', 'Dashboard', DashboardPage, 'dashboard'],
+  ['search', 'Find available staff', SearchPage, 'search'],
+  ['schedule', 'Schedule', SchedulePage, 'schedule'],
+  ['staff', 'Staff', StaffPage, 'staff'],
+  ['leave', 'Leave', LeavePage, 'leave'],
+  ['regions', 'Areas', RegionsPage, 'regions'],
+  ['award', 'Warnings', AwardPage, 'award'],
 ];
 
 function Layout({ onLogout }) {
@@ -31,13 +31,15 @@ function Layout({ onLogout }) {
   const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
   return (
     <>
-      <Header tabs={pages} />
-      <main className="mx-auto max-w-7xl p-6 max-[800px]:px-3 max-[800px]:py-3.5">
+      <Sidebar tabs={pages} />
+      <main className="ml-[var(--sidebar)]">
+        <div className="mx-auto max-w-7xl p-6 max-[800px]:px-3 max-[800px]:py-3.5">
         <Warnings />
         {/* các trang luôn được giữ để không mất nội dung form khi đổi tab */}
         {pages.map(([id, , Page]) => <section key={id} hidden={tab !== id}><Page active={tab === id} /></section>)}
         <section hidden={tab !== 'settings'}><SettingsPage onLogout={onLogout} /></section>
         {tab === 'detail' && <StaffDetailPage key={detailName} />}
+        </div>
       </main>
     </>
   );
