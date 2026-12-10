@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { useCan, useSession } from '../../auth/SessionContext.jsx';
+import { useCan } from '../../auth/SessionContext.jsx';
 import Button, { buttonClass } from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import { Checkbox, Select } from '../../components/ui/Field.jsx';
 import { useLoading } from '../../components/ui/Loading.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
-import { DATA_LABELS, ROLE_KEYS, ROLE_LABELS, buildZip, roleOf } from '../../lib/archive.js';
+import { DATA_LABELS, ROLE_KEYS, ROLE_LABELS, buildZip } from '../../lib/archive.js';
 import { yearSlice, yearsIn } from '../../lib/backup.js';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -14,9 +14,8 @@ import PasteImport from './PasteImport.jsx';
 import SyncCard from './SyncCard.jsx';
 import { useImport } from './useImport.js';
 
-export default function SettingsPage({ onLogout }) {
+export default function SettingsPage() {
   const { data, commit, setLoadErrors } = useData();
-  const { username } = useSession();
   const status = useMessage();
   const { remove, exportData, pasteImport } = useCan('data');
   const importFile = useImport();
@@ -41,7 +40,7 @@ export default function SettingsPage({ onLogout }) {
       input.value = '';
     }
   };
-  const exportZip = (source, name, meta) => downloadZip(buildZip(source, role, meta, keys), `${role}-${name}`);
+  const exportZip = (source, meta) => downloadZip(buildZip(source, role, meta, keys));
 
   const clearAll = () => {
     if (!confirm('Delete all staff, shifts, leave and documents? This cannot be undone.')) return;
@@ -73,11 +72,11 @@ export default function SettingsPage({ onLogout }) {
                 })}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="primary" disabled={!keys.length} onClick={() => exportZip(data, todayDate(), {})}>Export data</Button>
+                <Button variant="primary" disabled={!keys.length} onClick={() => exportZip(data, {})}>Export data</Button>
                 <div className="flex items-center gap-2">
                   <Select aria-label="Backup year" value={year} onChange={(e) => setYear(Number(e.target.value))}
                     options={yearsIn(data, currentYear).map((y) => [y, y])} />
-                  <Button disabled={!keys.length} onClick={() => { const slice = yearSlice(data, year); exportZip(slice, year, { year: slice.year }); }}>Export year</Button>
+                  <Button disabled={!keys.length} onClick={() => { const slice = yearSlice(data, year); exportZip(slice, { year: slice.year }); }}>Export year</Button>
                 </div>
               </div>
             </div>
@@ -91,12 +90,6 @@ export default function SettingsPage({ onLogout }) {
         {loading.overlay}
       </Card>
       {pasteImport && <PasteImport />}
-      <Card title="Account">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[13px] text-muted">Signed in as <strong className="text-ink">{username}</strong> ({roleOf(username)} data)</span>
-          <Button onClick={onLogout}>Sign out</Button>
-        </div>
-      </Card>
     </>
   );
 }

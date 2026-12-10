@@ -19,6 +19,23 @@
 }
 
 @layer base {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-bg: #0f1218;
+    --color-surface: #171b24;
+    --color-surface-2: #1d222d;
+    --color-surface-3: #272d3a;
+    --color-line: #2a3040;
+    --color-line-strong: #3b4357;
+    --color-ink: #e8eaf0;
+    --color-muted: #9aa3b8;
+    --color-brand: #2563eb;
+    --color-brand-hover: #3b82f6;
+    --color-brand-text: #8db4ff;
+    --color-ok: #4ade80;
+    --color-bad: #f87171;
+    --color-warn: #fbbf24;
+  }
   :root { color-scheme: light; --sidebar: 15rem; }
   body {
     min-height: 100vh;

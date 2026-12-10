@@ -31,13 +31,13 @@ function Layout({ onLogout }) {
   const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
   return (
     <>
-      <Sidebar tabs={pages} />
+      <Sidebar tabs={pages} onLogout={onLogout} />
       <main className="ml-[var(--sidebar)]">
         <div className="mx-auto max-w-7xl p-6 max-[800px]:px-3 max-[800px]:py-3.5">
         <Warnings />
         {/* các trang luôn được giữ để không mất nội dung form khi đổi tab */}
         {pages.map(([id, , Page]) => <section key={id} hidden={tab !== id}><Page active={tab === id} /></section>)}
-        <section hidden={tab !== 'settings'}><SettingsPage onLogout={onLogout} /></section>
+        <section hidden={tab !== 'settings'}><SettingsPage /></section>
         {tab === 'detail' && <StaffDetailPage key={detailName} />}
         </div>
       </main>

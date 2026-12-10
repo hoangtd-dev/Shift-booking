@@ -44,9 +44,10 @@ export function downloadBackup(data, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function downloadZip(bytes, name) {
+// Luôn cùng một tên: backup.zip, để Sync và việc chọn file không phải đổi theo ngày / vai trò
+export function downloadZip(bytes) {
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: `roster-backup-${name}.zip` });
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'backup.zip' });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
