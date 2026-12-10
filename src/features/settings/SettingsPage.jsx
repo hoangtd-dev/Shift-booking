@@ -10,6 +10,7 @@ import { yearSlice, yearsIn } from '../../lib/backup.js';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { downloadZip } from '../../state/storage.js';
+import LocalSyncCard from './LocalSyncCard.jsx';
 import PasteImport from './PasteImport.jsx';
 import UsersCard from './UsersCard.jsx';
 import SyncCard from './SyncCard.jsx';
@@ -90,6 +91,7 @@ export default function SettingsPage() {
         <Message message={status.message} />
         {loading.overlay}
       </Card>
+      {pasteImport && <LocalSyncCard />}
       {pasteImport && <PasteImport />}
       {manageUsers && <UsersCard />}
     </>
