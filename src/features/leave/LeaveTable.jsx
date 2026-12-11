@@ -6,7 +6,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { fmtDate, todayDate } from '../../lib/format.js';
+import { fmtDate, todayDate, updatedLabel } from '../../lib/format.js';
 import { normName } from '../../lib/names.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -50,6 +50,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     { header: 'To date', cell: (x) => dateCell(x, 'endDate', 'To date') },
     { header: 'Days', cell: (x) => daysBetween(x.startDate, x.endDate) + 1 },
     { header: 'Status', cell: (x) => <Status holiday={x} /> },
+    { header: 'Updated by', cell: (x) => updatedLabel(x) },
     {
       header: 'Actions',
       cell: (x) => (

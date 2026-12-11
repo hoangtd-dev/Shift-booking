@@ -10,7 +10,7 @@ import IconButton from '../../components/ui/IconButton.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, fmtDate, hoursText, labelOf, lastReviewDate, typeOf } from '../../lib/format.js';
+import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, fmtDate, hoursText, labelOf, lastReviewDate, typeOf, updatedLabel } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
@@ -72,6 +72,7 @@ export default function StaffTable({ status, filters }) {
       header: 'Last updated',
       cell: (e) => (lastReviewDate(e) ? fmtDate(lastReviewDate(e)) : '—'),
     },
+    { header: 'Updated by', cell: (e) => updatedLabel(e) },
     { header: '1 week', cell: (e) => hoursText(report.get(e).total) },
     { header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
     {

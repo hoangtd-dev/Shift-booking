@@ -6,7 +6,7 @@ import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate, updatedLabel } from '../../lib/format.js';
 import { TASKS, emailsOf, leaveKey, pointsOf, taskCount } from '../../lib/workload.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -55,6 +55,7 @@ export default function LogTable({ logs, counted }) {
         )),
     },
     { header: 'Emails', cell: emailsOf },
+    { header: 'Updated by', cell: (l) => updatedLabel(l) },
     { header: 'Points', cell: pointsOf },
     {
       header: 'Actions',

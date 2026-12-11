@@ -10,10 +10,8 @@ import { yearSlice, yearsIn } from '../../lib/backup.js';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { downloadZip } from '../../state/storage.js';
-import LocalSyncCard from './LocalSyncCard.jsx';
 import PasteImport from './PasteImport.jsx';
 import UsersCard from './UsersCard.jsx';
-import SyncCard from './SyncCard.jsx';
 import { useImport } from './useImport.js';
 
 export default function SettingsPage() {
@@ -53,7 +51,6 @@ export default function SettingsPage() {
 
   return (
     <>
-      <SyncCard />
       <Card title="Data">
         <p className="mb-3 text-[13px] text-muted">
           {exportData ? 'Export is a .zip with one file per feature (staff.json, schedule.json, leave.json, documents.json, team.json, emails.json). ' : ''}
@@ -91,7 +88,6 @@ export default function SettingsPage() {
         <Message message={status.message} />
         {loading.overlay}
       </Card>
-      {pasteImport && <LocalSyncCard />}
       {pasteImport && <PasteImport />}
       {manageUsers && <UsersCard />}
     </>

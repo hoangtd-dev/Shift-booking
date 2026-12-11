@@ -47,3 +47,11 @@ export const suburb = (address) => {
 export const titleCase = (s) => s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
 export const distanceText = (d) => `${d.km < 0.5 ? 'Same area' : `${d.km.toFixed(1)} km`} · ${
   d.sameDay ? 'from a same-day shift in' : 'has worked in'} ${titleCase(d.place)}`;
+
+// "Ai sửa gần nhất" do server gắn vào từng bản ghi (updatedBy / updatedAt)
+export const updatedByOf = (r) => r.updatedBy || '—';
+export const updatedWhenOf = (r) => {
+  const at = r.updatedAt && !Number.isNaN(Date.parse(r.updatedAt)) ? new Date(r.updatedAt) : null;
+  return at ? at.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+};
+export const updatedLabel = (r) => (r.updatedBy ? `${r.updatedBy} · ${updatedWhenOf(r)}` : '—');

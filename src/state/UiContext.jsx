@@ -11,12 +11,11 @@ export const useUi = () => useContext(UiContext);
 const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '' };
 
 export function UiProvider({ children }) {
-  const { data, settings, saveShared } = useData();
+  const { data } = useData();
   const { role } = useSession();
   // Trang mở đầu: admin / superadmin vào Dashboard, staff vào Find available staff; chưa có dữ liệu thì vào Settings
   const [tab, setTab] = useState(() => (!data.employees.length ? 'settings' : role === 'staff' ? 'search' : 'dashboard'));
   const [week, setWeek] = useState(() => mondayOf(todayDate()));
-  const [needSync, setNeedSync] = useState(false); // Sync được bấm khi chưa chọn file
   const [detailName, setDetailName] = useState('');
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [searched, setSearched] = useState(false);
@@ -24,10 +23,6 @@ export function UiProvider({ children }) {
   const value = {
     tab,
     setTab,
-    lastSync: settings.shared.lastSync || '',
-    setLastSync: (iso) => saveShared({ lastSync: iso }),
-    needSync,
-    setNeedSync,
     week,
     pickWeek: (date) => { if (date) setWeek(mondayOf(date)); },
     detailName,

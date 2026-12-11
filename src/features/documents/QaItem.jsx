@@ -1,5 +1,6 @@
 import Button from '../../components/ui/Button.jsx';
 import { cn } from '../../lib/cn.js';
+import { updatedWhenOf } from '../../lib/format.js';
 
 // Một câu hỏi: bấm để mở câu trả lời; Edit / Delete nằm trong phần đã mở
 export default function QaItem({ doc, open, onToggle, onEdit, onDelete }) {
@@ -15,6 +16,7 @@ export default function QaItem({ doc, open, onToggle, onEdit, onDelete }) {
           <div className="max-w-3xl whitespace-pre-wrap leading-relaxed text-ink/80 [overflow-wrap:anywhere]">
             {doc.content || <span className="text-muted">No answer yet.</span>}
           </div>
+          {doc.updatedBy && <p className="mt-2 text-xs text-muted">Updated by {doc.updatedBy} · {updatedWhenOf(doc)}</p>}
           {onEdit && (
             <div className="mt-2 flex gap-1">
               <Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button>

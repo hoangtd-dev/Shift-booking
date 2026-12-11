@@ -1,70 +1,122 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useSession } from '../auth/SessionContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import { api } from '../lib/api.js';
-import { normalise } from './storage.js';
+import { KEYS, normalise } from './storage.js';
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
+/* Giao diện luôn đọc từ localStorage (bản sao theo từng tài khoản). Chỉ khi bấm Sync (hoặc lần đầu chưa có gì)
+   mới tải dữ liệu mới nhất từ server về. Mọi thay đổi vẫn được lưu lên server ở nền. */
+const cacheKey = (username, name) => `roster:${username}:${name}`;
+const EMPTY_SETTINGS = { shared: {}, prefs: {} };
+
+function readCache(username) {
+  const read = (name) => {
+    try { return JSON.parse(localStorage.getItem(cacheKey(username, name))); } catch { return null; }
+  };
+  const raw = {};
+  for (const key of KEYS) raw[key] = read(key);
+  return { synced: Boolean(read('lastSync')), raw, settings: read('settings') || EMPTY_SETTINGS, lastSync: read('lastSync') || '' };
+}
+
 async function fetchAll() {
   const [raw, settings] = await Promise.all([api('/api/data'), api('/api/settings')]);
-  const data = normalise(raw);
-  return { data, shiftsFiltered: data.shifts.length !== (raw.shifts || []).length, settings };
+  return { data: normalise(raw), settings };
 }
 
 export function DataProvider({ children }) {
-  const [state, setState] = useState({ status: 'loading', error: '' });
-  const [data, setData] = useState(null);
-  const [settings, setSettings] = useState({ shared: {}, prefs: {} });
+  const { username } = useSession();
+  const [cache] = useState(() => readCache(username));
+  const [state, setState] = useState({ status: cache.synced ? 'ready' : 'loading', error: '' });
+  const [data, setData] = useState(() => normalise(cache.raw));
+  const [settings, setSettings] = useState(cache.settings);
+  const [lastSync, setLastSync] = useState(cache.lastSync);
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState('');
   const [loadErrors, setLoadErrors] = useState([]);
-  const queue = useRef(Promise.resolve()); // ghi lần lượt, đúng thứ tự thao tác
+  const queue = useRef(Promise.resolve()); // ghi lên server lần lượt, đúng thứ tự thao tác
+  const pending = useRef(0); // số lần lưu đang chờ; chỉ nhận dữ liệu server trả về khi đã hết chờ
 
-  const reload = useCallback(async () => {
-    setState({ status: 'loading', error: '' });
+  const store = useCallback((name, value) => {
+    try {
+      localStorage.setItem(cacheKey(username, name), JSON.stringify(value));
+    } catch {
+      alert('Browser storage is full or blocked. Use Sync after deleting old data.');
+    }
+  }, [username]);
+
+  // Tải từ server về, thay bản local; trả về true nếu thành công
+  const sync = useCallback(async () => {
+    setSyncing(true);
+    setSyncError('');
     try {
       const loaded = await fetchAll();
+      for (const key of KEYS) store(key, loaded.data[key]);
+      store('settings', loaded.settings);
+      const now = new Date().toISOString();
+      store('lastSync', now);
       setData(loaded.data);
       setSettings(loaded.settings);
+      setLastSync(now);
       document.documentElement.dataset.theme = loaded.settings.prefs.theme === 'dark' ? 'dark' : 'light';
-      if (loaded.shiftsFiltered) queue.current = queue.current.then(() => api('/api/data', { method: 'PUT', body: { shifts: loaded.data.shifts } })).catch(() => {});
       setState({ status: 'ready', error: '' });
+      return true;
     } catch (e) {
-      setState({ status: 'error', error: e.message });
+      setSyncError(`Sync failed: ${e.message}`);
+      setState((old) => (old.status === 'loading' ? { status: 'error', error: e.message } : old));
+      return false;
+    } finally {
+      setSyncing(false);
     }
-  }, []);
-  useEffect(() => { reload(); }, [reload]);
+  }, [store]);
 
-  // Cập nhật giao diện ngay, lưu lên server ở nền; lưu lỗi thì báo và tải lại dữ liệu thật từ server
+  useEffect(() => {
+    document.documentElement.dataset.theme = cache.settings.prefs.theme === 'dark' ? 'dark' : 'light';
+    if (!cache.synced) sync(); // lần đầu trên trình duyệt này
+  }, [cache, sync]);
+
+  // Cập nhật giao diện và local ngay, lưu lên server ở nền. Lưu server lỗi thì báo để người dùng Sync lại
   const commit = useCallback((changes) => {
+    for (const [key, list] of Object.entries(changes)) store(key, list);
     setData((old) => ({ ...old, ...changes }));
+    pending.current += 1;
     queue.current = queue.current
       .then(() => api('/api/data', { method: 'PUT', body: changes }))
-      .catch(async (e) => {
-        alert(`Could not save: ${e.message}`);
-        try {
-          const loaded = await fetchAll();
-          setData(loaded.data);
-        } catch { /* giữ nguyên */ }
-      });
+      .then(({ data: saved }) => {
+        // server gắn "ai sửa / lúc nào" vào từng bản ghi: cập nhật bản local theo đó
+        if (pending.current !== 1 || !saved) return;
+        const fresh = normalise({ ...Object.fromEntries(KEYS.map((k) => [k, null])), ...saved });
+        const next = Object.fromEntries(Object.keys(saved).map((k) => [k, fresh[k]]));
+        for (const [key, list] of Object.entries(next)) store(key, list);
+        setData((old) => ({ ...old, ...next }));
+      })
+      .catch((e) => alert(`Saved on this device only, the server rejected it: ${e.message}\nPress Sync to get the server's data back.`))
+      .finally(() => { pending.current -= 1; });
     return true;
-  }, []);
+  }, [store]);
 
   const saveSettings = useCallback((part, changes) => {
-    setSettings((old) => ({ ...old, [part]: { ...old[part], ...changes } }));
-    api('/api/settings', { method: 'PUT', body: { [part]: changes } }).catch((e) => alert(`Could not save settings: ${e.message}`));
-  }, []);
+    setSettings((old) => {
+      const next = { ...old, [part]: { ...old[part], ...changes } };
+      store('settings', next);
+      return next;
+    });
+    api('/api/settings', { method: 'PUT', body: { [part]: changes } }).catch((e) => alert(`Could not save settings on the server: ${e.message}`));
+  }, [store]);
 
-  const value = useMemo(
-    () => ({ data, commit, loadErrors, setLoadErrors, settings, saveShared: (c) => saveSettings('shared', c), savePrefs: (c) => saveSettings('prefs', c) }),
-    [data, commit, loadErrors, settings, saveSettings],
-  );
+  const value = useMemo(() => ({
+    data, commit, loadErrors, setLoadErrors, settings, sync, syncing, syncError, lastSync,
+    saveShared: (c) => saveSettings('shared', c), savePrefs: (c) => saveSettings('prefs', c),
+  }), [data, commit, loadErrors, settings, sync, syncing, syncError, lastSync, saveSettings]);
 
   if (state.status !== 'ready') {
     return (
       <div className="grid min-h-screen place-items-center p-4 text-center">
         {state.status === 'loading'
           ? <p className="text-muted">Loading…</p>
-          : <div className="flex flex-col items-center gap-3"><p className="text-bad" role="alert">{state.error}</p><Button onClick={reload}>Try again</Button></div>}
+          : <div className="flex flex-col items-center gap-3"><p className="text-bad" role="alert">{state.error}</p><Button onClick={sync}>Try again</Button></div>}
       </div>
     );
   }

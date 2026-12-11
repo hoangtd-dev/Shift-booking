@@ -18,6 +18,7 @@ export const parseDocuments = (list) => list.filter((d) => d && str(d.id) && str
   category: str(d.category),
   content: String(d.content ?? ''),
   updatedAt: str(d.updatedAt),
+  updatedBy: str(d.updatedBy),
 }));
 
 // [[danh mục, [tài liệu]]], sắp theo tên

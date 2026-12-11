@@ -2,7 +2,6 @@ import { useLayoutEffect, useMemo, useState } from 'react';
 import { useSession } from '../../auth/SessionContext.jsx';
 import { awardReport } from '../../lib/award.js';
 import { cn } from '../../lib/cn.js';
-import { formatSync, useSync } from '../../features/settings/useSync.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -31,9 +30,8 @@ function Item({ icon, label, active, collapsed, badge, onClick, disabled, hint }
 
 export default function Sidebar({ tabs, onLogout }) {
   const { username } = useSession();
-  const { data, settings, savePrefs } = useData();
-  const { tab, setTab, week, lastSync } = useUi();
-  const { sync, syncing, error } = useSync();
+  const { data, settings, savePrefs, sync, syncing, syncError: error, lastSync } = useData();
+  const { tab, setTab, week } = useUi();
   const [collapsed, setCollapsed] = useState(() => settings.prefs.sidebarCollapsed ?? true);
   useLayoutEffect(() => { document.documentElement.style.setProperty('--sidebar', collapsed ? '4rem' : '15rem'); }, [collapsed]);
   const warnings = useMemo(() => awardReport(data, week).filter((r) => r.issues.length).length, [data, week]);
@@ -46,6 +44,7 @@ export default function Sidebar({ tabs, onLogout }) {
     savePrefs({ theme: next ? 'dark' : 'light' });
     setDark(next);
   };
+  const formatSync = (iso) => (iso ? new Date(iso).toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never');
   const syncHint = error || `Last sync: ${formatSync(lastSync)}`;
 
   return (
