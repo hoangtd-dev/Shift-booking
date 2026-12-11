@@ -1,15 +1,15 @@
 import Card from '../../components/ui/Card.jsx';
 import { cn } from '../../lib/cn.js';
 import { hoursText } from '../../lib/format.js';
-import { WEEKLY_LIMIT } from '../../lib/overview.js';
+import { HEAVY_HOURS, WEEKLY_LIMIT } from '../../lib/overview.js';
 
 // Giờ làm trong tuần của những người nhiều giờ nhất; vạch đứng là mốc 38 giờ/tuần (76 giờ / 2 tuần) của Warnings
 export default function WorkloadBars({ rows, open }) {
   const max = Math.max(WEEKLY_LIMIT, ...rows.map((r) => r.total)) * 1.05;
   return (
-    <Card title="Hours this week">
-      <p className="mb-3 text-[13px] text-muted">Top {rows.length} by hours. The line marks {WEEKLY_LIMIT} h/week (76 h per fortnight).</p>
-      {rows.every((r) => !r.total) ? <p className="text-[13px] text-muted">No shifts this week.</p> : (
+    <Card title={`Hours this week (${rows.length})`}>
+      <p className="mb-3 text-[13px] text-muted">{rows.length} staff with {HEAVY_HOURS} h or more. The line marks {WEEKLY_LIMIT} h/week (76 h per fortnight).</p>
+      {!rows.length ? <p className="text-[13px] text-muted">Nobody has {HEAVY_HOURS} h or more this week.</p> : (
         <ul className="flex flex-col gap-1.5">
           {rows.map((r) => (
             <li key={r.employee.userName}>

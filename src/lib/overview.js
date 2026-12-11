@@ -1,14 +1,15 @@
 import { awardReport } from './award.js';
-import { freeSlots, unmatchedNames } from './availability.js';
+import { freeSlots } from './availability.js';
 import { addDays } from './dates.js';
 import { inWeek, isPending, reviewProgress } from './format.js';
+import { groupByRegion } from './regions.js';
 import { buildMatcher } from './names.js';
-import { projectWeek, uniqueShifts, withoutLeave } from './recurrence.js';
+import { projectWeek, withoutLeave } from './recurrence.js';
 import { isCancelled } from './shifts.js';
-import { swapOf } from './swap.js';
 
 export const COVERAGE_FROM = 6; // giờ đầu tiên của lưới độ phủ
 export const COVERAGE_TO = 22; // giờ kết thúc (không gồm)
+export const HEAVY_HOURS = 36; // liệt kê người làm từ mức này trở lên
 export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
 
 /* Số liệu tổng quan của một tuần. Hàm thuần: chỉ đọc dữ liệu, không lưu gì. */
@@ -24,10 +25,8 @@ export function overviewStats(data, week) {
   const warned = report.filter((r) => r.issues.length)
     .sort((a, b) => (b.issues.some((i) => i.level === 'high') - a.issues.some((i) => i.level === 'high')) || b.issues.length - a.issues.length);
 
-  const patterns = uniqueShifts(data.shifts).filter((s) => !isCancelled(s));
   const pending = data.employees.filter(isPending)
     .map((employee) => ({ employee, ...reviewProgress(employee) })).sort((a, b) => a.percent - b.percent);
-  const unmatched = unmatchedNames(data);
 
   return {
     staff: data.employees.length,
@@ -37,19 +36,17 @@ export function overviewStats(data, week) {
     onLeave: onLeave.size,
     warned,
     hasHigh: warned.some((r) => r.issues.some((i) => i.level === 'high')),
-    swapPossible: patterns.filter((s) => swapOf(s) === 'possible').length,
-    noAddress: patterns.filter((s) => !(s.eventScheduleAddress || '').trim()).length,
-    unmatched: [...new Set([...unmatched.shifts, ...unmatched.holidays])],
-    workload: report.slice().sort((a, b) => b.total - a.total).slice(0, 8),
+    workload: report.filter((r) => r.total >= HEAVY_HOURS).sort((a, b) => b.total - a.total),
   };
 }
 
 /* Độ phủ: số nhân viên rảnh trọn từng giờ (06-22) của từng ngày trong tuần. cells[day][hour - COVERAGE_FROM] */
-export function coverage(data, week) {
+export function coverage(data, week, region = '') {
+  const staff = region ? groupByRegion(data).find((g) => g.region === region)?.people.map((p) => p.employee) || [] : data.employees;
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
   const cells = Array.from({ length: 7 }, () => new Array(COVERAGE_TO - COVERAGE_FROM).fill(0));
   const pad = (h) => String(h).padStart(2, '0');
-  for (const e of data.employees) {
+  for (const e of staff) {
     for (const slot of freeSlots(view, e, week, addDays(week, 7), `${pad(COVERAGE_FROM)}:00`, `${pad(COVERAGE_TO)}:00`)) {
       const day = Math.round((Date.parse(slot.start.slice(0, 10)) - Date.parse(week)) / 86400000);
       if (day < 0 || day > 6) continue;
@@ -60,3 +57,4 @@ export function coverage(data, week) {
   }
   return cells;
 }
+

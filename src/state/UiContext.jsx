@@ -1,7 +1,6 @@
 import { createContext, useContext, useState } from 'react';
 import { mondayOf } from '../lib/dates.js';
 import { todayDate } from '../lib/format.js';
-import { useSession } from '../auth/SessionContext.jsx';
 import { useData } from './DataContext.jsx';
 
 /* State dùng chung giữa các trang: tab, tuần đang chọn, form tìm kiếm. */
@@ -12,9 +11,8 @@ const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', lan
 
 export function UiProvider({ children }) {
   const { data } = useData();
-  const { role } = useSession();
-  // Trang mở đầu: admin / superadmin vào Dashboard, staff vào Find available staff; chưa có dữ liệu thì vào Settings
-  const [tab, setTab] = useState(() => (!data.employees.length ? 'settings' : role === 'staff' ? 'search' : 'dashboard'));
+  // Trang mở đầu: mọi role vào Overview; chưa có dữ liệu thì vào Settings
+  const [tab, setTab] = useState(() => (!data.employees.length ? 'settings' : 'overview'));
   const [weekDate, setWeekDate] = useState(todayDate); // ngày đang chọn; mặc định hôm nay
   const week = mondayOf(weekDate);
   const [detailName, setDetailName] = useState('');

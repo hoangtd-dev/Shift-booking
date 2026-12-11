@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
+import { groupByRegion, UNKNOWN_REGION } from '../../lib/regions.js';
 import { todayDate } from '../../lib/format.js';
 import { coverage, overviewStats } from '../../lib/overview.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -19,7 +20,9 @@ export default function OverviewPage({ active }) {
   const admin = useCan('dashboard').view;
   // chỉ tính khi đang xem trang (các trang luôn được giữ trong bộ nhớ)
   const stats = useMemo(() => (active ? overviewStats(data, week) : null), [active, data, week]);
-  const cells = useMemo(() => (active ? coverage(data, week) : null), [active, data, week]);
+  const [region, setRegion] = useState('');
+  const groups = useMemo(() => (active ? groupByRegion(data).filter((g) => g.region !== UNKNOWN_REGION) : []), [active, data]);
+  const cells = useMemo(() => (active ? coverage(data, week, region) : null), [active, data, week, region]);
   if (!active) return null;
   if (!data.employees.length) return <Empty>No staff yet. Add staff or import data in Settings first.</Empty>;
 
@@ -40,7 +43,8 @@ export default function OverviewPage({ active }) {
       </Toolbar>
       <KpiTiles stats={stats} admin={admin} go={setTab} />
       {admin && <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />}
-      <CoverageGrid cells={cells} staff={data.employees.length} onPick={searchHour} />
+      <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
+        regions={groups.map((g) => g.region)} region={region} onRegion={setRegion} onPick={searchHour} />
       {admin && <WorkloadBars rows={stats.workload} open={(employee) => openDetail(employee)} />}
     </>
   );

@@ -16,7 +16,7 @@ function Tile({ label, value, note, tone = 'ok', onClick }) {
   );
 }
 
-// Ô số liệu của tuần; admin thấy đủ, staff chỉ thấy ca / nghỉ phép / swap. Bấm để sang trang chi tiết.
+// Ô số liệu của tuần; admin thấy đủ, staff chỉ thấy ca / nghỉ phép. Bấm để sang trang chi tiết.
 export default function KpiTiles({ stats, admin, go }) {
   return (
     <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
@@ -27,7 +27,6 @@ export default function KpiTiles({ stats, admin, go }) {
       <Tile label="On leave" value={stats.onLeave} note="staff this week" onClick={() => go('leave')} />
       {admin && <Tile label="Award warnings" value={stats.warned.length} tone={stats.hasHigh ? 'bad' : stats.warned.length ? 'warn' : 'ok'}
         note={stats.hasHigh ? 'includes breaches' : stats.warned.length ? 'to check' : 'none'} onClick={() => go('award')} />}
-      <Tile label="Swap possible" value={stats.swapPossible} note="recurring shifts marked" />
     </div>
   );
 }

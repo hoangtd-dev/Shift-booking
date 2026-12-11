@@ -1,6 +1,5 @@
 import Badge from '../../components/ui/Badge.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { cn } from '../../lib/cn.js';
 
 const LIMIT = 5;
 
@@ -16,7 +15,7 @@ const Row = ({ onClick, children }) => (
   <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2">{children}</button>
 );
 
-// Việc cần xử lý: duyệt chưa xong, vi phạm SCHADS, dữ liệu thiếu. Bấm một dòng để mở Staff detail.
+// Việc cần xử lý: duyệt chưa xong, vi phạm SCHADS, Bấm một dòng để mở Staff detail.
 export default function NeedsAttention({ stats, open, go }) {
   const more = (n, tab) => n > LIMIT && (
     <button type="button" onClick={() => go(tab)} className="mt-1 px-2 text-[13px] text-brand-text hover:underline">View all {n}</button>
@@ -45,17 +44,6 @@ export default function NeedsAttention({ stats, open, go }) {
           );
         })}
         {more(stats.warned.length, 'award')}
-      </Panel>
-      <Panel title="Data to fix" count={stats.noAddress + stats.unmatched.length} empty="Nothing missing.">
-        {stats.noAddress > 0 && <button type="button" onClick={() => go('schedule')} className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-surface-2">
-          <strong>{stats.noAddress}</strong> recurring shift(s) have no address
-        </button>}
-        {stats.unmatched.length > 0 && (
-          <div className={cn('px-2 py-1.5', stats.noAddress > 0 && 'border-t border-line')}>
-            <strong>{stats.unmatched.length}</strong> name(s) in shifts or leave match no staff
-            <div className="mt-0.5 text-[13px] text-muted">{stats.unmatched.slice(0, 4).join(', ')}{stats.unmatched.length > 4 && '…'}</div>
-          </div>
-        )}
       </Panel>
     </div>
   );
