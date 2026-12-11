@@ -37,6 +37,7 @@ export default function ScheduleCalendar({ selected, onShiftClick, onDayClick })
       <Segmented options={[[1, '1 week'], [2, '2 weeks']]} value={weeks} onChange={setWeeks} />
       <div className="mb-4 flex flex-wrap items-center gap-2 *:flex-none">
         <Chip kind="shift" title="Shift" />
+        <Chip kind="travel" title="Travel paid" />
         <Chip kind="free" title="Free (06:00 - 22:00)" />
         <Chip kind="leave" title="Leave" />
         <Chip kind="personal" title="Personal" />

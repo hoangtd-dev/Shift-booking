@@ -17,6 +17,7 @@ import ReviewSection from '../staff/ReviewSection.jsx';
 import BusyTimes from './BusyTimes.jsx';
 import PersonalCalendar from './PersonalCalendar.jsx';
 import RecurringShifts from './RecurringShifts.jsx';
+import BulkImport from './BulkImport.jsx';
 import Simulation from './Simulation.jsx';
 import Summary from './Summary.jsx';
 
@@ -33,7 +34,7 @@ const SECTIONS = [
 export default function StaffDetailPage() {
   const { data } = useData();
   const { week, pickWeek, detailName, setTab } = useUi();
-  const { edit } = useCan('staff');
+  const { pasteImport } = useCan('staff');
   const [section, setSection] = useState('overview');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
@@ -89,7 +90,12 @@ export default function StaffDetailPage() {
             </>
           )}
           {section === 'approval' && <ReviewSection employee={employee} />}
-          {section === 'calendar' && <PersonalCalendar employee={employee} shiftsFor={shiftsFor} />}
+          {section === 'calendar' && (
+            <>
+              <PersonalCalendar employee={employee} shiftsFor={shiftsFor} />
+              {pasteImport && <BulkImport employee={employee} />}
+            </>
+          )}
           {section === 'recurring' && <RecurringShifts employee={employee} />}
           {section === 'busy' && <BusyTimes employee={employee} />}
           {section === 'swap' && <SwapSection employee={employee} />}

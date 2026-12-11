@@ -16,6 +16,7 @@
   --color-ok: #0f7a45;
   --color-bad: #c62f2f;
   --color-warn: #8a5a00;
+  --color-travel: #7c3aed;
 }
 
 @layer base {
@@ -35,6 +36,7 @@
     --color-ok: #4ade80;
     --color-bad: #f87171;
     --color-warn: #fbbf24;
+    --color-travel: #c4b5fd;
   }
   :root { color-scheme: light; --sidebar: 15rem; }
   body {

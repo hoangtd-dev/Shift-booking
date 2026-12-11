@@ -2,6 +2,7 @@ import { cn } from '../../lib/cn.js';
 
 const KINDS = {
   shift: 'chip-shift border-brand/35 bg-brand/15 text-brand-text',
+  travel: 'chip-shift border-travel/35 bg-travel/15 text-travel',
   free: 'border-ok/20 bg-ok/10 text-ok',
   leave: 'border-bad/30 bg-bad/10 text-bad',
   personal: 'border-warn/30 bg-warn/10 text-warn',

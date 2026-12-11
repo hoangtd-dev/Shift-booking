@@ -1,13 +1,13 @@
 import { busyBlocks, freeSlots } from '../../lib/availability.js';
 import { addDays } from '../../lib/dates.js';
 import { suburb, timeRange } from '../../lib/format.js';
-import { isCancelled } from '../../lib/shifts.js';
+import { isCancelled, isTravel } from '../../lib/shifts.js';
 
 const event = (start, order, props) => ({ title: props.title, start, allDay: true, order, extendedProps: props });
 
 export const shiftEvent = (s, detail, tip) => ({
   ...event(s.originalShiftStart.slice(0, 10), 1, {
-    kind: 'shift',
+    kind: isTravel(s) ? 'travel' : 'shift',
     cancelled: isCancelled(s),
     title: timeRange(s),
     detail: isCancelled(s) ? `Cancelled · ${suburb(s.eventScheduleAddress)}` : detail,
