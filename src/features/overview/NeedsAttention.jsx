@@ -16,7 +16,7 @@ const Row = ({ onClick, children }) => (
 );
 
 // Việc cần xử lý: duyệt chưa xong, vi phạm SCHADS, Bấm một dòng để mở Staff detail.
-export default function NeedsAttention({ stats, open, go }) {
+export default function NeedsAttention({ stats, open, go, admin }) {
   const more = (n, tab) => n > LIMIT && (
     <button type="button" onClick={() => go(tab)} className="mt-1 px-2 text-[13px] text-brand-text hover:underline">View all {n}</button>
   );
@@ -32,7 +32,7 @@ export default function NeedsAttention({ stats, open, go }) {
         ))}
         {more(stats.pending.length, 'staff')}
       </Panel>
-      <Panel title="Award warnings" count={stats.warned.length} empty="No warnings this week.">
+      {admin && <Panel title="Award warnings" count={stats.warned.length} empty="No warnings this week.">
         {stats.warned.slice(0, LIMIT).map((r) => {
           const high = r.issues.filter((i) => i.level === 'high').length;
           return (
@@ -44,7 +44,7 @@ export default function NeedsAttention({ stats, open, go }) {
           );
         })}
         {more(stats.warned.length, 'award')}
-      </Panel>
+      </Panel>}
     </div>
   );
 }

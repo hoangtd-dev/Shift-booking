@@ -22,7 +22,7 @@ export default function OverviewPage({ active }) {
   const stats = useMemo(() => (active ? overviewStats(data, week) : null), [active, data, week]);
   const [region, setRegion] = useState('');
   const groups = useMemo(() => (active ? groupByRegion(data).filter((g) => g.region !== UNKNOWN_REGION) : []), [active, data]);
-  const cells = useMemo(() => (active ? coverage(data, week, region) : null), [active, data, week, region]);
+  const cells = useMemo(() => (active && admin ? coverage(data, week, region) : null), [active, admin, data, week, region]);
   if (!active) return null;
   if (!data.employees.length) return <Empty>No staff yet. Add staff or import data in Settings first.</Empty>;
 
@@ -42,9 +42,9 @@ export default function OverviewPage({ active }) {
         </div>
       </Toolbar>
       <KpiTiles stats={stats} admin={admin} go={setTab} />
-      {admin && <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />}
-      <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
-        regions={groups.map((g) => g.region)} region={region} onRegion={setRegion} onPick={searchHour} />
+      <NeedsAttention admin={admin} stats={stats} go={setTab} open={(employee) => openDetail(employee)} />
+      {admin && <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
+        regions={groups.map((g) => g.region)} region={region} onRegion={setRegion} onPick={searchHour} />}
       {admin && <WorkloadBars rows={stats.workload} open={(employee) => openDetail(employee)} />}
     </>
   );

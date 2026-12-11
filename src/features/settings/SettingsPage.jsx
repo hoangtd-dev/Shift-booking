@@ -18,7 +18,7 @@ import { useImport } from './useImport.js';
 export default function SettingsPage() {
   const { data, commit, setLoadErrors } = useData();
   const status = useMessage();
-  const { remove, exportData, pasteImport, manageUsers } = useCan('data');
+  const { remove, exportData, importFile: canImport, pasteImport, manageUsers } = useCan('data');
   const importFile = useImport();
   const loading = useLoading();
   const currentYear = Number(todayDate().slice(0, 4));
@@ -55,7 +55,7 @@ export default function SettingsPage() {
       <Card title="Data">
         <p className="mb-3 text-[13px] text-muted">
           {exportData ? 'Export is a .zip with one file per feature (staff.json, schedule.json, leave.json, documents.json, team.json, emails.json). ' : ''}
-          Import accepts the .zip exported by this app{' '}(a role only receives the data it may see).
+          {canImport ? 'Import accepts the .zip exported by this app (a role only receives the data it may see).' : 'Only the superadmin can import data files.'}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           {exportData && (
@@ -81,9 +81,11 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
-          <label className={`${buttonClass()} cursor-pointer`}>
-            Import from file <input type="file" accept=".zip,.json" className="sr-only" onChange={restore} />
-          </label>
+          {canImport && (
+            <label className={`${buttonClass()} cursor-pointer`}>
+              Import from file <input type="file" accept=".zip,.json" className="sr-only" onChange={restore} />
+            </label>
+          )}
           {remove && <Button variant="danger" onClick={clearAll}>Delete all data</Button>}
         </div>
         <Message message={status.message} />
