@@ -17,7 +17,7 @@ import { weekShifts } from './weekShifts.js';
 import { useDeleteShift } from './useDeleteShift.js';
 
 export default function SchedulePage({ active }) {
-  const { data } = useData();
+  const { data, commit } = useData();
   const { edit, remove, pasteImport } = useCan('schedule');
   const { week, pickWeek, setTab, changeSearch } = useUi();
   const [choice, setChoice] = useState(null); // null = người đầu tiên, '' = tất cả
@@ -29,6 +29,15 @@ export default function SchedulePage({ active }) {
   const employee = data.employees.find((e) => e.userName === selected);
   const list = weekShifts(data, week, selected);
   const deleteShift = useDeleteShift(selected);
+
+  // TẠM THỜI: ca không có địa chỉ -> loại "Travel paid", swap possible (áp cho dữ liệu hiện có)
+  const noLocation = data.shifts.filter((s) => !(s.eventScheduleAddress || '').trim()
+    && (s.clientType !== 'Travel paid' || s.swap !== 'possible'));
+  const markTravel = () => {
+    if (!confirm(`Set ${noLocation.length} shift(s) with no location to type "Travel paid" and swap "Possible"?`)) return;
+    const ids = new Set(noLocation);
+    commit({ shifts: data.shifts.map((s) => (ids.has(s) ? { ...s, clientType: 'Travel paid', swap: 'possible' } : s)) });
+  };
 
   const searchDay = (date) => {
     pickWeek(mondayOf(date));
@@ -55,6 +64,9 @@ export default function SchedulePage({ active }) {
           </div>
         </Toolbar>
         {edit && <AddShiftForm onAdded={setChoice} />}
+        {remove && noLocation.length > 0 && (
+          <div className="mb-3.5"><Button onClick={markTravel}>Set {noLocation.length} no-location shift(s) to Travel paid (possible)</Button></div>
+        )}
         {asTable && <ScheduleTable shifts={list} onDelete={remove ? deleteShift : null} />}
         {!asTable && active && <ScheduleCalendar selected={selected} onShiftClick={remove ? deleteShift : null} onDayClick={searchDay} />}
         {pasteImport && (employee
