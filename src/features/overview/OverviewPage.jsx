@@ -1,0 +1,47 @@
+import { useMemo } from 'react';
+import { useCan } from '../../auth/SessionContext.jsx';
+import { Empty } from '../../components/ui/Card.jsx';
+import { WeekInput } from '../../components/ui/Field.jsx';
+import Button from '../../components/ui/Button.jsx';
+import { Toolbar } from '../../components/ui/Notice.jsx';
+import { todayDate } from '../../lib/format.js';
+import { coverage, overviewStats } from '../../lib/overview.js';
+import { useData } from '../../state/DataContext.jsx';
+import { useUi } from '../../state/UiContext.jsx';
+import CoverageGrid from './CoverageGrid.jsx';
+import KpiTiles from './KpiTiles.jsx';
+import NeedsAttention from './NeedsAttention.jsx';
+import WorkloadBars from './WorkloadBars.jsx';
+
+export default function OverviewPage({ active }) {
+  const { data } = useData();
+  const { week, pickWeek, setTab, openDetail, changeSearch } = useUi();
+  const admin = useCan('dashboard').view;
+  // chỉ tính khi đang xem trang (các trang luôn được giữ trong bộ nhớ)
+  const stats = useMemo(() => (active ? overviewStats(data, week) : null), [active, data, week]);
+  const cells = useMemo(() => (active ? coverage(data, week) : null), [active, data, week]);
+  if (!active) return null;
+  if (!data.employees.length) return <Empty>No staff yet. Add staff or import data in Settings first.</Empty>;
+
+  const pad = (h) => String(h).padStart(2, '0');
+  const searchHour = (day, hour) => {
+    changeSearch({ days: [day], start: `${pad(hour)}:00`, hours: '1' });
+    setTab('search');
+  };
+
+  return (
+    <>
+      <Toolbar>
+        <h2>Overview</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <WeekInput week={week} onPick={pickWeek} />
+          <Button onClick={() => pickWeek(todayDate())}>This week</Button>
+        </div>
+      </Toolbar>
+      <KpiTiles stats={stats} admin={admin} go={setTab} />
+      {admin && <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />}
+      <CoverageGrid cells={cells} staff={data.employees.length} onPick={searchHour} />
+      {admin && <WorkloadBars rows={stats.workload} open={(employee) => openDetail(employee)} />}
+    </>
+  );
+}

@@ -4,6 +4,7 @@ import DashboardPage from './features/dashboard/DashboardPage.jsx';
 import Sidebar from './components/layout/Sidebar.jsx';
 import Warnings from './components/layout/Warnings.jsx';
 import AwardPage from './features/award/AwardPage.jsx';
+import OverviewPage from './features/overview/OverviewPage.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
 import StaffDetailPage from './features/detail/StaffDetailPage.jsx';
 import LeavePage from './features/leave/LeavePage.jsx';
@@ -15,6 +16,7 @@ import { DataProvider } from './state/DataContext.jsx';
 import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
+  ['overview', 'Overview', OverviewPage, 'overview'],
   ['documents', 'Document', DocumentsPage, 'documents'],
   ['dashboard', 'Dashboard', DashboardPage, 'dashboard'],
   ['search', 'Find available staff', SearchPage, 'search'],

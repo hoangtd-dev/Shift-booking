@@ -161,3 +161,18 @@ const { findSwaps } = await import('../src/lib/swap.js');
   assert.equal(swaps([]).length, 0); // người rảnh hẳn không thuộc phần swap
   console.log('swap OK');
 }
+
+// Overview: số liệu tuần + độ phủ
+const { overviewStats, coverage } = await import('../src/lib/overview.js');
+{
+  const D = '2026-12-14';
+  const mkE = (n) => ({ userName: n, firstName: n, lastName: 'x' });
+  const mk = (n, s, e, extra = {}) => ({ id: Math.random(), originalShiftStart: `${D}T${s}`, originalShiftEnd: `${D}T${e}`, statusLabel: 'Published', eventResources: [{ userFullName: `${n} x` }], eventScheduleAddress: '1 A St', ...extra });
+  const d = { employees: [mkE('A'), mkE('B')], holidays: [{ name: 'B x', startDate: D, endDate: D }], shifts: [mk('A', '09:00', '11:00'), mk('A', '12:00', '13:00', { swap: 'possible', eventScheduleAddress: '' })] };
+  const s = overviewStats(d, D);
+  assert.equal(s.shifts, 2); assert.equal(s.hours, 3); assert.equal(s.onLeave, 1);
+  assert.equal(s.swapPossible, 1); assert.equal(s.noAddress, 1); assert.equal(s.pending.length, 2);
+  assert.equal(overviewStats(d, '2026-12-21').shifts, 2); // ca lặp lại hằng tuần
+  assert.deepStrictEqual(coverage(d, D)[0].slice(0, 8), [1, 1, 1, 0, 0, 1, 0, 1]); // 06..13h: A bận 9-11 và 12-13, B nghỉ phép
+  console.log('overview OK');
+}

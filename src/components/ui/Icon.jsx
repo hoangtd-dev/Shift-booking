@@ -1,4 +1,5 @@
 const PATHS = {
+  overview: 'M5 20V11M12 20V5M19 20v-7M3 20h18',
   documents: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
   dashboard: 'M4 4h6v5H4zM14 4h6v16h-6zM4 13h6v7H4z',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5',
