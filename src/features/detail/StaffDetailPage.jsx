@@ -6,7 +6,7 @@ import Card, { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
 import { awardReport } from '../../lib/award.js';
-import { REVIEWS } from '../../lib/format.js';
+import { REVIEWS, reviewValue } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -14,7 +14,6 @@ import { useUi } from '../../state/UiContext.jsx';
 import SwapSection from '../swap/SwapSection.jsx';
 import { cn } from '../../lib/cn.js';
 import ReviewSection from '../staff/ReviewSection.jsx';
-import BulkImport from './BulkImport.jsx';
 import BusyTimes from './BusyTimes.jsx';
 import PersonalCalendar from './PersonalCalendar.jsx';
 import RecurringShifts from './RecurringShifts.jsx';
@@ -28,7 +27,7 @@ const SECTIONS = [
   ['recurring', 'Recurring shifts'],
   ['busy', 'Busy times'],
   ['swap', 'Swap shift'],
-  ['import', 'Import & simulation'],
+  ['import', 'Simulation'],
 ];
 
 export default function StaffDetailPage() {
@@ -38,7 +37,7 @@ export default function StaffDetailPage() {
   const [section, setSection] = useState('overview');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
-  const todo = REVIEWS.filter((r) => !employee?.[r.id]).length; // mục duyệt còn thiếu
+  const todo = employee ? REVIEWS.filter((r) => !reviewValue(employee, r)).length : 0; // mục duyệt còn thiếu
   const issues = employee ? awardReport(data, week).find((r) => r.employee === employee)?.issues || [] : []; // vi phạm SCHADS tuần đang xem
   const back = <Button onClick={() => setTab('staff')}>← Staff list</Button>;
   if (!employee) return <><Empty>No staff yet.</Empty>{back}</>;
@@ -97,7 +96,6 @@ export default function StaffDetailPage() {
           {section === 'import' && (
             <>
               <Simulation employee={employee} active={!!sim} onChange={setSim} />
-              {edit && <BulkImport employee={employee} />}
             </>
           )}
         </div>

@@ -9,12 +9,12 @@ import { DAYS, FREQUENCY_OPTIONS } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 
-export default function AddShiftForm({ onAdded }) {
+export default function AddShiftForm({ onAdded, defaultWho = '' }) {
   const [open, setOpen] = useState(false);
   const { data, commit } = useData();
   const { week } = useUi();
   const status = useMessage();
-  const [form, setForm] = useState({ who: '', day: 0, start: '', end: '', address: '', type: 'NDIS', frequency: 'weekly' });
+  const [form, setForm] = useState({ who: defaultWho, day: 0, start: '', end: '', address: '', type: 'NDIS', frequency: 'weekly' });
   const bind = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
   const names = sortedNames(data.employees);
   const who = names.includes(form.who) ? form.who : names[0] || '';

@@ -8,6 +8,7 @@ import { sortedNames } from '../../lib/employees.js';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
+import BulkImport from '../detail/BulkImport.jsx';
 import AddShiftForm from './AddShiftForm.jsx';
 import PeopleList from './PeopleList.jsx';
 import ScheduleCalendar from './ScheduleCalendar.jsx';
@@ -17,7 +18,7 @@ import { useDeleteShift } from './useDeleteShift.js';
 
 export default function SchedulePage({ active }) {
   const { data } = useData();
-  const { edit, remove } = useCan('schedule');
+  const { edit, remove, pasteImport } = useCan('schedule');
   const { week, pickWeek, setTab, changeSearch } = useUi();
   const [choice, setChoice] = useState(null); // null = người đầu tiên, '' = tất cả
   const [term, setTerm] = useState('');
@@ -25,6 +26,7 @@ export default function SchedulePage({ active }) {
 
   const names = sortedNames(data.employees);
   const selected = choice === null || (choice && !names.includes(choice)) ? names[0] || '' : choice;
+  const employee = data.employees.find((e) => e.userName === selected);
   const list = weekShifts(data, week, selected);
   const deleteShift = useDeleteShift(selected);
 
@@ -55,6 +57,9 @@ export default function SchedulePage({ active }) {
         {edit && <AddShiftForm onAdded={setChoice} />}
         {asTable && <ScheduleTable shifts={list} onDelete={remove ? deleteShift : null} />}
         {!asTable && active && <ScheduleCalendar selected={selected} onShiftClick={remove ? deleteShift : null} onDayClick={searchDay} />}
+        {pasteImport && (employee
+          ? <BulkImport employee={employee} />
+          : <p className="mt-4 text-[13px] text-muted">Select a staff member to import shifts for them (super admin).</p>)}
       </div>
     </div>
   );

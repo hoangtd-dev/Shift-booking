@@ -112,15 +112,19 @@ const F = await import('../src/lib/format.js');
 const PE = (o) => R.parseEmployees(JSON.stringify([{ userName: 'X', ...o }])).records[0];
 assert.equal(F.isPending(PE({})), true);
 assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01' })), true);
-assert.equal(F.isPending(PE({ personalReviewed: '2026-12-02' })), true);
-assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02' })), true);
-const ALL = { scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-02', languageReviewed: '2026-12-03', busyReviewed: '2026-12-04' };
+const ALL = { scheduleReviewed: '2026-12-01', languageReviewed: '2026-12-03', busyReviewed: '2026-12-04' };
 assert.equal(F.isPending(PE(ALL)), false);
-assert.equal(F.reviewProgress(PE({ scheduleReviewed: '2026-12-01' })).percent, 25);
+assert.equal(F.reviewProgress(PE({ scheduleReviewed: '2026-12-01' })).percent, 33);
 assert.equal(F.reviewProgress(PE(ALL)).percent, 100);
 assert.equal(F.isPending(PE({ approved: true })), false);
-assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', personalReviewed: '2026-12-05' })), '2026-12-05');
+assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', languageReviewed: '2026-12-05' })), '2026-12-05');
 assert.equal(F.reviewProgress(PE({ approved: true })).percent, 100);
+// Ngôn ngữ / giờ bận đã có dữ liệu thì tự xong; chỉ còn mục schedule
+const filled = { ...PE({}), languages: ['English'], unavailable: [{ day: 0, start: '09:00', end: '10:00' }] };
+assert.equal(F.reviewProgress(filled).percent, 67);
+assert.equal(F.isPending(filled), true);
+assert.equal(F.isPending({ ...filled, scheduleReviewed: '2026-12-01' }), false);
+assert.equal(F.isPending({ ...PE({ scheduleReviewed: '2026-12-01' }), languages: [], unavailable: [] }), true);
 console.log('review OK');
 
 // Sao lưu .zip: mỗi tính năng một file, staff không có dữ liệu Dashboard

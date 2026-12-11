@@ -2,7 +2,7 @@ import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { REVIEWS, fmtDate, isPending, reviewProgress } from '../../lib/format.js';
+import { REVIEWS, fmtDate, isAuto, isPending, reviewProgress, reviewValue } from '../../lib/format.js';
 import { useReview } from './useReview.js';
 
 // Mục duyệt nằm ở trang chi tiết: admin đánh dấu / hoàn tác, người khác chỉ xem. Đủ tất cả mục mới hết pending.
@@ -18,7 +18,7 @@ export default function ReviewSection({ employee }) {
       </div>
       <div className="mb-3">
         <div className="mb-1 flex items-baseline justify-between text-[13px]">
-          <span className="text-muted">{done} of {total} reviews done</span>
+          <span className="text-muted">{done} of {total} done</span>
           <strong className="text-base">{percent}%</strong>
         </div>
         <div role="progressbar" aria-label="Approval progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
@@ -27,20 +27,22 @@ export default function ReviewSection({ employee }) {
         </div>
       </div>
       <div className="divide-y divide-line">
-        {REVIEWS.map(({ id, label }) => {
-          const value = employee[id];
+        {REVIEWS.map((item) => {
+          const { id, label } = item;
+          const value = reviewValue(employee, item);
+          const auto = isAuto(employee, item);
           return (
             <div key={id} className="flex items-center gap-3 py-2.5">
               <span className={value ? 'text-ok' : 'text-muted'} aria-hidden="true">{value ? '✓' : '○'}</span>
               <div className="flex-1">
                 <div className="font-medium">{label}</div>
                 <div className="text-[13px] text-muted">
-                  {value ? (typeof value === 'string' ? `Reviewed on ${fmtDate(value)}` : 'Reviewed') : 'Not reviewed yet'}
+                  {auto ? `Done automatically: ${item.autoNote.toLowerCase()}` : value ? (typeof value === 'string' ? `Done on ${fmtDate(value)}` : 'Done') : 'Not done yet'}
                 </div>
               </div>
-              {approve && (value
+              {approve && !auto && (value
                 ? <Button size="sm" onClick={() => review(employee, id, false)}>Undo</Button>
-                : <Button size="sm" variant="success" onClick={() => review(employee, id, true)}>Mark reviewed</Button>)}
+                : <Button size="sm" variant="success" onClick={() => review(employee, id, true)}>Mark done</Button>)}
             </div>
           );
         })}

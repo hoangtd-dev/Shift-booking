@@ -7,6 +7,7 @@ import { shiftOwnedBy } from '../../lib/employees.js';
 import { FREQUENCY_OPTIONS, dayOf, suburb, timeRange } from '../../lib/format.js';
 import { SWAP_OPTIONS, swapOf } from '../../lib/swap.js';
 import { frequencyOf, patternKey, uniqueShifts } from '../../lib/recurrence.js';
+import AddShiftForm from '../schedule/AddShiftForm.jsx';
 import { useData } from '../../state/DataContext.jsx';
 
 const weekday = (s) => weekdayOf(s.originalShiftStart.slice(0, 10));
@@ -54,6 +55,7 @@ export default function RecurringShifts({ employee }) {
   ];
   return (
     <Card title="Recurring shifts">
+      {edit && <AddShiftForm defaultWho={employee.userName} onAdded={() => {}} />}
       {list.length
         ? <DataTable columns={columns} rows={list} rowKey={(s) => patternKey(s)} />
         : <p className="text-[13px] text-muted">No shifts yet.</p>}

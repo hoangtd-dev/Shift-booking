@@ -11,21 +11,24 @@ export const labelOf = (options, value) => (options.find(([v]) => v === value) |
 export const frequencyLabel = (s) => labelOf(FREQUENCY_OPTIONS, frequencyOf(s));
 // Chưa chọn thì coi là female / casual
 export const genderOf = (e) => e.gender || 'female';
-/* Các mục duyệt của admin; mỗi mục lưu ngày duyệt (true = đã duyệt từ bản cũ, không rõ ngày).
-   Pending cho tới khi tất cả được duyệt (kể cả dữ liệu cũ). */
+/* Các mục duyệt (Approval). Mục có `auto` tự xong khi nhân viên đã có dữ liệu đó (ngôn ngữ, giờ bận);
+   mục khác admin tự đánh dấu và lưu ngày (true = đã duyệt từ bản cũ, không rõ ngày).
+   Pending cho tới khi tất cả xong. */
 export const REVIEWS = [
   { id: 'scheduleReviewed', label: 'Current schedule review' },
-  { id: 'personalReviewed', label: 'Personal matter review' },
-  { id: 'languageReviewed', label: 'Speaking language review' },
-  { id: 'busyReviewed', label: 'Personal busy time check' },
+  { id: 'languageReviewed', label: 'Speaking language review', auto: (e) => (e.languages || []).length > 0, autoNote: 'Speaking language is filled in' },
+  { id: 'busyReviewed', label: 'Personal busy time check', auto: (e) => (e.unavailable || []).length > 0, autoNote: 'Busy time is filled in' },
 ];
-// Số mục đã duyệt / tổng, và phần trăm
+export const isAuto = (e, r) => Boolean(r.auto?.(e));
+// Giá trị của một mục: ngày / true nếu xong, '' nếu chưa
+export const reviewValue = (e, r) => e[r.id] || (isAuto(e, r) ? true : '');
+// Số mục đã xong / tổng, và phần trăm
 export const reviewProgress = (e) => {
-  const done = REVIEWS.filter((r) => e[r.id]).length;
+  const done = REVIEWS.filter((r) => reviewValue(e, r)).length;
   return { done, total: REVIEWS.length, percent: Math.round((done / REVIEWS.length) * 100) };
 };
-export const isPending = (e) => REVIEWS.some((r) => !e[r.id]);
-// Ngày duyệt gần nhất của hai mục ('' nếu chưa có ngày)
+export const isPending = (e) => REVIEWS.some((r) => !reviewValue(e, r));
+// Ngày xong gần nhất ('' nếu chưa có ngày)
 export const lastReviewDate = (e) => REVIEWS.map((r) => e[r.id]).filter((v) => typeof v === 'string').sort().pop() || '';
 export const typeOf = (e) => e.employmentType || 'casual';
 
