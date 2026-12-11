@@ -2,18 +2,13 @@ import { str } from './text.js';
 
 export const NO_CATEGORY = 'Uncategorised';
 
-/* Loại tài liệu. Hiện chỉ Q&A dùng được; các loại khác đã có chỗ trong giao diện, chưa làm. */
-export const DOC_TYPES = [
-  { id: 'qa', label: 'Q&A', ready: true },
-  { id: 'guides', label: 'Guides', ready: false, note: 'Step-by-step instructions, one page per task.' },
-  { id: 'policies', label: 'Policies', ready: false, note: 'Official rules and procedures, with a version and an owner.' },
-  { id: 'templates', label: 'Templates', ready: false, note: 'Copy-ready messages and forms.' },
-];
+// Chỉ còn một loại tài liệu: Q&A
+const DOC_TYPE = 'qa';
 
-// title = câu hỏi, content = câu trả lời. Bản cũ không có type thì là Q&A; sub-category cũ không còn dùng.
+// title = câu hỏi, content = câu trả lời. Mọi tài liệu đều là Q&A (loại khác đã bỏ); sub-category cũ không còn dùng.
 export const parseDocuments = (list) => list.filter((d) => d && str(d.id) && str(d.title)).map((d) => ({
   id: str(d.id),
-  type: DOC_TYPES.some((t) => t.id === d.type) ? d.type : 'qa',
+  type: DOC_TYPE,
   title: str(d.title),
   category: str(d.category),
   content: String(d.content ?? ''),

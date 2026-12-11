@@ -8,14 +8,15 @@ import { useData } from './DataContext.jsx';
 const UiContext = createContext(null);
 export const useUi = () => useContext(UiContext);
 
-const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '' };
+const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [] };
 
 export function UiProvider({ children }) {
   const { data } = useData();
   const { role } = useSession();
   // Trang mở đầu: admin / superadmin vào Dashboard, staff vào Find available staff; chưa có dữ liệu thì vào Settings
   const [tab, setTab] = useState(() => (!data.employees.length ? 'settings' : role === 'staff' ? 'search' : 'dashboard'));
-  const [week, setWeek] = useState(() => mondayOf(todayDate()));
+  const [weekDate, setWeekDate] = useState(todayDate); // ngày đang chọn; mặc định hôm nay
+  const week = mondayOf(weekDate);
   const [detailName, setDetailName] = useState('');
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const [searched, setSearched] = useState(false);
@@ -24,7 +25,8 @@ export function UiProvider({ children }) {
     tab,
     setTab,
     week,
-    pickWeek: (date) => { if (date) setWeek(mondayOf(date)); },
+    weekDate,
+    pickWeek: (date) => { if (date) setWeekDate(date); },
     detailName,
     openDetail: (employee) => {
       setDetailName(employee.userName);

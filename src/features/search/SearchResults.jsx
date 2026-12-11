@@ -13,7 +13,7 @@ import { searchStaff } from './searchStaff.js';
 export default function SearchResults({ end }) {
   const { data } = useData();
   const { search, week } = useUi();
-  const { days, start, gender } = search;
+  const { days, start, gender, languages } = search;
   if (!end) return null;
   if (!data.employees.length) return <Empty>No staff list yet. Add staff in the "Staff" tab or import data in Settings.</Empty>;
   if (!days.length) return <Warning>Select at least one day.</Warning>;
@@ -22,7 +22,7 @@ export default function SearchResults({ end }) {
   const found = area ? sydneySuburb(area) : null;
   const target = found ? geo(`${found[0]} NSW ${found[1]}`) : null;
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
-  const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, target });
+  const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, languages, target });
 
   const dayCell = (free, d) => {
     if (!free.has(d)) return <span className="text-muted">—</span>;

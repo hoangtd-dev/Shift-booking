@@ -9,11 +9,12 @@ export function endTime(start, hours) {
   return start && n > 0 && n <= 24 ? clock((toMinutes(start) + Math.round(n * 60)) % 1440) : '';
 }
 
-/* Ai rảnh ít nhất một trong các thứ đã chọn; gần nhất đứng trước, rồi nhiều ngày rảnh hơn. */
-export function searchStaff(view, { week, days, start, end, gender, target }) {
+/* Ai rảnh ít nhất một trong các thứ đã chọn (và nói ít nhất một trong các ngôn ngữ đã chọn, nếu có chọn); gần nhất đứng trước, rồi nhiều ngày rảnh hơn. */
+export function searchStaff(view, { week, days, start, end, gender, languages = [], target }) {
   const people = new Map(); // nhân viên -> các thứ rảnh
   const onLeave = new Map();
-  const wanted = (e) => !gender || genderOf(e) === gender;
+  const wanted = (e) => (!gender || genderOf(e) === gender)
+    && (!languages.length || languages.some((l) => e.languages?.includes(l)));
   for (const day of days) {
     const res = findAvailable(view, { date: addDays(week, day), start, end });
     for (const f of target ? sortByDistance(res.free, view, target, geo) : res.free) {
