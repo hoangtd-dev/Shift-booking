@@ -4,7 +4,7 @@ import { api, clearToken, getToken, setToken } from '../lib/api.js';
 export function currentSession() {
   try {
     const payload = JSON.parse(atob(getToken().split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return payload.exp * 1000 > Date.now() && payload.username ? { username: payload.username, role: payload.role, displayName: payload.displayName || payload.username } : null;
+    return payload.exp * 1000 > Date.now() && payload.username ? { username: payload.username, role: payload.role, displayName: payload.displayName || payload.username, mustChange: !!payload.mustChange } : null;
   } catch {
     return null;
   }

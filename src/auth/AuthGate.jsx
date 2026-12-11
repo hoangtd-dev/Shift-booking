@@ -3,6 +3,7 @@ import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import { Field, Input } from '../components/ui/Field.jsx';
 import { currentSession, login, logout } from './accounts.js';
+import ForcePassword from './ForcePassword.jsx';
 import { SessionProvider } from './SessionContext.jsx';
 
 export default function AuthGate({ children }) {
@@ -21,6 +22,7 @@ export default function AuthGate({ children }) {
     window.addEventListener('auth-expired', expired);
     return () => window.removeEventListener('auth-expired', expired);
   }, []);
+  if (session?.mustChange) return <ForcePassword session={session} onDone={() => setSession(currentSession())} onSignOut={signOut} />;
   if (session) return <SessionProvider value={session}>{children(signOut)}</SessionProvider>;
 
   const submit = async (ev) => {
