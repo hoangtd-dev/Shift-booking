@@ -29,8 +29,12 @@ export default function UsersCard() {
   const create = async (ev) => {
     ev.preventDefault();
     const form = ev.currentTarget;
-    const { username, password } = form.elements;
-    if (await call('POST', { username: username.value, password: password.value, role }, `Created ${username.value.trim().toLowerCase()}.`)) form.reset();
+    const { username, displayName, password } = form.elements;
+    if (await call('POST', { username: username.value, displayName: displayName.value, password: password.value, role }, `Created ${username.value.trim().toLowerCase()}.`)) form.reset();
+  };
+  const rename = (u) => {
+    const displayName = prompt(`Display name for ${u.username}:`, u.displayName);
+    if (displayName !== null) call('PUT', { username: u.username, displayName }, `Display name of ${u.username} updated.`);
   };
   const resetPassword = (u) => {
     const password = prompt(`New password for ${u.username} (at least 8 characters):`);
@@ -39,6 +43,7 @@ export default function UsersCard() {
 
   const columns = [
     { header: 'Username', cell: (u) => <strong>{u.username}</strong> },
+    { header: 'Display name', cell: (u) => u.displayName },
     {
       header: 'Role',
       cell: (u) => <Select aria-label={`Role of ${u.username}`} value={u.role} options={ROLES}
@@ -48,6 +53,7 @@ export default function UsersCard() {
       header: 'Actions',
       cell: (u) => (
         <div className="flex justify-end gap-2">
+          <Button onClick={() => rename(u)}>Rename</Button>
           <Button onClick={() => resetPassword(u)}>Reset password</Button>
           <Button variant="danger" onClick={() => confirm(`Delete ${u.username}? They are signed out immediately.`) && call('DELETE', { username: u.username }, `Deleted ${u.username}.`)}>Delete</Button>
         </div>
@@ -57,9 +63,10 @@ export default function UsersCard() {
 
   return (
     <Card title="Accounts (super admin)">
-      <p className="mb-3 text-[13px] text-muted">Only you can create accounts and grant roles. The super admin account itself lives in the server .env.</p>
+      <p className="mb-3 text-[13px] text-muted">Only you can create accounts and grant roles. The super admin account (username, password, display name) lives in the server .env. The display name appears in "Updated by".</p>
       <FormRow onSubmit={create} className="mb-4">
         <Field label="Username"><Input name="username" autoComplete="off" required /></Field>
+        <Field label="Display name"><Input name="displayName" autoComplete="off" maxLength={50} placeholder="Same as username" /></Field>
         <Field label="Password"><Input name="password" type="password" autoComplete="new-password" minLength={8} required /></Field>
         <Field label="Role"><Select value={role} onChange={(e) => setRole(e.target.value)} options={ROLES} /></Field>
         <Button type="submit" variant="primary">Create account</Button>

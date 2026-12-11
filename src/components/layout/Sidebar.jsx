@@ -29,7 +29,7 @@ function Item({ icon, label, active, collapsed, badge, onClick, disabled, hint }
 }
 
 export default function Sidebar({ tabs, onLogout }) {
-  const { username } = useSession();
+  const { displayName } = useSession();
   const { data, settings, savePrefs, sync, syncing, syncError: error, lastSync } = useData();
   const { tab, setTab, week } = useUi();
   const [collapsed, setCollapsed] = useState(() => settings.prefs.sidebarCollapsed ?? true);
@@ -67,7 +67,7 @@ export default function Sidebar({ tabs, onLogout }) {
         {!collapsed && <p className={cn('px-3 pb-1 text-[11.5px]', error ? 'text-bad' : 'text-muted')} role="status">{syncHint}</p>}
         <Item icon={dark ? 'sun' : 'moon'} label={dark ? 'Light mode' : 'Dark mode'} collapsed={collapsed} onClick={toggleTheme} />
         <Item icon="settings" label="Settings" collapsed={collapsed} active={current === 'settings'} onClick={() => setTab('settings')} />
-        <Item icon="logout" label={`Sign out (${username})`} collapsed={collapsed} onClick={onLogout} />
+        <Item icon="logout" label={`Sign out (${displayName})`} collapsed={collapsed} onClick={onLogout} />
       </div>
     </aside>
   );

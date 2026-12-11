@@ -10,6 +10,7 @@ import { yearSlice, yearsIn } from '../../lib/backup.js';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import { downloadZip } from '../../state/storage.js';
+import PasswordCard from './PasswordCard.jsx';
 import PasteImport from './PasteImport.jsx';
 import UsersCard from './UsersCard.jsx';
 import { useImport } from './useImport.js';
@@ -89,7 +90,7 @@ export default function SettingsPage() {
         {loading.overlay}
       </Card>
       {pasteImport && <PasteImport />}
-      {manageUsers && <UsersCard />}
+      {manageUsers ? <UsersCard /> : <PasswordCard />}
     </>
   );
 }
