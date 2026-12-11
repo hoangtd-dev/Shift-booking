@@ -16,9 +16,9 @@ import UsersCard from './UsersCard.jsx';
 import { useImport } from './useImport.js';
 
 export default function SettingsPage() {
-  const { data, commit, setLoadErrors } = useData();
+  const { data } = useData();
   const status = useMessage();
-  const { remove, exportData, importFile: canImport, pasteImport, manageUsers } = useCan('data');
+  const { exportData, importFile: canImport, pasteImport, manageUsers } = useCan('data');
   const importFile = useImport();
   const loading = useLoading();
   const currentYear = Number(todayDate().slice(0, 4));
@@ -43,16 +43,9 @@ export default function SettingsPage() {
   };
   const exportZip = (source, meta) => downloadZip(buildZip(source, role, meta, keys));
 
-  const clearAll = () => {
-    if (!confirm('Delete all staff, shifts, leave and documents? This cannot be undone.')) return;
-    if (!commit({ employees: [], shifts: [], holidays: [], documents: [], teamMembers: [], emailLogs: [] })) return;
-    setLoadErrors([]);
-    status.ok('All data deleted.');
-  };
-
   return (
     <>
-      {(canImport || remove) && <Card title="Data">
+      {(canImport || exportData) && <Card title="Data">
         {canImport && <p className="mb-3 text-[13px] text-muted">
           {exportData ? 'Export is a .zip with one file per feature (staff.json, schedule.json, leave.json, documents.json, team.json, emails.json). ' : ''}
           Import accepts the .zip exported by this app (a role only receives the data it may see).
@@ -86,7 +79,6 @@ export default function SettingsPage() {
               Import from file <input type="file" accept=".zip,.json" className="sr-only" onChange={restore} />
             </label>
           )}
-          {remove && <Button variant="danger" onClick={clearAll}>Delete all data</Button>}
         </div>
         <Message message={status.message} />
         {loading.overlay}
