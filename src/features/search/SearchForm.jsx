@@ -1,6 +1,6 @@
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
+import { Checkbox, Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { DAYS, GENDER_OPTIONS, LANGUAGES } from '../../lib/format.js';
 import { SUBURB_OPTIONS } from '../../lib/sydney.js';
@@ -25,6 +25,7 @@ export default function SearchForm({ end }) {
         <Field label="Week needed (pick any day)">
           <Input type="date" required value={weekDate} onChange={(e) => { pickWeek(e.target.value); setSearched(false); }} />
         </Field>
+        <Checkbox label="Swap shift (also look for staff who can move a “possible” shift)" checked={search.swap} onChange={(swap) => changeSearch({ swap })} />
         <Button type="submit" variant="primary">Search</Button>
       </FormRow>
     </Card>

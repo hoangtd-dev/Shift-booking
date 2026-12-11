@@ -5,6 +5,7 @@ import { Input, Select } from '../../components/ui/Field.jsx';
 import { addDays, weekdayOf } from '../../lib/dates.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { FREQUENCY_OPTIONS, dayOf, suburb, timeRange } from '../../lib/format.js';
+import { SWAP_OPTIONS, swapOf } from '../../lib/swap.js';
 import { frequencyOf, patternKey, uniqueShifts } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -39,6 +40,11 @@ export default function RecurringShifts({ employee }) {
       header: 'Repeats',
       cell: (s) => <Select aria-label="Repeats" disabled={!edit} options={FREQUENCY_OPTIONS} value={frequencyOf(s)}
         onChange={(e) => update(s, { frequency: e.target.value })} />,
+    },
+    {
+      header: 'Swap shift',
+      cell: (s) => <Select aria-label="Swap shift" disabled={!edit} options={SWAP_OPTIONS} value={swapOf(s)}
+        onChange={(e) => update(s, { swap: e.target.value })} />,
     },
     {
       header: 'Starting from',

@@ -8,7 +8,8 @@ import { DAYS, distanceText, suburb, timeRange, titleCase } from '../../lib/form
 import { geo, sydneySuburb } from '../../lib/sydney.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
-import { searchStaff } from './searchStaff.js';
+import PossibleSwaps from './PossibleSwaps.jsx';
+import { searchStaff, searchSwaps } from './searchStaff.js';
 
 export default function SearchResults({ end }) {
   const { data } = useData();
@@ -23,6 +24,7 @@ export default function SearchResults({ end }) {
   const target = found ? geo(`${found[0]} NSW ${found[1]}`) : null;
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
   const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, languages, target });
+  const swaps = search.swap ? searchSwaps(view, { week, days, start, end, gender, languages, target }) : null;
 
   const dayCell = (free, d) => {
     if (!free.has(d)) return <span className="text-muted">—</span>;
@@ -53,6 +55,7 @@ export default function SearchResults({ end }) {
           {onLeave.map(([e, list]) => <li key={e.userName}>{e.userName}: {list.join(', ')}</li>)}
         </Collapsible>
       )}
+      {swaps && <PossibleSwaps results={swaps} days={days} target={target} />}
     </>
   );
 }

@@ -2,6 +2,7 @@ import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { dayOf, frequencyLabel, staffNames, timeRange, updatedLabel } from '../../lib/format.js';
+import { swapOf } from '../../lib/swap.js';
 import { useData } from '../../state/DataContext.jsx';
 
 export default function ScheduleTable({ shifts, onDelete }) {
@@ -17,6 +18,7 @@ export default function ScheduleTable({ shifts, onDelete }) {
     { header: 'Address', cell: (s) => s.eventScheduleAddress },
     { header: 'Type', cell: (s) => s.clientType },
     { header: 'Repeats', cell: frequencyLabel },
+    { header: 'Swap', cell: (s) => (swapOf(s) === 'possible' ? 'Possible' : 'Impossible') },
     { header: 'Updated by', cell: (s) => updatedLabel(s) },
     ...(onDelete ? [{ header: 'Actions', cell: (s) => <Button size="sm" variant="danger" onClick={() => onDelete(s)}>Delete</Button> }] : []),
   ];

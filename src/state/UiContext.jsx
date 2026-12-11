@@ -8,7 +8,7 @@ import { useData } from './DataContext.jsx';
 const UiContext = createContext(null);
 export const useUi = () => useContext(UiContext);
 
-const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [] };
+const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [], swap: false };
 
 export function UiProvider({ children }) {
   const { data } = useData();

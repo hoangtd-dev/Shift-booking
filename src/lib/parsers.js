@@ -53,6 +53,7 @@ export function parseShifts(text) {
       eventScheduleAddress: str(r.eventScheduleAddress),
     };
     if (FREQUENCIES.includes(str(r.frequency))) shift.frequency = str(r.frequency);
+    if (r.swap === 'possible') shift.swap = 'possible'; // mặc định impossible, không cần lưu
     // CSV có thể ghi mỗi nhân viên của cùng 1 ca trên 1 dòng
     const prev = byId.get(String(shift.id));
     if (prev && !Array.isArray(r.eventResources)) {

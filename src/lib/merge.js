@@ -25,7 +25,11 @@ function mergeByKey(old, incoming, keyOf) {
   }
   return { list: [...map.values()], added, updated };
 }
-export const mergeShifts = (old, inc) => mergeByKey(old, inc, (s) => String(s.id));
+// Nhập lại ca thì giữ trạng thái đổi ca đã đặt
+export const mergeShifts = (old, inc) => {
+  const swap = new Map(old.filter((s) => s.swap).map((s) => [String(s.id), s.swap]));
+  return mergeByKey(old, inc.map((s) => (!s.swap && swap.has(String(s.id)) ? { ...s, swap: swap.get(String(s.id)) } : s)), (s) => String(s.id));
+};
 export const mergeHolidays = (old, inc) =>
   mergeByKey(old, inc, (h) => `${normName(h.name)}|${h.startDate}|${h.endDate}`);
 
@@ -47,6 +51,7 @@ export function importShiftsFor(data, employee, parsed) {
     const next = incoming.get(String(old.id));
     if (next) {
       if (old.frequency && !next.frequency) next.frequency = old.frequency;
+      if (old.swap && !next.swap) next.swap = old.swap;
       list.push({ ...next, eventResources: others.concat(next.eventResources.filter(isMine)) });
       incoming.delete(String(old.id));
     } else if (!hadMe) list.push(old);

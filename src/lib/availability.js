@@ -52,7 +52,7 @@ export function findAvailable(data, { date, start, end, ignoreCancelled = true }
     const sameDay = mine
       .filter((s) => s.originalShiftStart < `${addDays(date, 1)}T00:00` && s.originalShiftEnd > `${date}T00:00`)
       .sort((a, b) => gap(a) - gap(b));
-    free.push({ employee: e, nearest: sameDay[0] || null, others: sameDay.slice(1) });
+    free.push({ employee: e, nearest: sameDay[0] || null, gap: sameDay[0] ? gap(sameDay[0]) : null, others: sameDay.slice(1) });
   }
   free.sort((a, b) => a.employee.userName.localeCompare(b.employee.userName, 'vi'));
   return { free, busy, holiday, overnight };

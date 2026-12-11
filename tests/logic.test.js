@@ -138,3 +138,22 @@ const partial = Store.parseBackup(JSON.stringify({ employees: [{ userName: 'Only
 assert.deepStrictEqual(Object.keys(partial), ['employees']);
 assert.throws(() => Store.parseBackup('{"foo":[]}'));
 console.log('partial import OK');
+
+// Swap shift: ca possible dời được nếu còn chỗ trống 06:00-18:00 trong ngày
+const { findSwaps } = await import('../src/lib/swap.js');
+{
+  const D = '2026-12-14';
+  const e = { userName: 'A', firstName: 'A', lastName: 'x' };
+  const mk = (s, en, swap) => ({ id: Math.random(), originalShiftStart: `${D}T${s}`, originalShiftEnd: `${D}T${en}`, statusLabel: 'Published', ...(swap && { swap }), eventResources: [{ userFullName: 'A x' }], eventScheduleAddress: '' });
+  const swaps = (shifts) => findSwaps({ employees: [e], holidays: [], shifts }, { date: D, start: '09:00', end: '11:00' });
+  const slots = (r) => r[0].moves.map((m) => `${m.start.slice(11)}-${m.end.slice(11)}`);
+  assert.deepStrictEqual(slots(swaps([mk('10:00', '12:00', 'possible')])), ['11:00-13:00']);
+  assert.equal(swaps([mk('10:00', '12:00')]).length, 0); // mặc định impossible
+  assert.deepStrictEqual(slots(swaps([mk('10:00', '12:00', 'possible'), mk('11:00', '18:00')])), ['07:00-09:00']); // chỉ còn chỗ trước
+  assert.equal(swaps([mk('10:00', '12:00', 'possible'), mk('11:00', '18:00'), mk('06:00', '08:00')]).length, 0); // hết chỗ
+  assert.deepStrictEqual(slots(swaps([mk('09:00', '10:00', 'possible'), mk('10:00', '12:00', 'possible')])), ['08:00-09:00', '11:00-13:00']); // nhiều ca possible
+  assert.equal(swaps([mk('09:00', '10:00', 'possible'), mk('10:00', '12:00')]).length, 0); // 1 ca impossible chặn
+  assert.deepStrictEqual(slots(swaps([mk('10:00', '12:00', 'possible'), mk('15:00', '17:00')])), ['11:00-13:00']); // ca impossible không đụng giờ cần thì không ảnh hưởng
+  assert.equal(swaps([]).length, 0); // người rảnh hẳn không thuộc phần swap
+  console.log('swap OK');
+}
