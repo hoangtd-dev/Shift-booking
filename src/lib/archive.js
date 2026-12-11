@@ -17,9 +17,9 @@ export const ROLE_KEYS = {
 };
 export const DATA_LABELS = {
   employees: 'Staff', shifts: 'Schedule', holidays: 'Leave', documents: 'Documents',
-  teamMembers: 'Team (Dashboard)', emailLogs: 'Emails (Dashboard)',
+  teamMembers: 'Team (Workload)', emailLogs: 'Emails (Workload)',
 };
-export const ROLE_LABELS = { admin: 'Admin (everything)', staff: 'Staff (no Dashboard data)' };
+export const ROLE_LABELS = { admin: 'Admin (everything)', staff: 'Staff (no Workload data)' };
 
 // keys: các loại dữ liệu người dùng chọn; chỉ lấy phần vai trò đó được phép
 export function buildZip(data, role, meta = {}, keys = ROLE_KEYS[role]) {

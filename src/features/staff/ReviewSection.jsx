@@ -5,7 +5,7 @@ import Card from '../../components/ui/Card.jsx';
 import { REVIEWS, fmtDate, isAuto, isPending, reviewProgress, reviewValue } from '../../lib/format.js';
 import { useReview } from './useReview.js';
 
-// Mục duyệt nằm ở trang chi tiết: admin đánh dấu / hoàn tác, người khác chỉ xem. Đủ tất cả mục mới hết pending.
+// Mục duyệt nằm ở trang chi tiết: mọi role đánh dấu / hoàn tác. Đủ tất cả mục mới hết pending.
 export default function ReviewSection({ employee }) {
   const { approve } = useCan('staff');
   const review = useReview();

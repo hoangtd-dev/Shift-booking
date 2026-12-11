@@ -52,11 +52,11 @@ export default function SettingsPage() {
 
   return (
     <>
-      <Card title="Data">
-        <p className="mb-3 text-[13px] text-muted">
+      {(canImport || remove) && <Card title="Data">
+        {canImport && <p className="mb-3 text-[13px] text-muted">
           {exportData ? 'Export is a .zip with one file per feature (staff.json, schedule.json, leave.json, documents.json, team.json, emails.json). ' : ''}
-          {canImport ? 'Import accepts the .zip exported by this app (a role only receives the data it may see).' : 'Only the superadmin can import data files.'}
-        </p>
+          Import accepts the .zip exported by this app (a role only receives the data it may see).
+        </p>}
         <div className="flex flex-wrap items-center gap-3">
           {exportData && (
             <div className="basis-full rounded-xl border border-line p-3.5">
@@ -90,7 +90,7 @@ export default function SettingsPage() {
         </div>
         <Message message={status.message} />
         {loading.overlay}
-      </Card>
+      </Card>}
       {pasteImport && <PasteImport />}
       {manageUsers ? <UsersCard /> : <PasswordCard />}
     </>

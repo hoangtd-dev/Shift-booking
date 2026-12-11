@@ -18,7 +18,7 @@ import { UiProvider, useUi } from './state/UiContext.jsx';
 const PAGES = [
   ['overview', 'Overview', OverviewPage, 'overview'],
   ['documents', 'Document', DocumentsPage, 'documents'],
-  ['dashboard', 'Dashboard', DashboardPage, 'dashboard'],
+  ['dashboard', 'Workload', DashboardPage, 'dashboard'],
   ['search', 'Find available staff', SearchPage, 'search'],
   ['schedule', 'Schedule', SchedulePage, 'schedule'],
   ['staff', 'Staff', StaffPage, 'staff'],
