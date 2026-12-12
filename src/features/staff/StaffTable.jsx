@@ -11,7 +11,7 @@ import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, hoursText, labelOf, typeOf } from '../../lib/format.js';
+import { GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, withPerformance, hoursText, labelOf, typeOf } from '../../lib/format.js';
 import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -30,12 +30,12 @@ export default function StaffTable({ status, filters }) {
   const editing = (e) => canEdit && draft?.name === e.userName;
   const change = (changes) => setDraft({ ...draft, ...changes });
   const edit = (e) => setDraft({
-    name: e.userName, gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])],
+    name: e.userName, gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])], performance: e.performance || '',
   });
   const save = (employee) => {
     const { name, ...changes } = draft;
     setDraft(null);
-    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes } : x)) })) status.ok(`Saved ${name}.`);
+    if (commit({ employees: data.employees.map((x) => (x === employee ? withPerformance({ ...x, ...changes, performance: x.performance }, changes.performance) : x)) })) status.ok(`Saved ${name}.`);
   };
 
   const columns = [
@@ -60,6 +60,14 @@ export default function StaffTable({ status, filters }) {
       cell: (e) => (editing(e)
         ? <Select aria-label="Contract" options={TYPE_OPTIONS} value={draft.employmentType} onChange={(ev) => change({ employmentType: ev.target.value })} />
         : labelOf(TYPE_OPTIONS, typeOf(e))),
+    },
+    {
+      id: 'performance',
+      header: 'Performance',
+      cell: (e) => {
+        if (editing(e)) return <Select aria-label="Performance" options={[['', 'Not rated'], ...PERFORMANCE_OPTIONS]} value={draft.performance} onChange={(ev) => change({ performance: ev.target.value })} />;
+        return e.performance ? <Badge tone={PERFORMANCE_TONE[e.performance]}>{labelOf(PERFORMANCE_OPTIONS, e.performance)}</Badge> : '—';
+      },
     },
     {
       id: 'languages',

@@ -2,13 +2,17 @@ import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { REVIEWS, fmtDate, isAuto, isPending, reviewProgress, reviewValue } from '../../lib/format.js';
+import { Select } from '../../components/ui/Field.jsx';
+import { useData } from '../../state/DataContext.jsx';
+import { PERFORMANCE_OPTIONS, REVIEWS, fmtDate, isAuto, isPending, reviewProgress, reviewValue, withPerformance } from '../../lib/format.js';
 import { useReview } from './useReview.js';
 
 // Mục duyệt nằm ở trang chi tiết: mọi role đánh dấu / hoàn tác. Đủ tất cả mục mới hết pending.
 export default function ReviewSection({ employee }) {
   const { approve } = useCan('staff');
   const review = useReview();
+  const { data, commit } = useData();
+  const setPerformance = (value) => commit({ employees: data.employees.map((x) => (x === employee ? withPerformance(x, value) : x)) });
   const { done, total, percent } = reviewProgress(employee);
   return (
     <Card className="max-w-xl">
@@ -26,6 +30,11 @@ export default function ReviewSection({ employee }) {
           <div className={percent === 100 ? 'h-full bg-ok transition-all' : 'h-full bg-brand transition-all'} style={{ width: `${percent}%` }} />
         </div>
       </div>
+      <div className="mb-3 flex items-center gap-3">
+        <span className="font-medium">Performance</span>
+        <Select aria-label="Performance" options={[['', 'Not rated'], ...PERFORMANCE_OPTIONS]} value={employee.performance || ''} onChange={(ev) => setPerformance(ev.target.value)} />
+        <span className="text-[13px] text-muted">Changing it needs a new confirmation.</span>
+      </div>
       <div className="divide-y divide-line">
         {REVIEWS.map((item) => {
           const { id, label } = item;
@@ -37,12 +46,12 @@ export default function ReviewSection({ employee }) {
               <div className="flex-1">
                 <div className="font-medium">{label}</div>
                 <div className="text-[13px] text-muted">
-                  {auto ? `Done automatically: ${item.autoNote.toLowerCase()}` : value ? (typeof value === 'string' ? `Done on ${fmtDate(value)}` : 'Done') : 'Not done yet'}
+                  {!value && item.needs && !item.needs(employee) ? item.needsNote : auto ? `Done automatically: ${item.autoNote.toLowerCase()}` : value ? (typeof value === 'string' ? `Done on ${fmtDate(value)}` : 'Done') : 'Not done yet'}
                 </div>
               </div>
               {approve && !auto && (value
                 ? <Button size="sm" onClick={() => review(employee, id, false)}>Undo</Button>
-                : <Button size="sm" variant="success" onClick={() => review(employee, id, true)}>Mark done</Button>)}
+                : <Button size="sm" variant="success" disabled={item.needs && !item.needs(employee)} onClick={() => review(employee, id, true)}>Mark done</Button>)}
             </div>
           );
         })}

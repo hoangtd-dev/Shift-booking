@@ -112,19 +112,26 @@ const F = await import('../src/lib/format.js');
 const PE = (o) => R.parseEmployees(JSON.stringify([{ userName: 'X', ...o }])).records[0];
 assert.equal(F.isPending(PE({})), true);
 assert.equal(F.isPending(PE({ scheduleReviewed: '2026-12-01' })), true);
-const ALL = { scheduleReviewed: '2026-12-01', languageReviewed: '2026-12-03', busyReviewed: '2026-12-04' };
+const ALL = { scheduleReviewed: '2026-12-01', languageReviewed: '2026-12-03', busyReviewed: '2026-12-04', performance: 'consistent', performanceReviewed: '2026-12-05' };
 assert.equal(F.isPending(PE(ALL)), false);
-assert.equal(F.reviewProgress(PE({ scheduleReviewed: '2026-12-01' })).percent, 33);
+assert.equal(F.reviewProgress(PE({ scheduleReviewed: '2026-12-01' })).percent, 25);
 assert.equal(F.reviewProgress(PE(ALL)).percent, 100);
-assert.equal(F.isPending(PE({ approved: true })), false);
+assert.equal(F.isPending(PE({ approved: true })), true); // approved:true cũ chưa xác nhận performance
 assert.equal(F.lastReviewDate(PE({ scheduleReviewed: '2026-12-01', languageReviewed: '2026-12-05' })), '2026-12-05');
-assert.equal(F.reviewProgress(PE({ approved: true })).percent, 100);
+assert.equal(F.reviewProgress(PE({ approved: true })).percent, 75);
 // Ngôn ngữ / giờ bận đã có dữ liệu thì tự xong; chỉ còn mục schedule
 const filled = { ...PE({}), languages: ['English'], unavailable: [{ day: 0, start: '09:00', end: '10:00' }] };
-assert.equal(F.reviewProgress(filled).percent, 67);
+assert.equal(F.reviewProgress(filled).percent, 50);
 assert.equal(F.isPending(filled), true);
-assert.equal(F.isPending({ ...filled, scheduleReviewed: '2026-12-01' }), false);
+const sched = { ...filled, scheduleReviewed: '2026-12-01' };
+assert.equal(F.isPending(sched), true);
+assert.equal(F.isPending({ ...sched, performance: 'outstanding', performanceReviewed: '2026-12-02' }), false);
 assert.equal(F.isPending({ ...PE({ scheduleReviewed: '2026-12-01' }), languages: [], unavailable: [] }), true);
+const rated = { ...sched, performance: 'consistent', performanceReviewed: '2026-12-02' };
+assert.equal(F.withPerformance(rated, 'consistent'), rated); // không đổi thì giữ nguyên xác nhận
+assert.equal(F.withPerformance(rated, 'developing').performanceReviewed, undefined); // đổi mức thì phải xác nhận lại
+assert.equal(F.withPerformance(rated, '').performance, undefined);
+assert.equal(PE({ performance: 'bogus' }).performance, undefined); assert.equal(PE({ performance: 'outstanding' }).performance, 'outstanding');
 console.log('review OK');
 
 // Sao lưu .zip: mỗi tính năng một file, staff không có dữ liệu Dashboard

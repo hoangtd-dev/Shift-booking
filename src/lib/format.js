@@ -5,6 +5,12 @@ export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sa
 export const FREQUENCY_OPTIONS = [['weekly', 'Weekly'], ['fortnightly', 'Fortnightly'], ['monthly', 'Monthly']];
 export const TYPE_OPTIONS = [['casual', 'Casual'], ['part-time', 'Part-time'], ['full-time', 'Full-time']];
 export const GENDER_OPTIONS = [['female', 'Female'], ['male', 'Male']];
+export const PERFORMANCE_OPTIONS = [['outstanding', 'Outstanding'], ['consistent', 'Consistent'], ['developing', 'Developing']];
+export const PERFORMANCE_TONE = { outstanding: 'ok', consistent: 'brand', developing: 'warn' };
+// Đổi mức performance thì phải xác nhận lại. Chưa chọn = không lưu trường này.
+export const withPerformance = (e, value) => (
+  (e.performance || '') === (value || '') ? e : { ...e, performance: value || undefined, performanceReviewed: undefined }
+);
 export const LANGUAGES = ['Vietnamese', 'English', 'Cambodia', 'Chinese'];
 
 export const labelOf = (options, value) => (options.find(([v]) => v === value) || [])[1] || value;
@@ -18,6 +24,8 @@ export const REVIEWS = [
   { id: 'scheduleReviewed', label: 'Current schedule review' },
   { id: 'languageReviewed', label: 'Speaking language review', auto: (e) => (e.languages || []).length > 0, autoNote: 'Speaking language is filled in' },
   { id: 'busyReviewed', label: 'Personal busy time check', auto: (e) => (e.unavailable || []).length > 0, autoNote: 'Busy time is filled in' },
+  // phải chọn mức performance rồi mới xác nhận được; bản approved:true cũ không tính là đã xác nhận mục này
+  { id: 'performanceReviewed', label: 'Performance confirmed', needs: (e) => Boolean(e.performance), needsNote: 'Choose a performance rating first', newItem: true },
 ];
 export const isAuto = (e, r) => Boolean(r.auto?.(e));
 // Giá trị của một mục: ngày / true nếu xong, '' nếu chưa

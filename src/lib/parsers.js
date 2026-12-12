@@ -1,7 +1,7 @@
 import { str } from './text.js';
 import { parseDate, normDateTime } from './dates.js';
 import { parseRecords } from './records.js';
-import { REVIEWS } from './format.js';
+import { PERFORMANCE_OPTIONS, REVIEWS } from './format.js';
 
 // ---------- Rút gọn từng loại record ----------
 export function parseEmployees(text) {
@@ -15,10 +15,11 @@ export function parseEmployees(text) {
     if (str(r.employmentType)) record.employmentType = str(r.employmentType);
     if (Array.isArray(r.unavailable)) record.unavailable = r.unavailable;
     if (str(r.gender)) record.gender = str(r.gender);
+    if (PERFORMANCE_OPTIONS.some(([v]) => v === str(r.performance))) record.performance = str(r.performance);
     // bản cũ chỉ có approved: true, tương đương đã duyệt cả hai mục
-    for (const { id } of REVIEWS) {
+    for (const { id, newItem } of REVIEWS) {
       if (str(r[id])) record[id] = str(r[id]);
-      else if (r[id] === true || r.approved === true) record[id] = true;
+      else if (r[id] === true || (r.approved === true && !newItem)) record[id] = true;
     }
     if (Array.isArray(r.languages)) record.languages = r.languages.map(str).filter(Boolean);
     records.push(record);
