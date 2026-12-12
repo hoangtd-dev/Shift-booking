@@ -1,4 +1,5 @@
 import { cn } from '../../lib/cn.js';
+import DateInput from './DateInput.jsx';
 
 const CONTROL = 'min-h-10.5 max-w-full rounded-[10px] border border-line bg-surface-2 px-3 py-2 text-[14.5px] font-normal text-ink ' +
   'outline-none transition hover:border-line-strong focus:border-brand focus:ring-3 focus:ring-brand/25';
@@ -22,6 +23,8 @@ export const Checkbox = ({ label, checked, onChange, disabled }) => (
 export const Input = ({ className, ...props }) => <input type="text" className={cn(CONTROL, className)} {...props} />;
 
 export { default as Select } from './Select.jsx';
+export { default as DateInput } from './DateInput.jsx';
+export { default as Combobox } from './Combobox.jsx';
 export { default as TimeInput } from './TimeInput.jsx';
 export { default as MultiSelect } from './MultiSelect.jsx';
 
@@ -37,6 +40,6 @@ export const FileInput = (props) => (
 
 export const WeekInput = ({ week, onPick }) => (
   <label className="flex items-center gap-2 text-[13px] text-muted">
-    Week <Input type="date" value={week} onChange={(e) => onPick(e.target.value)} />
+    Week <DateInput weekRow required value={week} onChange={(e) => onPick(e.target.value)} />
   </label>
 );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import { Field, FormRow, Input, Textarea } from '../../components/ui/Field.jsx';
+import { Combobox, Field, FormRow, Input, Textarea } from '../../components/ui/Field.jsx';
 import { todayDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -22,9 +22,8 @@ export default function DocumentForm({ doc, onSave, onCancel }) {
     <FormRow onSubmit={submit}>
       <Field label="Question" className="basis-full"><Input required {...bind('title')} /></Field>
       <Field label="Category" className="basis-full">
-        <Input list="doc-categories" {...bind('category')} />
+        <Combobox options={unique(data.documents.map((d) => d.category))} {...bind('category')} />
       </Field>
-      <datalist id="doc-categories">{unique(data.documents.map((d) => d.category)).map((c) => <option key={c} value={c} />)}</datalist>
       <Field label="Answer" className="basis-full"><Textarea rows={10} {...bind('content')} /></Field>
       <Button type="submit" variant="primary">Save</Button>
       <Button onClick={onCancel}>Cancel</Button>

@@ -1,7 +1,7 @@
 import { useCan } from '../../auth/SessionContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { Input, Select } from '../../components/ui/Field.jsx';
+import { DateInput, Input, Select } from '../../components/ui/Field.jsx';
 import { addDays, weekdayOf } from '../../lib/dates.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { FREQUENCY_OPTIONS, dayOf, suburb, timeRange } from '../../lib/format.js';
@@ -49,7 +49,7 @@ export default function RecurringShifts({ employee }) {
     },
     {
       header: 'Starting from',
-      cell: (s) => (frequencyOf(s) === 'weekly' ? '—' : <Input type="date" aria-label="Starting from" disabled={!edit}
+      cell: (s) => (frequencyOf(s) === 'weekly' ? '—' : <DateInput aria-label="Starting from" disabled={!edit}
         value={s.originalShiftStart.slice(0, 10)} onChange={(e) => { if (e.target.value) moveTo(s, e.target.value); }} />),
     },
   ];

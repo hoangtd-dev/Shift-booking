@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import LeaveLinks from './LeaveLinks.jsx';
 import Button from '../../components/ui/Button.jsx';
-import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
+import { DateInput, Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { addDays, mondayOf, weekdayOf } from '../../lib/dates.js';
 import { DAYS, fmtDate, todayDate } from '../../lib/format.js';
@@ -49,8 +49,8 @@ export default function LogForm({ onSaved }) {
   return (
     <FormRow onSubmit={submit}>
       <Field label="Who"><Select value={memberId} onChange={(e) => setMemberId(e.target.value)} options={data.teamMembers.map((m) => [m.id, m.name])} /></Field>
-      <Field label="From date"><Input type="date" required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-      <Field label="To date"><Input type="date" required min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+      <Field label="From date"><DateInput required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+      <Field label="To date"><DateInput required min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       <p className="basis-full text-[13px] text-muted">
         One row per working day (up to {MAX_ROWS}); empty rows are skipped. Leave tasks are one email per staff leave.
       </p>

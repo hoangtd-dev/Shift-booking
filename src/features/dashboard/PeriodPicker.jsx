@@ -1,5 +1,5 @@
 import Button from '../../components/ui/Button.jsx';
-import { Field, Input } from '../../components/ui/Field.jsx';
+import { DateInput, Field, Input } from '../../components/ui/Field.jsx';
 import Segmented from '../../components/ui/Segmented.jsx';
 import { periodLabel, periodRange, shiftPeriod } from './period.js';
 import { todayDate } from '../../lib/format.js';
@@ -20,8 +20,8 @@ export default function PeriodPicker({ period, onChange }) {
       </div>
       {mode === 'custom' ? (
         <>
-          <Field label="From"><Input type="date" value={from} onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} /></Field>
-          <Field label="To"><Input type="date" value={to} onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} /></Field>
+          <Field label="From"><DateInput value={from} onChange={(e) => e.target.value && onChange({ ...period, from: e.target.value })} /></Field>
+          <Field label="To"><DateInput value={to} onChange={(e) => e.target.value && onChange({ ...period, to: e.target.value })} /></Field>
         </>
       ) : (
         <div className="flex items-center gap-2">

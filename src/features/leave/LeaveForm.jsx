@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
+import { DateInput, Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { sortedNames } from '../../lib/employees.js';
 import { mergeHolidays } from '../../lib/merge.js';
@@ -23,8 +23,8 @@ export default function LeaveForm({ onSaved }) {
   return (
     <FormRow onSubmit={submit}>
       <Field label="Staff member"><Select required {...bind('name')} value={name} options={names.map((n) => [n, n])} /></Field>
-      <Field label="From date"><Input type="date" required {...bind('startDate')} /></Field>
-      <Field label="To date"><Input type="date" required {...bind('endDate')} /></Field>
+      <Field label="From date"><DateInput required {...bind('startDate')} /></Field>
+      <Field label="To date"><DateInput required {...bind('endDate')} /></Field>
       <Button type="submit" variant="primary">Add leave</Button>
       <Message message={error.message} />
     </FormRow>

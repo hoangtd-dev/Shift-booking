@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import { Field, FormRow, Input } from '../../components/ui/Field.jsx';
+import { DateInput, Field, FormRow, Input } from '../../components/ui/Field.jsx';
 import { fmtDate } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -21,8 +21,8 @@ export default function DaysOff({ member }) {
     <details>
       <summary className="text-[13px] text-muted">Days off ({list.length})</summary>
       <FormRow onSubmit={add} className="my-2">
-        <Field label="Day off from"><Input type="date" required value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></Field>
-        <Field label="To (optional)"><Input type="date" min={form.from} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></Field>
+        <Field label="Day off from"><DateInput required value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} /></Field>
+        <Field label="To (optional)"><DateInput min={form.from} value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} /></Field>
         <Button type="submit">Add day off</Button>
       </FormRow>
       {list.map((d, i) => (

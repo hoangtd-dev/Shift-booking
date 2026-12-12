@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Input } from '../../components/ui/Field.jsx';
+import { DateInput, Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { mergeHolidays } from '../../lib/merge.js';
 import Badge from '../../components/ui/Badge.jsx';
@@ -41,7 +41,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     }
   };
   const dateCell = (x, key, label) => (editing(x)
-    ? <Input type="date" aria-label={label} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
+    ? <DateInput aria-label={label} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
     : fmtDate(x[key]));
   const columns = [
     { header: 'Staff member', cell: (x) => <strong>{x.name}</strong> },
