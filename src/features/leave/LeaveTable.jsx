@@ -44,7 +44,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     ? <DateInput aria-label={label} value={draft[key]} onChange={(e) => setDraft({ ...draft, [key]: e.target.value })} />
     : fmtDate(x[key]));
   const columns = [
-    { header: 'Staff member', cell: (x) => <strong>{x.name}</strong> },
+    { header: 'Staff member', sticky: 'left', cell: (x) => <strong>{x.name}</strong> },
     { header: 'From date', cell: (x) => dateCell(x, 'startDate', 'From date') },
     { header: 'To date', cell: (x) => dateCell(x, 'endDate', 'To date') },
     { header: 'Days', cell: (x) => daysBetween(x.startDate, x.endDate) + 1 },
@@ -52,6 +52,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     { header: 'Updated by', cell: (x) => updatedLabel(x) },
     {
       header: 'Actions',
+      sticky: 'right',
       cell: (x) => (
         <div className="flex justify-end gap-2">
           {editing(x) ? (

@@ -40,6 +40,7 @@ export default function StaffTable({ status, filters }) {
   const columns = [
     {
       header: 'Staff member',
+      sticky: 'left',
       cell: (e) => (
         <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
           <strong>{e.userName}</strong><PendingBadge employee={e} /><span className="text-muted">›</span>
@@ -103,6 +104,7 @@ export default function StaffTable({ status, filters }) {
     { id: 'week2', header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
     {
       header: 'Actions',
+      sticky: 'right',
       cell: (e) => (
         <div className="flex justify-end gap-2">
           {editing(e) ? (
