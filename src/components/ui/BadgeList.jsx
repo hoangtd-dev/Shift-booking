@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '../../lib/cn.js';
 import Badge from './Badge.jsx';
+import { portalRoot } from './Popup.jsx';
 
 const PAD = 8; // lề trong của thẻ mở rộng
 
@@ -49,7 +50,7 @@ export default function BadgeList({ items, tone = 'neutral' }) {
           style={{ left: box.left, top: box.top, minWidth: box.width, maxWidth: 280 }}>
           {items.map((item) => <Badge key={item} tone={tone}>{item}</Badge>)}
         </div>,
-        document.body,
+        portalRoot(trigger.current),
       )}
     </>
   );

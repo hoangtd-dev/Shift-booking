@@ -4,6 +4,9 @@ import { cn } from '../../lib/cn.js';
 
 const GAP = 4;
 
+// Trong hộp thoại <dialog> (lớp trên cùng của trình duyệt) thì phải vẽ bên trong chính nó, nếu không sẽ bị che phía sau
+export const portalRoot = (el) => el?.closest('dialog') || document.body;
+
 /* Hộp thả xuống dùng chung (Select, MultiSelect, TimeInput). Vẽ ra ngoài bảng / thẻ nên không bị cắt,
    tự lật lên trên khi dưới không đủ chỗ; đóng khi bấm ra ngoài, nhấn Esc hoặc cuộn trang. */
 export default function Popup({ anchor, onClose, className, children, ...props }) {
@@ -22,7 +25,7 @@ export default function Popup({ anchor, onClose, className, children, ...props }
 
   useEffect(() => {
     const away = (ev) => { if (!box.current?.contains(ev.target) && !anchor.current?.contains(ev.target)) onClose(); };
-    const key = (ev) => ev.key === 'Escape' && onClose();
+    const key = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); onClose(); } }; // preventDefault: Esc chỉ đóng hộp thả, không đóng luôn hộp thoại bên dưới
     const scroll = (ev) => { if (!box.current?.contains(ev.target)) onClose(); };
     document.addEventListener('mousedown', away);
     document.addEventListener('keydown', key);
@@ -41,7 +44,7 @@ export default function Popup({ anchor, onClose, className, children, ...props }
       className={cn('fixed z-50 overflow-auto rounded-xl border border-line bg-surface p-1 shadow-lg', className)} {...props}>
       {children}
     </div>,
-    document.body,
+    portalRoot(anchor.current),
   );
 }
 
