@@ -3,11 +3,11 @@ import Button from '../../components/ui/Button.jsx';
 import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
 import Message from '../../components/ui/Message.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
-import { CLIENT_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, TYPE_OPTIONS } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, TYPE_OPTIONS } from '../../lib/format.js';
 import { normName } from '../../lib/names.js';
 import { useData } from '../../state/DataContext.jsx';
 
-const EMPTY = { firstName: '', lastName: '', gender: 'female', employmentType: 'casual', performance: '', clientTypes: [], languages: [] };
+const EMPTY = { firstName: '', lastName: '', gender: 'female', employmentType: 'casual', performance: '', clientTypes: [], serviceTypes: [], languages: [] };
 
 export default function AddStaffForm({ status, onDone }) {
   const { data, commit } = useData();
@@ -41,6 +41,8 @@ export default function AddStaffForm({ status, onDone }) {
         <Field label="Performance"><Select options={[['', 'Not rated'], ...PERFORMANCE_OPTIONS]} {...bind('performance')} /></Field>
         <ToggleGroup legend="Client type" variant="pill" options={CLIENT_TYPES.map((t) => [t, t])}
           selected={form.clientTypes} onChange={(clientTypes) => setForm({ ...form, clientTypes })} />
+        <ToggleGroup legend="Service type" variant="pill" options={SERVICE_TYPES.map((t) => [t, t])}
+          selected={form.serviceTypes} onChange={(serviceTypes) => setForm({ ...form, serviceTypes })} />
         <ToggleGroup legend="Languages" variant="pill" options={LANGUAGES.map((l) => [l, l])}
           selected={form.languages} onChange={(languages) => setForm({ ...form, languages })} />
         <Button type="submit" variant="primary">Add staff</Button>

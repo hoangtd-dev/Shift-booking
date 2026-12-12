@@ -12,6 +12,7 @@ export const withPerformance = (e, value) => (
   (e.performance || '') === (value || '') ? e : { ...e, performance: value || undefined, performanceReviewed: undefined }
 );
 export const CLIENT_TYPES = ['NDIS', 'Aged Care']; // một staff có thể phục vụ một hoặc nhiều loại
+export const SERVICE_TYPES = ['Personal Care', 'Domestic Assistance', 'Social Support', 'Sleepover']; // một staff có thể làm một hoặc nhiều loại
 export const LANGUAGES = ['Vietnamese', 'English', 'Cambodia', 'Chinese'];
 
 export const labelOf = (options, value) => (options.find(([v]) => v === value) || [])[1] || value;

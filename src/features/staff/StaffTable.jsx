@@ -10,7 +10,7 @@ import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { CLIENT_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, withPerformance, hoursText, labelOf, typeOf } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, withPerformance, hoursText, labelOf, typeOf } from '../../lib/format.js';
 import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -29,7 +29,7 @@ export default function StaffTable({ status, filters }) {
   const editing = (e) => canEdit && draft?.name === e.userName;
   const change = (changes) => setDraft({ ...draft, ...changes });
   const edit = (e) => setDraft({
-    name: e.userName, gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])], performance: e.performance || '', clientTypes: [...(e.clientTypes || [])],
+    name: e.userName, gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])], performance: e.performance || '', clientTypes: [...(e.clientTypes || [])], serviceTypes: [...(e.serviceTypes || [])],
   });
   const save = (employee) => {
     const { name, ...changes } = draft;
@@ -70,6 +70,19 @@ export default function StaffTable({ status, filters }) {
         }
         return e.clientTypes?.length
           ? <div className="flex flex-wrap gap-1.5">{e.clientTypes.map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}</div>
+          : '—';
+      },
+    },
+    {
+      id: 'serviceTypes',
+      header: 'Service type',
+      cell: (e) => {
+        if (editing(e)) {
+          return <ToggleGroup variant="pill" options={SERVICE_TYPES.map((t) => [t, t])} selected={draft.serviceTypes}
+            onChange={(serviceTypes) => change({ serviceTypes })} />;
+        }
+        return e.serviceTypes?.length
+          ? <div className="flex flex-wrap gap-1.5">{e.serviceTypes.map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}</div>
           : '—';
       },
     },
