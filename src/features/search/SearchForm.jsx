@@ -12,7 +12,7 @@ export default function SearchForm({ end }) {
   return (
     <Card>
       <FormRow onSubmit={(e) => { e.preventDefault(); setSearched(true); }}>
-        <ToggleGroup legend="Days needed" className="basis-full" options={DAYS.map((d, i) => [i, d])}
+        <ToggleGroup required legend="Days needed" className="basis-full" options={DAYS.map((d, i) => [i, d])}
           selected={search.days} onChange={(days) => changeSearch({ days })} />
         <Field label="Start time"><TimeInput required {...bind('start')} /></Field>
         <Field label="Hours"><Input type="number" min="0.5" max="24" step="0.5" required className="w-28 max-[800px]:w-full" {...bind('hours')} /></Field>

@@ -65,7 +65,7 @@ export default function BusyTimes({ employee }) {
       {open && (
         <Modal title="Add busy time" onClose={() => setOpen(false)}>
         <FormRow onSubmit={submit}>
-          <ToggleGroup legend="Busy on" className="basis-full" options={DAYS.map((d, i) => [i, d])}
+          <ToggleGroup required legend="Busy on" className="basis-full" options={DAYS.map((d, i) => [i, d])}
             selected={form.days} onChange={(days) => change({ days })} />
           <Field label="From"><TimeInput required readOnly={form.all} value={form.start} onChange={(e) => change({ start: e.target.value })} /></Field>
           <Field label="To"><TimeInput required readOnly={form.all} value={form.end} onChange={(e) => change({ end: e.target.value })} /></Field>
