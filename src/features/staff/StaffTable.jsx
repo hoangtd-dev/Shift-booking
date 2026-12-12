@@ -7,10 +7,12 @@ import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Select } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
+import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, fmtDate, hoursText, labelOf, lastReviewDate, typeOf, updatedLabel } from '../../lib/format.js';
+import { GENDER_OPTIONS, LANGUAGES, TYPE_OPTIONS, genderOf, hoursText, labelOf, typeOf } from '../../lib/format.js';
+import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
@@ -21,6 +23,7 @@ export default function StaffTable({ status, filters }) {
   const { edit: canEdit, remove: canRemove } = useCan('staff');
   const remove = useDeleteEmployee();
   const [draft, setDraft] = useState(null); // chỉ sửa 1 dòng mỗi lần
+  const [hidden, setHidden] = useLocalPref('staff-columns-hidden', []); // cột đang ẩn, riêng từng máy / tài khoản
 
   if (!data.employees.length) return <Empty>No staff yet.</Empty>;
   const report = new Map(awardReport(data, week).map((r) => [r.employee, r]));
@@ -45,18 +48,21 @@ export default function StaffTable({ status, filters }) {
       ),
     },
     {
+      id: 'gender',
       header: 'Gender',
       cell: (e) => (editing(e)
         ? <Select aria-label="Gender" options={GENDER_OPTIONS} value={draft.gender} onChange={(ev) => change({ gender: ev.target.value })} />
         : labelOf(GENDER_OPTIONS, genderOf(e))),
     },
     {
+      id: 'contract',
       header: 'Contract',
       cell: (e) => (editing(e)
         ? <Select aria-label="Contract" options={TYPE_OPTIONS} value={draft.employmentType} onChange={(ev) => change({ employmentType: ev.target.value })} />
         : labelOf(TYPE_OPTIONS, typeOf(e))),
     },
     {
+      id: 'languages',
       header: 'Languages',
       cell: (e) => {
         if (editing(e)) {
@@ -68,13 +74,9 @@ export default function StaffTable({ status, filters }) {
           : '—';
       },
     },
-    {
-      header: 'Last updated',
-      cell: (e) => (lastReviewDate(e) ? fmtDate(lastReviewDate(e)) : '—'),
-    },
-    { header: 'Updated by', cell: (e) => updatedLabel(e) },
-    { header: '1 week', cell: (e) => hoursText(report.get(e).total) },
-    { header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
+    { id: 'updatedBy', header: 'Updated by', cell: (e) => e.updatedBy || '—' },
+    { id: 'week1', header: '1 week', cell: (e) => hoursText(report.get(e).total) },
+    { id: 'week2', header: '2 weeks', cell: (e) => hoursText(report.get(e).fortnight) },
     {
       header: 'Actions',
       cell: (e) => (
@@ -94,7 +96,14 @@ export default function StaffTable({ status, filters }) {
       ),
     },
   ];
+  const optional = columns.filter((c) => c.id);
+  const shown = columns.filter((c) => !c.id || !hidden.includes(c.id));
   const rows = data.employees.filter((e) => matchesFilters(e, filters)).sort(byName);
   if (!rows.length) return <Empty>No staff match the filters.</Empty>;
-  return <DataTable columns={columns} rows={rows} rowKey={(e) => e.userName} />;
+  return (
+    <>
+      <div className="mb-2 flex justify-end"><ColumnPicker columns={optional.map((c) => [c.id, c.header])} hidden={hidden} onChange={setHidden} /></div>
+      <DataTable columns={shown} rows={rows} rowKey={(e) => e.userName} />
+    </>
+  );
 }

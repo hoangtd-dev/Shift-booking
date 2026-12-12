@@ -6,7 +6,7 @@ import Card, { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
 import { awardReport } from '../../lib/award.js';
-import { REVIEWS, reviewValue } from '../../lib/format.js';
+import { REVIEWS, reviewValue, updatedWhenOf } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -55,6 +55,7 @@ export default function StaffDetailPage() {
         <div className="flex items-center gap-3">
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
+          {employee.updatedBy && <span className="text-[13px] text-muted">Last updated by {employee.updatedBy} · {updatedWhenOf(employee)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <WeekInput week={week} onPick={pickWeek} />
