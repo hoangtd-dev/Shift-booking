@@ -6,7 +6,7 @@ import Popup, { RequiredProbe, TRIGGER } from './Popup.jsx';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const iso = (y, m, d) => `${String(y).padStart(4, '0')}-${pad(m + 1)}-${pad(d)}`;
 
 /* Chọn ngày bằng lịch (thay input type="date"). value "YYYY-MM-DD", onChange(ev) với ev.target.value.
    min: không cho chọn ngày trước đó. weekRow: tô cả tuần (thứ 2 - chủ nhật) của ngày đang chọn. Không required thì có nút Clear. */
@@ -27,9 +27,8 @@ export default function DateInput({ value = '', onChange, min, required, disable
   const pick = (date) => { onChange?.({ target: { value: date } }); close(); anchor.current?.focus(); };
 
   // lưới 6 tuần bắt đầu từ thứ 2 của tuần chứa ngày 1
-  const first = iso(view.y, view.m, 1);
-  const start = mondayOf(first);
-  const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
+  const start = open ? mondayOf(iso(view.y, view.m, 1)) : '';
+  const days = open ? Array.from({ length: 42 }, (_, i) => addDays(start, i)) : [];
   const sameWeek = (d) => weekRow && valid && mondayOf(d) === mondayOf(value);
 
   return (
