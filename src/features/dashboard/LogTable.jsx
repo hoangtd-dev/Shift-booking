@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import Badge from '../../components/ui/Badge.jsx';
 import LeaveLinks from './LeaveLinks.jsx';
-import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Input } from '../../components/ui/Field.jsx';
@@ -67,7 +66,7 @@ export default function LogTable({ logs, counted }) {
               <IconButton icon="cancel" label="Cancel" onClick={() => setDraft(null)} />
             </>
           ) : <IconButton icon="edit" label="Edit entry" onClick={() => setDraft({ ...l })} />}
-          <Button size="sm" variant="danger" onClick={() => remove(l)}>Delete</Button>
+          <IconButton icon="delete" label="Delete" variant="danger" onClick={() => remove(l)} />
         </div>
       ),
     },

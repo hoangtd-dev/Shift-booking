@@ -2,6 +2,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Checkbox, Field, FormRow, Input } from '../../components/ui/Field.jsx';
@@ -47,9 +48,9 @@ export default function BusyTimes({ employee }) {
     {
       header: 'Actions',
       cell: (u) => (
-        <Button size="sm" variant="danger" onClick={() => {
+        <IconButton icon="delete" label="Delete busy time" variant="danger" onClick={() => {
           if (confirm(`Delete busy time ${DAYS[u.day]} ${busyText(u)}?`)) save(employee.unavailable.filter((x) => x !== u), 'Busy time deleted.');
-        }}>Delete</Button>
+        }} />
       ),
     },
   ];

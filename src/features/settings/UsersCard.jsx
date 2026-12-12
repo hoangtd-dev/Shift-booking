@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import Card from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
@@ -55,7 +56,7 @@ export default function UsersCard() {
         <div className="flex justify-end gap-2">
           <Button onClick={() => rename(u)}>Rename</Button>
           <Button onClick={() => resetPassword(u)}>Reset password</Button>
-          <Button variant="danger" onClick={() => confirm(`Delete ${u.username}? They are signed out immediately.`) && call('DELETE', { username: u.username }, `Deleted ${u.username}.`)}>Delete</Button>
+          <IconButton icon="delete" label={`Delete ${u.username}`} variant="danger" onClick={() => confirm(`Delete ${u.username}? They are signed out immediately.`) && call('DELETE', { username: u.username }, `Deleted ${u.username}.`)} />
         </div>
       ),
     },

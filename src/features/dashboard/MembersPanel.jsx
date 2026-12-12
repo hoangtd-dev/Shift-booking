@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import DaysOff from './DaysOff.jsx';
 import Button from '../../components/ui/Button.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import { Field, FormRow, Input } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { normName } from '../../lib/names.js';
@@ -42,7 +43,7 @@ export default function MembersPanel() {
           <li key={m.id} className="border-t border-line py-2">
             <div className="flex items-center justify-between">
               <strong>{m.name}</strong>
-              <Button size="sm" variant="danger" onClick={() => remove(m)}>Delete</Button>
+              <IconButton icon="delete" label={`Delete ${m.name || "member"}`} variant="danger" onClick={() => remove(m)} />
             </div>
             <DaysOff member={m} />
           </li>

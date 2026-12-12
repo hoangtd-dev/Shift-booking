@@ -3,7 +3,6 @@ import { Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { mergeHolidays } from '../../lib/merge.js';
 import Badge from '../../components/ui/Badge.jsx';
-import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { fmtDate, todayDate, updatedLabel } from '../../lib/format.js';
@@ -64,7 +63,7 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
             <IconButton icon="edit" label={`Edit leave of ${x.name}`}
               onClick={() => { status.clear(); setDraft({ original: x, startDate: x.startDate, endDate: x.endDate }); }} />
           )}
-          {canRemove && <Button size="sm" variant="danger" onClick={() => remove(x)}>Delete</Button>}
+          {canRemove && <IconButton icon="delete" label="Delete leave" variant="danger" onClick={() => remove(x)} />}
         </div>
       ),
     },

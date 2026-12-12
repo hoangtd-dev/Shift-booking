@@ -2,7 +2,6 @@ import { matchesFilters } from './StaffFilters.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
 import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
-import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Select } from '../../components/ui/Field.jsx';
@@ -112,7 +111,7 @@ export default function StaffTable({ status, filters }) {
               <IconButton icon="edit" label={`Edit ${e.userName}`} onClick={() => edit(e)} />
             </>
           )}
-          {canRemove && <Button size="sm" variant="danger" onClick={() => { if (remove(e)) status.ok(`Deleted ${e.userName}.`); }}>Delete</Button>}
+          {canRemove && <IconButton icon="delete" label={`Delete ${e.userName}`} variant="danger" onClick={() => { if (remove(e)) status.ok(`Deleted ${e.userName}.`); }} />}
         </div>
       ),
     },

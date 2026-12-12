@@ -1,4 +1,5 @@
 import Button from '../../components/ui/Button.jsx';
+import IconButton from '../../components/ui/IconButton.jsx';
 import { cn } from '../../lib/cn.js';
 import { updatedWhenOf } from '../../lib/format.js';
 
@@ -20,7 +21,7 @@ export default function QaItem({ doc, open, onToggle, onEdit, onDelete }) {
           {onEdit && (
             <div className="mt-2 flex gap-1">
               <Button size="sm" variant="ghost" onClick={onEdit}>Edit</Button>
-              {onDelete && <Button size="sm" variant="ghost" className="hover:text-bad!" onClick={onDelete}>Delete</Button>}
+              {onDelete && <IconButton icon="delete" label="Delete" variant="ghost" className="hover:text-bad!" onClick={onDelete} />}
             </div>
           )}
         </div>
