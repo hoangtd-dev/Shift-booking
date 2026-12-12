@@ -25,7 +25,7 @@ function datesFor(member, from, to) {
 export default function LogForm({ onSaved }) {
   const { data, commit } = useData();
   const status = useMessage();
-  const [memberId, setMemberId] = useState(data.teamMembers[0]?.id || '');
+  const [memberId, setMemberId] = useState('') // không chọn sẵn ai;
   const [from, setFrom] = useState(() => mondayOf(todayDate()));
   const [to, setTo] = useState(todayDate);
   const [rows, setRows] = useState({}); // theo ngày, giữ lại khi đổi khoảng
@@ -37,6 +37,7 @@ export default function LogForm({ onSaved }) {
 
   const submit = (ev) => {
     ev.preventDefault();
+    if (!memberId) return status.error('Choose who these emails belong to.');
     if (!filled.length) return status.error('Enter at least one email.');
     const stamp = Date.now();
     const logs = filled.reduce((all, row) => addLog(all, {
@@ -48,7 +49,7 @@ export default function LogForm({ onSaved }) {
 
   return (
     <FormRow onSubmit={submit}>
-      <Field label="Who"><Select value={memberId} onChange={(e) => setMemberId(e.target.value)} options={data.teamMembers.map((m) => [m.id, m.name])} /></Field>
+      <Field label="Who"><Select required placeholder="Select who…" value={memberId} onChange={(e) => setMemberId(e.target.value)} options={data.teamMembers.map((m) => [m.id, m.name])} /></Field>
       <Field label="From date"><DateInput required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       <Field label="To date"><DateInput required min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       <p className="basis-full text-[13px] text-muted">
