@@ -1,7 +1,7 @@
 import { str } from './text.js';
 import { parseDate, normDateTime } from './dates.js';
 import { parseRecords } from './records.js';
-import { PERFORMANCE_OPTIONS, REVIEWS } from './format.js';
+import { CLIENT_TYPES, PERFORMANCE_OPTIONS, REVIEWS } from './format.js';
 
 // ---------- Rút gọn từng loại record ----------
 export function parseEmployees(text) {
@@ -22,6 +22,7 @@ export function parseEmployees(text) {
       else if (r[id] === true || (r.approved === true && !newItem)) record[id] = true;
     }
     if (Array.isArray(r.languages)) record.languages = r.languages.map(str).filter(Boolean);
+    if (Array.isArray(r.clientTypes)) record.clientTypes = CLIENT_TYPES.filter((t) => r.clientTypes.map(str).includes(t));
     records.push(record);
   });
   return { records, errors };

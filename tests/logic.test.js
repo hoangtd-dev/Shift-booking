@@ -131,6 +131,7 @@ const rated = { ...sched, performance: 'consistent', performanceReviewed: '2026-
 assert.equal(F.withPerformance(rated, 'consistent'), rated); // không đổi thì giữ nguyên xác nhận
 assert.equal(F.withPerformance(rated, 'developing').performanceReviewed, undefined); // đổi mức thì phải xác nhận lại
 assert.equal(F.withPerformance(rated, '').performance, undefined);
+assert.deepStrictEqual(PE({ clientTypes: ['NDIS', 'x', 'Aged Care'] }).clientTypes, ['NDIS', 'Aged Care']); assert.equal(PE({}).clientTypes, undefined);
 assert.equal(PE({ performance: 'bogus' }).performance, undefined); assert.equal(PE({ performance: 'outstanding' }).performance, 'outstanding');
 console.log('review OK');
 
