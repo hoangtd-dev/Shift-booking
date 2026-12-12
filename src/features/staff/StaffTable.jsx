@@ -6,6 +6,7 @@ import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Select } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
+import BadgeList from '../../components/ui/BadgeList.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
@@ -68,9 +69,7 @@ export default function StaffTable({ status, filters }) {
           return <ToggleGroup variant="pill" options={CLIENT_TYPES.map((t) => [t, t])} selected={draft.clientTypes}
             onChange={(clientTypes) => change({ clientTypes })} />;
         }
-        return e.clientTypes?.length
-          ? <div className="flex flex-wrap gap-1.5">{e.clientTypes.map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}</div>
-          : '—';
+        return <BadgeList items={e.clientTypes} />;
       },
     },
     {
@@ -81,9 +80,7 @@ export default function StaffTable({ status, filters }) {
           return <ToggleGroup variant="pill" options={SERVICE_TYPES.map((t) => [t, t])} selected={draft.serviceTypes}
             onChange={(serviceTypes) => change({ serviceTypes })} />;
         }
-        return e.serviceTypes?.length
-          ? <div className="flex flex-wrap gap-1.5">{e.serviceTypes.map((t) => <Badge key={t} tone="neutral">{t}</Badge>)}</div>
-          : '—';
+        return <BadgeList items={e.serviceTypes} />;
       },
     },
     {
@@ -102,9 +99,7 @@ export default function StaffTable({ status, filters }) {
           return <ToggleGroup variant="pill" options={LANGUAGES.map((l) => [l, l])} selected={draft.languages}
             onChange={(languages) => change({ languages })} />;
         }
-        return e.languages?.length
-          ? <div className="flex flex-wrap gap-1.5">{e.languages.map((l) => <Badge key={l} tone="brand">{l}</Badge>)}</div>
-          : '—';
+        return <BadgeList items={e.languages} tone="brand" />;
       },
     },
     { id: 'updatedBy', header: 'Updated by', cell: (e) => e.updatedBy || '—' },

@@ -9,8 +9,8 @@ const TONES = {
   bad: 'bg-bad/10 text-bad',
 };
 
-export default function Badge({ tone = 'neutral', className, children }) {
-  return <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES[tone], className)}>{children}</span>;
+export default function Badge({ tone = 'neutral', className, children, ...rest }) {
+  return <span className={cn('inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold', TONES[tone], className)} {...rest}>{children}</span>;
 }
 
 // Đã duyệt thì không hiện gì.
