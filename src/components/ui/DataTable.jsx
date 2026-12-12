@@ -20,7 +20,7 @@ export default function DataTable({ columns, rows, rowKey, groupOf, expand, alig
           <tr>
             {expand && <th className="w-10 border-b border-line max-[800px]:hidden"><span className="sr-only">Expand</span></th>}
             {columns.map((c, i) => (
-              <th key={c.header} className={cn(c.sticky && [STICKY[c.sticky], 'bg-surface-3'], 'border-b border-line px-3.5 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-muted',
+              <th key={c.header} className={cn(c.sticky && [STICKY[c.sticky], 'bg-surface'], 'border-b border-line px-3.5 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-muted',
                 alignLast && i === columns.length - 1 && 'text-right')}>
                 {c.header}
               </th>
@@ -52,7 +52,7 @@ export default function DataTable({ columns, rows, rowKey, groupOf, expand, alig
                     </td>
                   )}
                   {columns.map((c, i) => (
-                    <td key={c.header} className={cn(c.sticky && [STICKY[c.sticky], 'bg-surface-2 group-hover:bg-surface-3'], 'px-3.5 py-2.5 align-middle max-[800px]:flex max-[800px]:items-center max-[800px]:gap-2.5 max-[800px]:py-1 max-[800px]:text-left',
+                    <td key={c.header} className={cn(c.sticky && [STICKY[c.sticky], 'bg-surface'], 'px-3.5 py-2.5 align-middle max-[800px]:flex max-[800px]:items-center max-[800px]:gap-2.5 max-[800px]:py-1 max-[800px]:text-left',
                       alignLast && i === columns.length - 1 && 'text-right')}>
                       {i > 0 && <span className="hidden w-21 flex-none text-xs text-muted max-[800px]:block">{c.header}</span>}
                       {c.cell(row)}
