@@ -4,11 +4,10 @@ import { useState } from 'react';
 import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { Select } from '../../components/ui/Field.jsx';
+import { MultiSelect, Select } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import BadgeList from '../../components/ui/BadgeList.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
-import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
 import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, withPerformance, hoursText, labelOf, typeOf } from '../../lib/format.js';
@@ -66,8 +65,7 @@ export default function StaffTable({ status, filters }) {
       header: 'Client type',
       cell: (e) => {
         if (editing(e)) {
-          return <ToggleGroup variant="pill" options={CLIENT_TYPES.map((t) => [t, t])} selected={draft.clientTypes}
-            onChange={(clientTypes) => change({ clientTypes })} />;
+          return <MultiSelect aria-label="Client type" options={CLIENT_TYPES.map((t) => [t, t])} selected={draft.clientTypes} onChange={(clientTypes) => change({ clientTypes })} />;
         }
         return <BadgeList items={e.clientTypes} />;
       },
@@ -77,8 +75,7 @@ export default function StaffTable({ status, filters }) {
       header: 'Service type',
       cell: (e) => {
         if (editing(e)) {
-          return <ToggleGroup variant="pill" options={SERVICE_TYPES.map((t) => [t, t])} selected={draft.serviceTypes}
-            onChange={(serviceTypes) => change({ serviceTypes })} />;
+          return <MultiSelect aria-label="Service type" options={SERVICE_TYPES.map((t) => [t, t])} selected={draft.serviceTypes} onChange={(serviceTypes) => change({ serviceTypes })} />;
         }
         return <BadgeList items={e.serviceTypes} />;
       },
@@ -96,8 +93,7 @@ export default function StaffTable({ status, filters }) {
       header: 'Languages',
       cell: (e) => {
         if (editing(e)) {
-          return <ToggleGroup variant="pill" options={LANGUAGES.map((l) => [l, l])} selected={draft.languages}
-            onChange={(languages) => change({ languages })} />;
+          return <MultiSelect aria-label="Languages" options={LANGUAGES.map((l) => [l, l])} selected={draft.languages} onChange={(languages) => change({ languages })} />;
         }
         return <BadgeList items={e.languages} tone="brand" />;
       },

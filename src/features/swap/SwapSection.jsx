@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { Checkbox, Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
+import { Checkbox, Field, FormRow, Input, Select, TimeInput } from '../../components/ui/Field.jsx';
 import { Warning } from '../../components/ui/Notice.jsx';
 import { minutes, toMinutes } from '../../lib/dates.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
@@ -59,8 +59,8 @@ export default function SwapSection({ employee }) {
           <Checkbox label="Client allows a time change" checked={form.flex} onChange={(flex) => change({ flex })} />
           {form.flex && (
             <>
-              <Field label="Earliest start"><Input type="time" value={form.from} onChange={(e) => change({ from: e.target.value })} /></Field>
-              <Field label="Latest finish"><Input type="time" value={form.to} onChange={(e) => change({ to: e.target.value })} /></Field>
+              <Field label="Earliest start"><TimeInput value={form.from} onChange={(e) => change({ from: e.target.value })} /></Field>
+              <Field label="Latest finish"><TimeInput value={form.to} onChange={(e) => change({ to: e.target.value })} /></Field>
             </>
           )}
           <Button type="submit" variant="primary">Suggest</Button>

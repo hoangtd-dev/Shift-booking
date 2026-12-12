@@ -1,7 +1,7 @@
 import Modal from '../../components/ui/Modal.jsx';
 import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
-import { Field, FormRow, Input, Select } from '../../components/ui/Field.jsx';
+import { Field, FormRow, Input, Select, TimeInput } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { addDays } from '../../lib/dates.js';
 import { sortedNames } from '../../lib/employees.js';
@@ -50,8 +50,8 @@ export default function AddShiftForm({ onAdded, defaultWho = '' }) {
         <FormRow onSubmit={submit}>
           <Field label="Staff member"><Select required {...bind('who')} value={who} options={names.map((n) => [n, n])} /></Field>
           <Field label="Day"><Select {...bind('day')} options={DAYS.map((d, i) => [i, d])} /></Field>
-          <Field label="Start"><Input type="time" required {...bind('start')} /></Field>
-          <Field label="End"><Input type="time" required {...bind('end')} /></Field>
+          <Field label="Start"><TimeInput required {...bind('start')} /></Field>
+          <Field label="End"><TimeInput required {...bind('end')} /></Field>
           <Field label="Address or suburb"><Input required {...bind('address')} /></Field>
           <Field label="Type"><Input {...bind('type')} /></Field>
           <Field label="Repeats"><Select {...bind('frequency')} options={FREQUENCY_OPTIONS} /></Field>

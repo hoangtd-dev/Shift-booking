@@ -1,4 +1,5 @@
 import Card from '../../components/ui/Card.jsx';
+import { Select } from '../../components/ui/Field.jsx';
 import { COVERAGE_FROM, COVERAGE_TO } from '../../lib/overview.js';
 import { DAYS } from '../../lib/format.js';
 
@@ -9,13 +10,10 @@ const pad = (h) => String(h).padStart(2, '0');
 export default function CoverageGrid({ cells, staff, regions, region, onRegion, onPick }) {
   return (
     <Card title={`Coverage this week${region ? ` · ${region}` : ''}`}>
-      <label className="mb-3 flex items-center gap-2 text-[13px] text-muted">Area
-        <select value={region} onChange={(e) => onRegion(e.target.value)} className="rounded-lg border border-line bg-surface px-2 py-1 text-ink">
-          <option value="">All areas</option>
-          {regions.map((r) => <option key={r} value={r}>{r}</option>)}
-        </select>
+      <div className="mb-3 flex items-center gap-2 text-[13px] text-muted">Area
+        <Select aria-label="Area" value={region} onChange={(e) => onRegion(e.target.value)} options={[['', 'All areas'], ...regions.map((r) => [r, r])]} />
         <span>{staff} staff</span>
-      </label>
+      </div>
       <p className="mb-3 text-[13px] text-muted">Staff free for the whole hour. Darker = more people; 0 = nobody. Click a cell to search that hour.</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] border-separate border-spacing-0.5 text-center text-xs">

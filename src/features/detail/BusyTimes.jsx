@@ -5,7 +5,7 @@ import Button from '../../components/ui/Button.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { Checkbox, Field, FormRow, Input } from '../../components/ui/Field.jsx';
+import { Checkbox, Field, FormRow, Input, TimeInput } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { DAYS } from '../../lib/format.js';
@@ -67,8 +67,8 @@ export default function BusyTimes({ employee }) {
         <FormRow onSubmit={submit}>
           <ToggleGroup legend="Busy on" className="basis-full" options={DAYS.map((d, i) => [i, d])}
             selected={form.days} onChange={(days) => change({ days })} />
-          <Field label="From"><Input type="time" required readOnly={form.all} value={form.start} onChange={(e) => change({ start: e.target.value })} /></Field>
-          <Field label="To"><Input type="time" required readOnly={form.all} value={form.end} onChange={(e) => change({ end: e.target.value })} /></Field>
+          <Field label="From"><TimeInput required readOnly={form.all} value={form.start} onChange={(e) => change({ start: e.target.value })} /></Field>
+          <Field label="To"><TimeInput required readOnly={form.all} value={form.end} onChange={(e) => change({ end: e.target.value })} /></Field>
           <Checkbox label="All day" checked={form.all} onChange={(all) => change({ all, start: all ? '00:00' : '', end: all ? '00:00' : '' })} />
           <Field label="Note"><Input value={form.note} onChange={(e) => change({ note: e.target.value })} /></Field>
           <Button type="submit" variant="primary">Add busy time</Button>

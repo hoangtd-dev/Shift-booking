@@ -21,12 +21,9 @@ export const Checkbox = ({ label, checked, onChange, disabled }) => (
 
 export const Input = ({ className, ...props }) => <input type="text" className={cn(CONTROL, className)} {...props} />;
 
-export const Select = ({ options, className, children, ...props }) => (
-  <select className={cn(CONTROL, className)} {...props}>
-    {children}
-    {options && options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-  </select>
-);
+export { default as Select } from './Select.jsx';
+export { default as TimeInput } from './TimeInput.jsx';
+export { default as MultiSelect } from './MultiSelect.jsx';
 
 export const Textarea = (props) => (
   <textarea className={cn(CONTROL, 'mb-2.5 min-h-30 w-full resize-y font-mono text-[12.5px]')} {...props} />

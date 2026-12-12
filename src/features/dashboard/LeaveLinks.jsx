@@ -32,10 +32,8 @@ export default function LeaveLinks({ value, onChange, entryId, taken: elsewhere 
 
   return (
     <div className="flex flex-col gap-1.5">
-      <Select aria-label="Link a staff leave" value="" onChange={(e) => add(e.target.value)}>
-        <option value="">{open.length ? 'Link a staff leave…' : 'No unhandled leave (add it in the Leave tab)'}</option>
-        {open.map((h) => <option key={leaveKey(h)} value={leaveKey(h)}>{label(h)}</option>)}
-      </Select>
+      <Select aria-label="Link a staff leave" value="" onChange={(e) => add(e.target.value)}
+        options={[['', open.length ? 'Link a staff leave…' : 'No unhandled leave (add it in the Leave tab)'], ...open.map((h) => [leaveKey(h), label(h)])]} />
       <div className="flex flex-wrap gap-1.5">
         {links.map((h) => chip(leaveKey(h), label(h), () => change(links.filter((x) => x !== h))))}
       </div>
