@@ -1,5 +1,5 @@
 import { str } from './text.js';
-import { stripStreetNumber } from './address.js';
+import { isPaidTravel, stripStreetNumber } from './address.js';
 import { typesOfRecord } from './shiftProfile.js';
 import { parseDate, normDateTime } from './dates.js';
 import { parseRecords } from './records.js';
@@ -60,9 +60,10 @@ export function parseShifts(text) {
     };
     // loại khách / dịch vụ lấy từ mọi ca không bị huỷ, kể cả ca không lặp lại (ca đó không được lưu vào lịch)
     if (!/cancel/i.test(shift.statusLabel)) {
-      const types = typesOfRecord(r, start, end);
+      const types = typesOfRecord(isPaidTravel(r) ? { ...r, clientType: 'Travel paid' } : r, start, end);
       if (types.clientTypes.length || types.serviceTypes.length) shift.eventResources.forEach((x) => profiles.push({ name: x.userFullName, ...types }));
     }
+    if (isPaidTravel(r)) Object.assign(shift, { clientType: 'Travel paid', swap: 'possible' });
     if (FREQUENCIES.includes(str(r.frequency))) shift.frequency = str(r.frequency);
     if (r.swap === 'possible') shift.swap = 'possible'; // mặc định impossible, không cần lưu
     // CSV có thể ghi mỗi nhân viên của cùng 1 ca trên 1 dòng

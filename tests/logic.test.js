@@ -224,3 +224,14 @@ const AD = await import('../src/lib/address.js');
   assert.equal(AD.stripStreetNumber(f('Unit 2/8 Hill Rd, Ryde NSW 2112')), 'Hill Rd, Ryde NSW 2112');
   console.log('address OK');
 }
+
+// Not Billable / Paid Travel => Travel paid (cả dữ liệu cũ)
+{
+  const old = { id: 1, clientType: 'Not Billable', eventScheduleAddress: 'A St' };
+  const keep = { id: 2, clientType: 'NDIS', eventScheduleAddress: 'A St' };
+  const [a, b] = AD.cleanShifts([old, keep]);
+  assert.deepStrictEqual([a.clientType, a.swap, b === keep], ['Travel paid', 'possible', true]);
+  assert.equal(AD.cleanShifts([a])[0], a); // đã đổi rồi thì không đổi nữa
+  assert.equal(AD.isPaidTravel({ clientType: 'NDIS', eventScheduleType: 'Paid Travel' }), true);
+  console.log('travel OK');
+}
