@@ -5,6 +5,7 @@ import { FileInput, Select, Textarea } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { mergeEmployees, mergeHolidays, mergeShifts } from '../../lib/merge.js';
 import { parseEmployees, parseHolidays, parseShifts } from '../../lib/parsers.js';
+import { applyProfiles } from '../../lib/shiftProfile.js';
 import { useData } from '../../state/DataContext.jsx';
 
 const KINDS = {
@@ -32,8 +33,10 @@ export default function PasteImport() {
       const parsed = spec.parse(text);
       if (!parsed.records.length) return status.error(`No valid ${spec.label.toLowerCase()} found.${parsed.errors[0] ? ' ' + parsed.errors[0] : ''}`);
       const { list, added, updated } = spec.merge(data[spec.key], parsed.records);
-      if (!commit({ [spec.key]: list })) return;
-      const notes = [parsed.errors.length && `${parsed.errors.length} line(s) skipped`, parsed.skippedIds?.length && `${parsed.skippedIds.length} shift(s) ignored (not recurring or wrong status)`].filter(Boolean);
+      // dán ca thì cập nhật luôn Client type / Service type của nhân viên có tên trong đó
+      const typed = kind === 'shifts' ? applyProfiles(data.employees, parsed.profiles) : null;
+      if (!commit({ [spec.key]: list, ...(typed?.changed && { employees: typed.list }) })) return;
+      const notes = [typed?.changed && `client / service types updated for ${typed.changed} staff`, parsed.errors.length && `${parsed.errors.length} line(s) skipped`, parsed.skippedIds?.length && `${parsed.skippedIds.length} shift(s) ignored (not recurring or wrong status)`].filter(Boolean);
       status.ok(`${spec.label}: ${added} added, ${updated} updated${notes.length ? ' · ' + notes.join(' · ') : ''}.`);
       setText('');
     } catch (e) {

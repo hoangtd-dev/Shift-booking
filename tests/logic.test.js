@@ -180,3 +180,22 @@ const { overviewStats, coverage } = await import('../src/lib/overview.js');
   assert.deepStrictEqual(coverage(d, D, 'Sydney - North')[0], new Array(16).fill(0)); // khu vực không có ai
   console.log('overview OK');
 }
+
+// Suy Client type / Service type từ dữ liệu ca
+const SP = await import('../src/lib/shiftProfile.js');
+{
+  const t = (r, a = '2026-12-07T09:00', b = '2026-12-07T11:00') => SP.typesOfRecord(r, a, b);
+  assert.deepStrictEqual(t({ clientType: 'NDIS', priceDescription: ['Assistance With Self-Care Activities - Standard'] }), { clientTypes: ['NDIS'], serviceTypes: ['Personal Care'] });
+  assert.deepStrictEqual(t({ clientType: 'Aged Care', priceDescription: 'Individual social support' }), { clientTypes: ['Aged Care'], serviceTypes: ['Social Support'] });
+  assert.deepStrictEqual(t({ priceDescription: 'Access Community Social and Rec' }).serviceTypes, ['Social Support']);
+  assert.deepStrictEqual(t({ priceDescription: 'General House Cleaning' }).serviceTypes, ['Domestic Assistance']);
+  assert.equal(SP.isSleepover('2026-12-07T22:00', '2026-12-08T06:00'), true);
+  assert.equal(SP.isSleepover('2026-12-07T23:00', '2026-12-08T05:00'), true);
+  assert.equal(SP.isSleepover('2026-12-07T21:00', '2026-12-08T07:00'), true);
+  assert.equal(SP.isSleepover('2026-12-07T20:00', '2026-12-07T23:00'), false);
+  assert.equal(SP.isSleepover('2026-12-07T06:00', '2026-12-07T14:00'), false);
+  const people = [{ userName: 'A x', firstName: 'A', lastName: 'x', serviceTypes: ['Sleepover'] }, { userName: 'B x', firstName: 'B', lastName: 'x' }];
+  const got = SP.applyProfiles(people, [{ name: 'A x', clientTypes: ['NDIS'], serviceTypes: ['Personal Care'] }]);
+  assert.deepStrictEqual([got.changed, got.list[0].serviceTypes, got.list[0].clientTypes, got.list[1]], [1, ['Personal Care', 'Sleepover'], ['NDIS'], people[1]]);
+  console.log('shift profile OK');
+}

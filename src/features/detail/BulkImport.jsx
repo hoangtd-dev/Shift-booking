@@ -7,6 +7,7 @@ import { useLoading } from '../../components/ui/Loading.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { importShiftsFor } from '../../lib/merge.js';
 import { parseShifts } from '../../lib/parsers.js';
+import { applyProfiles } from '../../lib/shiftProfile.js';
 import { useData } from '../../state/DataContext.jsx';
 
 export default function BulkImport({ employee }) {
@@ -38,8 +39,10 @@ export default function BulkImport({ employee }) {
       if (replaced && !remove) return status.error(`${employee.userName} already has shifts. Bulk import deletes the old ones, so only admin can do it.`);
       if (replaced && !confirm(`Replace ${replaced} existing shift(s) of ${employee.userName} with ${saved} new one(s)?`)) return;
       const employees = data.employees.map((x) => (x === employee ? { ...x, approved: undefined, scheduleReviewed: undefined } /* lịch đổi: duyệt lại mục schedule */ : x));
-      if (commit({ shifts: list, employees })) {
-        status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s).`);
+      const current = employees[data.employees.indexOf(employee)];
+      const typed = applyProfiles(employees, parsed.profiles, current);
+      if (commit({ shifts: list, employees: typed.list })) {
+        status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s)${typed.changed ? ' · client / service types updated' : ''}.`);
         setText('');
       }
     } catch (e) {

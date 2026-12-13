@@ -1,4 +1,5 @@
 import { str } from './text.js';
+import { typesOfRecord } from './shiftProfile.js';
 import { parseDate, normDateTime } from './dates.js';
 import { parseRecords } from './records.js';
 import { CLIENT_TYPES, SERVICE_TYPES, PERFORMANCE_OPTIONS, REVIEWS } from './format.js';
@@ -37,7 +38,7 @@ const STATUSES = ['published', 'cancelled', 'approved', 'invoiced'];
 export const isWanted = (s) => STATUSES.includes(str(s.statusLabel).toLowerCase()) && s.isRecurred === true;
 
 export function parseShifts(text) {
-  const byId = new Map(), errors = [], skippedIds = new Set();
+  const byId = new Map(), errors = [], skippedIds = new Set(), profiles = [];
   parseRecords(text, 'eventListDetails').forEach((r, i) => {
     const id = str(r && r.id);
     const start = normDateTime(r && r.originalShiftStart);
@@ -56,6 +57,11 @@ export function parseShifts(text) {
       eventResources: resources.filter(Boolean).map((userFullName) => ({ userFullName })),
       eventScheduleAddress: str(r.eventScheduleAddress),
     };
+    // loại khách / dịch vụ lấy từ mọi ca không bị huỷ, kể cả ca không lặp lại (ca đó không được lưu vào lịch)
+    if (!/cancel/i.test(shift.statusLabel)) {
+      const types = typesOfRecord(r, start, end);
+      if (types.clientTypes.length || types.serviceTypes.length) shift.eventResources.forEach((x) => profiles.push({ name: x.userFullName, ...types }));
+    }
     if (FREQUENCIES.includes(str(r.frequency))) shift.frequency = str(r.frequency);
     if (r.swap === 'possible') shift.swap = 'possible'; // mặc định impossible, không cần lưu
     // CSV có thể ghi mỗi nhân viên của cùng 1 ca trên 1 dòng
@@ -72,7 +78,7 @@ export function parseShifts(text) {
     skippedIds.delete(String(shift.id));
     byId.set(String(shift.id), shift);
   });
-  return { records: [...byId.values()], errors, skippedIds: [...skippedIds] };
+  return { records: [...byId.values()], errors, skippedIds: [...skippedIds], profiles };
 }
 
 export function parseHolidays(text) {
