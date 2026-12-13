@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useSession } from '../auth/SessionContext.jsx';
 import Button from '../components/ui/Button.jsx';
 import { api } from '../lib/api.js';
+import { cleanShifts } from '../lib/address.js';
 import { KEYS, normalise } from './storage.js';
 
 const DataContext = createContext(null);
@@ -18,6 +19,11 @@ function readCache(username) {
   };
   const raw = {};
   for (const key of KEYS) raw[key] = read(key);
+  // bản lưu cũ trên máy còn số nhà: làm sạch luôn, không đợi Sync
+  if (Array.isArray(raw.shifts)) {
+    raw.shifts = cleanShifts(raw.shifts);
+    try { localStorage.setItem(cacheKey(username, 'shifts'), JSON.stringify(raw.shifts)); } catch { /* đầy bộ nhớ: lần Sync sau sẽ ghi đè */ }
+  }
   return { synced: Boolean(read('lastSync')), raw, settings: read('settings') || EMPTY_SETTINGS, lastSync: read('lastSync') || '' };
 }
 
@@ -78,7 +84,9 @@ export function DataProvider({ children }) {
   }, [cache, sync]);
 
   // Cập nhật giao diện và local ngay, lưu lên server ở nền. Lưu server lỗi thì báo để người dùng Sync lại
-  const commit = useCallback((changes) => {
+  const commit = useCallback((input) => {
+    // mọi đường ghi (thêm tay, nhập, khôi phục) đều không lưu số nhà
+    const changes = input.shifts ? { ...input, shifts: cleanShifts(input.shifts) } : input;
     for (const [key, list] of Object.entries(changes)) store(key, list);
     setData((old) => ({ ...old, ...changes }));
     pending.current += 1;

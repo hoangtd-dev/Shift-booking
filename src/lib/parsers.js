@@ -1,4 +1,5 @@
 import { str } from './text.js';
+import { stripStreetNumber } from './address.js';
 import { typesOfRecord } from './shiftProfile.js';
 import { parseDate, normDateTime } from './dates.js';
 import { parseRecords } from './records.js';
@@ -55,7 +56,7 @@ export function parseShifts(text) {
       clientType: str(r.clientType),
       isRecurred: r.isRecurred === true || str(r.isRecurred).toLowerCase() === 'true',
       eventResources: resources.filter(Boolean).map((userFullName) => ({ userFullName })),
-      eventScheduleAddress: str(r.eventScheduleAddress),
+      eventScheduleAddress: stripStreetNumber(str(r.eventScheduleAddress)),
     };
     // loại khách / dịch vụ lấy từ mọi ca không bị huỷ, kể cả ca không lặp lại (ca đó không được lưu vào lịch)
     if (!/cancel/i.test(shift.statusLabel)) {

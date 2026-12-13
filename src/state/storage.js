@@ -1,3 +1,4 @@
+import { cleanShifts } from '../lib/address.js';
 import { parseLogs, parseMembers } from '../lib/workload.js';
 import { parseDocuments } from '../lib/documents.js';
 import { isWanted, parseEmployees, parseHolidays, parseShifts } from '../lib/parsers.js';
@@ -12,7 +13,7 @@ export function normalise(raw) {
   const data = {};
   for (const key of KEYS) data[key] = Array.isArray(raw[key]) ? raw[key] : [];
   data.documents = parseDocuments(data.documents); // bản cũ: thêm type, bỏ sub-category
-  data.shifts = data.shifts.filter(isWanted); // gỡ các ca không thỏa điều kiện
+  data.shifts = cleanShifts(data.shifts.filter(isWanted)); // gỡ các ca không thỏa điều kiện, bỏ số nhà
   return data;
 }
 

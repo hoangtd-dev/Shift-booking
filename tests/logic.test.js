@@ -210,3 +210,17 @@ const MG = await import('../src/lib/merge.js');
   assert.equal(MG.detectFrequency([two[0]])[0].frequency, undefined); // 1 tuần: không đoán
   console.log('fortnight import OK');
 }
+
+// Địa chỉ chỉ lưu tới tên đường
+const AD = await import('../src/lib/address.js');
+{
+  const f = AD.stripStreetNumber;
+  assert.equal(f('15 matheson ave, mount pritchard, nsw 2170'), 'matheson ave, mount pritchard, nsw 2170');
+  for (const a of ['15A Smith St', '3/15 Smith St', '15-17 Smith St', 'Unit 3, 15 Smith St', 'U3/15 Smith St', 'Lot 5 Smith St', '3, 15 Smith St', 'No. 15 Smith St']) assert.equal(f(a), 'Smith St', a);
+  assert.equal(f('matheson ave, mount pritchard, nsw 2170'), 'matheson ave, mount pritchard, nsw 2170');
+  assert.equal(f('2nd Ave, Parramatta NSW 2150'), '2nd Ave, Parramatta NSW 2150');
+  assert.equal(f('Cabramatta, 2166'), 'Cabramatta, 2166');
+  assert.equal(f(''), '');
+  assert.equal(AD.stripStreetNumber(f('Unit 2/8 Hill Rd, Ryde NSW 2112')), 'Hill Rd, Ryde NSW 2112');
+  console.log('address OK');
+}
