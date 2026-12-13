@@ -33,7 +33,7 @@ export default function BulkImport({ employee }) {
   const run = async () => {
     try {
       const parsed = await loading.run('Processing shifts…', () => parseShifts(text));
-      const { list, saved, replaced } = importShiftsFor(data, employee, parsed);
+      const { list, saved, replaced, fortnightly } = importShiftsFor(data, employee, parsed);
       // không có ca hợp lệ thì không xóa gì, tránh dán nhầm làm mất lịch
       if (!saved) return status.error(`No valid shifts for ${employee.userName}. The current roster is unchanged.`);
       if (replaced && !remove) return status.error(`${employee.userName} already has shifts. Bulk import deletes the old ones, so only admin can do it.`);
@@ -42,7 +42,7 @@ export default function BulkImport({ employee }) {
       const current = employees[data.employees.indexOf(employee)];
       const typed = applyProfiles(employees, parsed.profiles, current);
       if (commit({ shifts: list, employees: typed.list })) {
-        status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s)${typed.changed ? ' · client / service types updated' : ''}.`);
+        status.ok(`Replaced the roster of ${employee.userName}: ${saved} shift(s)${fortnightly ? ` · ${fortnightly} marked fortnightly` : ''}${typed.changed ? ' · client / service types updated' : ''}.`);
         setText('');
       }
     } catch (e) {
@@ -52,7 +52,7 @@ export default function BulkImport({ employee }) {
 
   return (
     <Card title="Bulk import shifts">
-      <p className="mb-2.5 text-[13px] text-muted"><strong>Replaces all existing shifts</strong> of this staff member. Only recurring shifts with status Published, Cancelled, Approved or Invoiced are taken.</p>
+      <p className="mb-2.5 text-[13px] text-muted"><strong>Replaces all existing shifts</strong> of this staff member. Only recurring shifts with status Published, Cancelled, Approved or Invoiced are taken. With two weeks of data, a shift found in only one of them is marked fortnightly.</p>
       <Textarea aria-label="Shift data (JSON or CSV)" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <FileInput onChange={upload} />

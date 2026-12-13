@@ -199,3 +199,14 @@ const SP = await import('../src/lib/shiftProfile.js');
   assert.deepStrictEqual([got.changed, got.list[0].serviceTypes, got.list[0].clientTypes, got.list[1]], [1, ['Personal Care', 'Sleepover'], ['NDIS'], people[1]]);
   console.log('shift profile OK');
 }
+
+// Bulk import 2 tuần: ca chỉ có ở 1 tuần là fortnightly
+const MG = await import('../src/lib/merge.js');
+{
+  const mk = (id, d, extra = {}) => ({ id, originalShiftStart: `${d}T09:00`, originalShiftEnd: `${d}T11:00`, eventScheduleAddress: 'A', eventResources: [{ userFullName: 'A x' }], ...extra });
+  const two = [mk(1, '2026-12-07'), mk(2, '2026-12-08'), mk(3, '2026-12-15'), mk(4, '2026-12-16', { eventScheduleAddress: 'B' }), mk(5, '2026-12-09', { eventScheduleAddress: 'B' })];
+  assert.deepStrictEqual(MG.detectFrequency([two[0], two[1], two[2]]).map((s) => s.frequency), ['fortnightly', 'weekly', 'weekly']);
+  assert.deepStrictEqual(MG.detectFrequency(two).map((s) => s.frequency), ['fortnightly', 'weekly', 'weekly', 'weekly', 'weekly']);
+  assert.equal(MG.detectFrequency([two[0]])[0].frequency, undefined); // 1 tuần: không đoán
+  console.log('fortnight import OK');
+}
