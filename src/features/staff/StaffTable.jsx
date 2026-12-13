@@ -11,7 +11,7 @@ import CopyButton from '../../components/ui/CopyButton.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, withPerformance, hoursText, labelOf, typeOf } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, hoursText, labelOf, typeOf } from '../../lib/format.js';
 import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -35,7 +35,7 @@ export default function StaffTable({ status, filters }) {
   const save = (employee) => {
     const { name, ...changes } = draft;
     setDraft(null);
-    if (commit({ employees: data.employees.map((x) => (x === employee ? withPerformance({ ...x, ...changes, performance: x.performance }, changes.performance) : x)) })) status.ok(`Saved ${name}.`);
+    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes, performance: changes.performance || undefined } : x)) })) status.ok(`Saved ${name}.`);
   };
 
   const columns = [

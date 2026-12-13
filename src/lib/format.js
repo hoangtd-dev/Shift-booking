@@ -7,10 +7,6 @@ export const TYPE_OPTIONS = [['casual', 'Casual'], ['part-time', 'Part-time'], [
 export const GENDER_OPTIONS = [['female', 'Female'], ['male', 'Male']];
 export const PERFORMANCE_OPTIONS = [['outstanding', 'Outstanding'], ['consistent', 'Consistent'], ['developing', 'Developing']];
 export const PERFORMANCE_TONE = { outstanding: 'ok', consistent: 'brand', developing: 'warn' };
-// Đổi mức performance thì phải xác nhận lại. Chưa chọn = không lưu trường này.
-export const withPerformance = (e, value) => (
-  (e.performance || '') === (value || '') ? e : { ...e, performance: value || undefined, performanceReviewed: undefined }
-);
 export const CLIENT_TYPES = ['NDIS', 'Aged Care']; // một staff có thể phục vụ một hoặc nhiều loại
 export const SERVICE_TYPES = ['Personal Care', 'Domestic Assistance', 'Social Support', 'Sleepover']; // một staff có thể làm một hoặc nhiều loại
 export const LANGUAGES = ['Vietnamese', 'English', 'Cambodia', 'Chinese'];
@@ -26,12 +22,14 @@ export const REVIEWS = [
   { id: 'scheduleReviewed', label: 'Current schedule review' },
   { id: 'languageReviewed', label: 'Speaking language review', auto: (e) => (e.languages || []).length > 0, autoNote: 'Speaking language is filled in' },
   { id: 'busyReviewed', label: 'Personal busy time check', auto: (e) => (e.unavailable || []).length > 0, autoNote: 'Busy time is filled in' },
-  // phải chọn mức performance rồi mới xác nhận được; bản approved:true cũ không tính là đã xác nhận mục này
-  { id: 'performanceReviewed', label: 'Performance confirmed', needs: (e) => Boolean(e.performance), needsNote: 'Choose a performance rating first', newItem: true },
+  // onlyAuto: chỉ xong khi đang có dữ liệu (xoá dữ liệu thì thành chưa xong), không đánh dấu tay được
+  { id: 'performanceReviewed', label: 'Performance confirmed', auto: (e) => Boolean(e.performance), autoNote: 'Performance is filled in', onlyAuto: true },
+  { id: 'clientTypeReviewed', label: 'Client type', auto: (e) => (e.clientTypes || []).length > 0, autoNote: 'Client type is filled in', onlyAuto: true },
+  { id: 'serviceTypeReviewed', label: 'Service type', auto: (e) => (e.serviceTypes || []).length > 0, autoNote: 'Service type is filled in', onlyAuto: true },
 ];
 export const isAuto = (e, r) => Boolean(r.auto?.(e));
 // Giá trị của một mục: ngày / true nếu xong, '' nếu chưa
-export const reviewValue = (e, r) => e[r.id] || (isAuto(e, r) ? true : '');
+export const reviewValue = (e, r) => (!r.onlyAuto && e[r.id]) || (isAuto(e, r) ? true : '');
 // Số mục đã xong / tổng, và phần trăm
 export const reviewProgress = (e) => {
   const done = REVIEWS.filter((r) => reviewValue(e, r)).length;

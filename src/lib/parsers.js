@@ -17,9 +17,10 @@ export function parseEmployees(text) {
     if (str(r.gender)) record.gender = str(r.gender);
     if (PERFORMANCE_OPTIONS.some(([v]) => v === str(r.performance))) record.performance = str(r.performance);
     // bản cũ chỉ có approved: true, tương đương đã duyệt cả hai mục
-    for (const { id, newItem } of REVIEWS) {
+    for (const { id, onlyAuto } of REVIEWS) {
+      if (onlyAuto) continue; // tính từ dữ liệu, không lưu
       if (str(r[id])) record[id] = str(r[id]);
-      else if (r[id] === true || (r.approved === true && !newItem)) record[id] = true;
+      else if (r[id] === true || r.approved === true) record[id] = true;
     }
     if (Array.isArray(r.languages)) record.languages = r.languages.map(str).filter(Boolean);
     if (Array.isArray(r.clientTypes)) record.clientTypes = CLIENT_TYPES.filter((t) => r.clientTypes.map(str).includes(t));

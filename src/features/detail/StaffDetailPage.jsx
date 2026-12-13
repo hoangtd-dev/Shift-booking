@@ -6,6 +6,7 @@ import Card, { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
 import { awardReport } from '../../lib/award.js';
+import ProfileCard from './ProfileCard.jsx';
 import { REVIEWS, reviewValue, updatedWhenOf } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
 import { projectWeek } from '../../lib/recurrence.js';
@@ -87,6 +88,7 @@ export default function StaffDetailPage() {
         <div>
           {section === 'overview' && (
             <>
+              <ProfileCard employee={employee} />
               <Summary employee={employee} shiftsFor={shiftsFor} simulated={!!sim} />
             </>
           )}
