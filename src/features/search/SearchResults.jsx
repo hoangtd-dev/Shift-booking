@@ -9,6 +9,7 @@ import { geo, sydneySuburb } from '../../lib/sydney.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import PossibleSwaps from './PossibleSwaps.jsx';
+import { NO_FILTER, matchesFilters } from '../staff/StaffFilters.jsx';
 import { searchStaff, searchSwaps } from './searchStaff.js';
 
 export default function SearchResults({ end }) {
@@ -23,8 +24,11 @@ export default function SearchResults({ end }) {
   const found = area ? sydneySuburb(area) : null;
   const target = found ? geo(`${found[0]} NSW ${found[1]}`) : null;
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
-  const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, languages, target });
-  const swaps = search.swap ? searchSwaps(view, { week, days, start, end, gender, languages, target }) : null;
+  // bộ lọc nhân viên giống trang Staff (giới tính và ngôn ngữ đã xử lý riêng ở trên)
+  const { name, type, clientType, serviceType, performance, pending } = search;
+  const match = (e) => matchesFilters(e, { ...NO_FILTER, name, type, clientType, serviceType, performance, pending });
+  const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, languages, target, match });
+  const swaps = search.swap ? searchSwaps(view, { week, days, start, end, gender, languages, target, match }) : null;
 
   const dayCell = (free, d) => {
     if (!free.has(d)) return <span className="text-muted">—</span>;

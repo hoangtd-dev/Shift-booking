@@ -7,6 +7,7 @@ import DataTable from '../../components/ui/DataTable.jsx';
 import { MultiSelect, Select } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import BadgeList from '../../components/ui/BadgeList.jsx';
+import CopyButton from '../../components/ui/CopyButton.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
@@ -42,9 +43,12 @@ export default function StaffTable({ status, filters }) {
       header: 'Staff member',
       sticky: 'left',
       cell: (e) => (
-        <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
-          <strong>{e.userName}</strong><PendingBadge employee={e} /><span className="text-muted">›</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
+            <strong>{e.userName}</strong><PendingBadge employee={e} /><span className="text-muted">›</span>
+          </button>
+          <CopyButton text={e.userName} />
+        </div>
       ),
     },
     {

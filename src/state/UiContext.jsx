@@ -10,7 +10,9 @@ import { useData } from './DataContext.jsx';
 const UiContext = createContext(null);
 export const useUi = () => useContext(UiContext);
 
-const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [], swap: false };
+const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [], swap: false,
+  name: '', type: '', clientType: '', serviceType: '', performance: '', pending: '' }; // hàng cuối: bộ lọc nhân viên như ở trang Staff
+const STAFF_KEYS = ['name', 'type', 'clientType', 'serviceType', 'performance', 'pending'];
 const SLUGS = { dashboard: 'workload' }; // tab -> đường dẫn (mặc định giống id)
 const TABS = ['overview', 'documents', 'dashboard', 'search', 'schedule', 'staff', 'leave', 'regions', 'award', 'settings'];
 const tabOf = (slug) => TABS.find((t) => (SLUGS[t] || t) === slug);
@@ -29,6 +31,7 @@ function parse(url, home, admin) {
     days: q.getAll('day').map(Number).filter((n) => n >= 0 && n <= 6),
     start: q.get('start') || '', hours: q.get('hours') || '', gender: q.get('gender') || '', area: q.get('area') || '',
     languages: q.getAll('lang'), swap: q.get('swap') === '1',
+    ...Object.fromEntries(STAFF_KEYS.map((k) => [k, q.get(k) || ''])),
   };
   const searched = tab === 'search' && JSON.stringify(search) !== JSON.stringify(EMPTY_SEARCH); // link có điều kiện thì chạy luôn
   return { tab, detailName, weekDate: DATE.test(q.get('week') || '') ? q.get('week') : todayDate(), search, searched };
@@ -40,7 +43,7 @@ function build({ tab, detailName, weekDate, search }) {
   if (weekDate !== todayDate()) q.set('week', weekDate);
   if (tab === 'search') {
     search.days.forEach((d) => q.append('day', d));
-    for (const k of ['start', 'hours', 'gender', 'area']) if (search[k]) q.set(k, search[k]);
+    for (const k of ['start', 'hours', 'gender', 'area', ...STAFF_KEYS]) if (search[k]) q.set(k, search[k]);
     search.languages.forEach((l) => q.append('lang', l));
     if (search.swap) q.set('swap', '1');
   }

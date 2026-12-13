@@ -12,8 +12,8 @@ export function endTime(start, hours) {
 
 /* Phần Swap shift, tách riêng với phần trên: ai chỉ rảnh nếu dời các ca possible của họ.
    Ít ca phải dời trước, rồi gần suburb, rồi nhiều ngày làm được hơn. */
-export function searchSwaps(view, { week, days, start, end, gender, languages = [], target }) {
-  const wanted = (e) => (!gender || genderOf(e) === gender)
+export function searchSwaps(view, { week, days, start, end, gender, languages = [], target, match = () => true }) {
+  const wanted = (e) => match(e) && (!gender || genderOf(e) === gender)
     && (!languages.length || languages.some((l) => e.languages?.includes(l)));
   const people = new Map(); // nhân viên -> thứ -> các ca cần dời
   for (const day of days) {
@@ -36,10 +36,10 @@ export function searchSwaps(view, { week, days, start, end, gender, languages = 
 }
 
 /* Sắp xếp: ca gần nhất trước, rồi gần suburb, rồi nhiều ngày rảnh. Ai rảnh ít nhất một trong các thứ đã chọn (và nói ít nhất một trong các ngôn ngữ đã chọn, nếu có chọn); gần nhất đứng trước, rồi nhiều ngày rảnh hơn. */
-export function searchStaff(view, { week, days, start, end, gender, languages = [], target }) {
+export function searchStaff(view, { week, days, start, end, gender, languages = [], target, match = () => true }) {
   const people = new Map(); // nhân viên -> các thứ rảnh
   const onLeave = new Map();
-  const wanted = (e) => (!gender || genderOf(e) === gender)
+  const wanted = (e) => match(e) && (!gender || genderOf(e) === gender)
     && (!languages.length || languages.some((l) => e.languages?.includes(l)));
   for (const day of days) {
     const res = findAvailable(view, { date: addDays(week, day), start, end });
