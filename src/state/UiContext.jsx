@@ -92,6 +92,8 @@ export function UiProvider({ children }) {
     },
     search,
     searched,
+    // xoá mọi điều kiện và kết quả, tuần cần tìm quay về hôm nay
+    resetSearch: () => patch({ search: EMPTY_SEARCH, searched: false, weekDate: todayDate() }),
     setSearched: (on) => patch({ searched: on }),
     // đổi điều kiện thì ẩn kết quả cũ để tránh đọc nhầm
     changeSearch: (changes) => setState((old) => ({ ...old, search: { ...old.search, ...changes }, searched: false })),

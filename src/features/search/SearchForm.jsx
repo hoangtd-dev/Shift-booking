@@ -9,7 +9,7 @@ import { useUi } from '../../state/UiContext.jsx';
 const ALL = ['', 'All'];
 
 export default function SearchForm({ end }) {
-  const { search, changeSearch, setSearched, weekDate, pickWeek } = useUi();
+  const { search, changeSearch, setSearched, weekDate, pickWeek, resetSearch } = useUi();
   const bind = (key) => ({ value: search[key], onChange: (e) => changeSearch({ [key]: e.target.value }) });
   return (
     <Card>
@@ -32,8 +32,9 @@ export default function SearchForm({ end }) {
         <Field label="Week needed (pick any day)">
           <DateInput weekRow required value={weekDate} onChange={(e) => { pickWeek(e.target.value); setSearched(false); }} />
         </Field>
-        <Checkbox label="Swap shift (also look for staff who can move a “possible” shift)" checked={search.swap} onChange={(swap) => changeSearch({ swap })} />
+        <Checkbox label="Swap shift" checked={search.swap} onChange={(swap) => changeSearch({ swap })} />
         <Button type="submit" variant="primary">Search</Button>
+        <Button type="button" onClick={resetSearch}>Reset</Button>
       </FormRow>
     </Card>
   );
