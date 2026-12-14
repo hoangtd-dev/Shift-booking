@@ -20,6 +20,7 @@ function Tile({ label, value, note, tone = 'ok', onClick }) {
 
 // Ô số liệu của tuần; admin thấy đủ, staff không thấy ô Staff. Bấm để sang trang chi tiết.
 export default function KpiTiles({ stats, admin, go }) {
+  const breach = stats.warned.filter((r) => r.issues.some((i) => i.level === 'high')).length;
   return (
     <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
       {admin && <Tile label="Staff" value={stats.staff} note="in the staff list" onClick={() => go('staff')} />}
@@ -28,8 +29,8 @@ export default function KpiTiles({ stats, admin, go }) {
       <Tile label="Shifts this week" value={stats.shifts} note={hoursText(stats.hours)} onClick={() => go('schedule')} />
       <Tile label="On leave" value={stats.onLeave} note="staff this week" onClick={() => go('leave')} />
       <Tile label={`${HEAVY_HOURS} h or more`} value={stats.workload.length} note="staff this week" />
-      <Tile label="Award warnings" value={stats.warned.length} tone={stats.hasHigh ? 'bad' : stats.warned.length ? 'warn' : 'ok'}
-        note={stats.hasHigh ? 'includes breaches' : stats.warned.length ? 'to check' : 'none'} onClick={() => go('award')} />
+      <Tile label="Award warnings" note={stats.warned.length ? 'staff: breach · check' : 'none'} onClick={() => go('award')}
+        value={stats.warned.length ? <><span className="text-bad">{breach}</span><span className="px-2 text-muted">·</span><span className="text-warn">{stats.warned.length - breach}</span></> : 0} />
     </div>
   );
 }

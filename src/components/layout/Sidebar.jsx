@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import Icon from '../ui/Icon.jsx';
+import IssueBadges from '../ui/IssueBadges.jsx';
 
 
 /* Thanh điều hướng cố định bên trái. Hai chế độ: chữ + icon, hoặc chỉ icon (di chuột để xem tên). */
@@ -16,9 +17,7 @@ function Item({ icon, label, active, collapsed, badge, onClick, disabled, hint }
         active ? 'bg-brand text-white' : 'text-muted hover:bg-surface-3 hover:text-ink')}>
       <Icon name={icon} />
       {!collapsed && <span className="flex-1 truncate">{label}</span>}
-      {badge > 0 && (collapsed
-        ? <span className="absolute right-1 top-1 min-w-4 rounded-full bg-bad px-1 text-center text-[10px] font-bold leading-4 text-white">{badge}</span>
-        : <span className="inline-block min-w-4.5 rounded-full bg-bad px-1 text-center text-[11px] font-bold text-white">{badge}</span>)}
+      {badge && <IssueBadges {...badge} unit="staff" className={collapsed ? 'absolute -top-0.5 right-0 flex-col gap-0.5' : ''} />}
       {collapsed && (
         <span role="tooltip" className="pointer-events-none absolute left-full z-30 ml-2 hidden whitespace-nowrap rounded-md bg-ink px-2.5 py-1 text-xs font-medium text-bg group-hover:block group-focus-visible:block">
           {label}{hint && <span className="block font-normal opacity-80">{hint}</span>}
@@ -34,7 +33,12 @@ export default function Sidebar({ tabs, onLogout }) {
   const { tab, setTab, week } = useUi();
   const [collapsed, setCollapsed] = useState(() => settings.prefs.sidebarCollapsed ?? true);
   useLayoutEffect(() => { document.documentElement.style.setProperty('--sidebar', collapsed ? '4rem' : '15rem'); }, [collapsed]);
-  const warnings = useMemo(() => awardReport(data, week).filter((r) => r.issues.length).length, [data, week]);
+  // đếm theo người: có ít nhất 1 breach thì tính đỏ, chỉ có check thì tính vàng
+  const warnings = useMemo(() => {
+    const people = awardReport(data, week).filter((r) => r.issues.length);
+    const breach = people.filter((r) => r.issues.some((i) => i.level === 'high')).length;
+    return { breach, check: people.length - breach };
+  }, [data, week]);
   const current = tab === 'detail' ? 'staff' : tab;
   const toggle = () => setCollapsed((old) => { savePrefs({ sidebarCollapsed: !old }); return !old; });
   const [dark, setDark] = useState(() => settings.prefs.theme === 'dark');
@@ -59,7 +63,7 @@ export default function Sidebar({ tabs, onLogout }) {
       <nav aria-label="Main" className="flex flex-1 flex-col gap-0.5">
         {tabs.map(([id, label, , icon]) => (
           <Item key={id} icon={icon} label={label} collapsed={collapsed} active={current === id}
-            badge={id === 'award' ? warnings : 0} onClick={() => setTab(id)} />
+            badge={id === 'award' ? warnings : null} onClick={() => setTab(id)} />
         ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-line pt-2">

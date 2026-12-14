@@ -6,6 +6,7 @@ import Card, { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
 import { awardReport } from '../../lib/award.js';
+import IssueBadges from '../../components/ui/IssueBadges.jsx';
 import ProfileCard from './ProfileCard.jsx';
 import { REVIEWS, reviewValue, updatedWhenOf } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
@@ -78,8 +79,8 @@ export default function StaffDetailPage() {
                 className={cn('rounded-lg px-3 py-2 text-left whitespace-nowrap', section === id ? 'bg-brand/15 font-semibold text-brand-text' : 'hover:bg-surface-2')}>
                 {label}
                 {id === 'approval' && todo > 0 && <Badge tone="warn" className="ml-2">{todo}</Badge>}
-                {id === 'overview' && issues.length > 0 && (
-                  <Badge tone={issues.some((i) => i.level === 'high') ? 'bad' : 'warn'} className="ml-2" title="SCHADS issues this week">{issues.length}</Badge>
+                {id === 'overview' && (
+                  <IssueBadges className="ml-2" breach={issues.filter((i) => i.level === 'high').length} check={issues.filter((i) => i.level !== 'high').length} />
                 )}
               </button>
             ))}

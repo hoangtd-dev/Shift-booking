@@ -12,6 +12,10 @@ export const COVERAGE_TO = 22; // giờ kết thúc (không gồm)
 export const HEAVY_HOURS = 36; // liệt kê người làm từ mức này trở lên
 export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
 
+// Người làm từ `from` giờ trở lên, nhiều giờ đứng trước; `hours` là số giờ theo kỳ đang xét
+const heavy = (report, key, from) => report.filter((r) => r[key] >= from)
+  .map((r) => ({ employee: r.employee, hours: r[key] })).sort((a, b) => b.hours - a.hours);
+
 /* Số liệu tổng quan của một tuần. Hàm thuần: chỉ đọc dữ liệu, không lưu gì. */
 export function overviewStats(data, week) {
   const match = buildMatcher(data.employees);
@@ -35,8 +39,8 @@ export function overviewStats(data, week) {
     hours,
     onLeave: onLeave.size,
     warned,
-    hasHigh: warned.some((r) => r.issues.some((i) => i.level === 'high')),
-    workload: report.filter((r) => r.total >= HEAVY_HOURS).sort((a, b) => b.total - a.total),
+    workload: heavy(report, 'total', HEAVY_HOURS),
+    workloadFortnight: heavy(report, 'fortnight', HEAVY_HOURS * 2), // tuần đang chọn + tuần kế tiếp
   };
 }
 
