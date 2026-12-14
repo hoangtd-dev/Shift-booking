@@ -32,15 +32,19 @@ export function checkAward(data, shifts, monday) {
     const add = (rule, level, text) => issues.push({ rule, level, text });
     const mine = times.get(employee).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
 
-    // gộp ca chồng / nối tiếp thành khoảng làm việc liên tục
+    // gộp ca chồng / cách nhau ngắn thành 1 khoảng (không tính là broken shift).
+    // Mỗi khoảng [bắt đầu, kết thúc, số phút làm]: giờ làm chỉ tính thời gian ca, không tính khoảng nghỉ (đoạn chồng tính 1 lần)
     const periods = [];
     for (const [a, b] of mine) {
       const last = periods[periods.length - 1];
       if (last && a < last[1]) {
         if (a >= start && a < end) add('overlap', 'high', `${dayName(a)}: two shifts overlap.`);
+        last[2] += Math.max(0, b - last[1]);
         last[1] = Math.max(last[1], b);
-      } else if (last && a - last[1] <= MEAL_GAP) last[1] = Math.max(last[1], b);
-      else periods.push([a, b]);
+      } else if (last && a - last[1] <= MEAL_GAP) {
+        last[1] = Math.max(last[1], b);
+        last[2] += b - a;
+      } else periods.push([a, b, b - a]);
     }
     // các khoảng bắt đầu cùng ngày là một ca (nhiều khoảng = broken shift)
     const days = [];
@@ -51,16 +55,31 @@ export function checkAward(data, shifts, monday) {
       else days.push({ key, parts: [p] });
     }
 
+    /* Ca tối thiểu 2 giờ, xét theo chuỗi ca liền sát nhau (không có khoảng trống nào):
+       cả chuỗi dưới 2 giờ -> vi phạm; chuỗi đủ 2 giờ nhưng có ca lẻ dưới 2 giờ -> chỉ cảnh báo. */
+    const blocks = [];
+    for (const [a, b] of mine) {
+      const last = blocks[blocks.length - 1];
+      if (last && a <= last[1]) {
+        last[1] = Math.max(last[1], b);
+        last[2] = Math.min(last[2], b - a);
+      } else blocks.push([a, b, b - a]); // [bắt đầu, kết thúc, ca ngắn nhất trong chuỗi]
+    }
+    for (const [a, b, shortest] of blocks) {
+      if (a < start || a >= end) continue;
+      if (b - a < 120) add('minimum', 'high', `${dayName(a)}: only ${hours(b - a)} of work in a row, under the 2 hour minimum.`);
+      else if (shortest < 120) add('minimum', 'medium', `${dayName(a)}: a shift of ${hours(shortest)}, covered by a back-to-back shift.`);
+    }
+
     let total = 0, broken = 0, worked = new Set();
     days.forEach((d, i) => {
       const first = d.parts[0][0], last = d.parts[d.parts.length - 1][1];
       if (first < start || first >= end) return;
       const name = dayName(first);
-      const work = d.parts.reduce((n, [a, b]) => n + b - a, 0);
+      const work = d.parts.reduce((n, p) => n + p[2], 0);
       total += work;
       for (const [a, b] of d.parts) {
         for (let t = Math.floor(a / 1440); t <= Math.floor((b - 1) / 1440); t++) worked.add(t);
-        if (b - a < 120) add('minimum', 'medium', `${name}: a work period of only ${hours(b - a)}; a 2 hour minimum must still be paid (part-time/casual).`);
       }
       const limit = type === 'full-time' ? 8 : 10;
       if (work > limit * 60) {

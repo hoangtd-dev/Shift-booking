@@ -235,3 +235,23 @@ const AD = await import('../src/lib/address.js');
   assert.equal(AD.isPaidTravel({ clientType: 'NDIS', eventScheduleType: 'Paid Travel' }), true);
   console.log('travel OK');
 }
+
+// Giờ làm chỉ tính thời gian ca; span của broken shift tính từ ca đầu tới ca cuối
+const AW = await import('../src/lib/award.js');
+{
+  const D = '2026-12-07';
+  const mk = (s, e) => ({ originalShiftStart: `${D}T${s}`, originalShiftEnd: `${D}T${e}`, statusLabel: 'Published', eventResources: [{ userFullName: 'A x' }] });
+  const d = { employees: [{ userName: 'A x', firstName: 'A', lastName: 'x' }], holidays: [] };
+  const run = (list) => AW.checkAward(d, list, D)[0];
+  const tue = run([mk('06:45', '08:45'), mk('09:00', '11:00'), mk('11:45', '13:45'), mk('14:15', '16:15'), mk('16:45', '18:45')]);
+  assert.equal(tue.total, 10); assert.equal(tue.broken, 0); assert.equal(tue.issues.some((i) => i.rule === 'daily'), false);
+  assert.equal(run([mk('06:00', '08:00'), mk('19:00', '21:00')]).issues.some((i) => i.rule === 'span'), true); // span 15 giờ dù chỉ làm 4 giờ
+  assert.equal(run([mk('09:00', '11:00'), mk('10:00', '12:00')]).total, 3); // đoạn chồng tính 1 lần
+  const short = (list) => run(list).issues.filter((i) => i.rule === 'minimum').map((i) => i.level);
+  assert.deepStrictEqual(short([mk('09:00', '10:00')]), ['high']);
+  assert.deepStrictEqual(short([mk('09:00', '10:00'), mk('10:00', '11:00')]), ['medium']);
+  assert.deepStrictEqual(short([mk('09:00', '10:00'), mk('10:15', '12:15')]), ['high']);
+  assert.deepStrictEqual(short([mk('09:00', '09:45'), mk('09:45', '10:30')]), ['high']);
+  assert.deepStrictEqual(short([mk('09:00', '11:00'), mk('11:00', '13:00')]), []);
+  console.log('working time OK');
+}
