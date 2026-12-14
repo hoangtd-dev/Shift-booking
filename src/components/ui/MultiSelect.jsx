@@ -5,7 +5,7 @@ import Popup, { Chevron, TRIGGER } from './Popup.jsx';
 
 /* Ô chọn nhiều giá trị. options [[value, nhãn]], selected [value], onChange([value]) giữ đúng thứ tự của options.
    Ô hiện các lựa chọn dạng badge (tối đa 2 + "+N"); bấm để mở danh sách có tích chọn. */
-export default function MultiSelect({ legend, options, selected, onChange, placeholder = 'None', className, 'aria-label': ariaLabel }) {
+export default function MultiSelect({ legend, options, selected, onChange, placeholder = 'None', block, className, 'aria-label': ariaLabel }) {
   const id = useId();
   const anchor = useRef(null);
   const [open, setOpen] = useState(false);
@@ -24,7 +24,7 @@ export default function MultiSelect({ legend, options, selected, onChange, place
   return (
     <div className={cn('min-w-0', className)}>
       {legend && <div id={`${id}-legend`} className="mb-1.5 text-xs font-medium text-muted">{legend}</div>}
-      <div className="relative inline-block max-w-full min-w-44 align-top">
+      <div className={cn('relative max-w-full min-w-44 align-top', block ? 'block' : 'inline-block')}>
         <button ref={anchor} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
           aria-labelledby={legend ? `${id}-legend` : undefined} aria-label={legend ? undefined : ariaLabel}
           aria-activedescendant={open ? `${id}-${active}` : undefined} onClick={() => setOpen((o) => !o)} onKeyDown={key} className={TRIGGER}>

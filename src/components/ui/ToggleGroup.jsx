@@ -3,6 +3,7 @@ import { RequiredProbe } from './Popup.jsx';
 
 const VARIANTS = {
   day: { box: 'grid grid-cols-7 gap-2 max-[800px]:grid-cols-4', item: 'rounded-[10px] bg-surface-2 py-2.5 text-center text-[13.5px]' },
+  compact: { box: 'flex flex-wrap gap-1.5', item: 'min-w-16 rounded-[10px] bg-surface-2 px-3 py-2 text-center text-[13.5px]' },
   pill: { box: 'flex flex-wrap gap-1.5', item: 'rounded-full px-3 py-1 text-xs' },
 };
 
