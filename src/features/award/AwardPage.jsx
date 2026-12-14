@@ -41,7 +41,7 @@ const details = (r) => (
 
 export default function AwardPage() {
   const { data } = useData();
-  const { week, pickWeek } = useUi();
+  const { week, pickWeek, weekDate } = useUi();
   const results = awardReport(data, week).filter((r) => r.issues.length)
     .sort((a, b) => high(b) - high(a) || b.issues.length - a.issues.length);
   return (
@@ -54,7 +54,7 @@ export default function AwardPage() {
             <a className="text-brand-text underline" href="https://awards.fairwork.gov.au/MA000100.html" target="_blank" rel="noreferrer">View Award MA000100</a>
           </p>
         </div>
-        <WeekInput week={week} onPick={pickWeek} />
+        <WeekInput date={weekDate} onPick={pickWeek} />
       </Toolbar>
       {results.length ? <DataTable columns={columns} rows={results} rowKey={(r) => r.employee.userName} expand={details} alignLast={false} /> : <Empty>No issues found this week.</Empty>}
     </>

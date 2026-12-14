@@ -35,7 +35,7 @@ const SECTIONS = [
 
 export default function StaffDetailPage() {
   const { data } = useData();
-  const { week, pickWeek, detailName, setTab } = useUi();
+  const { week, pickWeek, detailName, setTab, weekDate } = useUi();
   const { pasteImport } = useCan('staff');
   const [section, setSection] = useState('overview');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
@@ -60,7 +60,7 @@ export default function StaffDetailPage() {
           {employee.updatedBy && <span className="text-[13px] text-muted">Last updated by {employee.updatedBy} · {updatedWhenOf(employee)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <WeekInput week={week} onPick={pickWeek} />
+          <WeekInput date={weekDate} onPick={pickWeek} />
           {back}
         </div>
       </Toolbar>

@@ -78,8 +78,9 @@ export const FileInput = (props) => (
     {...props} />
 );
 
-export const WeekInput = ({ week, onPick }) => (
+// Hiện đúng ngày đang chọn (mặc định hôm nay); lịch tô cả tuần chứa ngày đó
+export const WeekInput = ({ date, onPick }) => (
   <label className="flex items-center gap-2 text-[13px] text-muted">
-    Week <DateInput weekRow required value={week} onChange={(e) => onPick(e.target.value)} />
+    Week <DateInput weekRow required value={date} onChange={(e) => onPick(e.target.value)} />
   </label>
 );

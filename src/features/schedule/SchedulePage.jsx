@@ -18,7 +18,7 @@ import { useDeleteShift } from './useDeleteShift.js';
 export default function SchedulePage({ active }) {
   const { data } = useData();
   const { edit, remove } = useCan('schedule');
-  const { week, pickWeek, setTab, changeSearch } = useUi();
+  const { week, pickWeek, setTab, changeSearch, weekDate } = useUi();
   const [choice, setChoice] = useState(null); // null = người đầu tiên, '' = tất cả
   const [term, setTerm] = useState('');
   const [asTable, setAsTable] = useState(false);
@@ -47,7 +47,7 @@ export default function SchedulePage({ active }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <WeekInput week={week} onPick={pickWeek} />
+            <WeekInput date={weekDate} onPick={pickWeek} />
             <Button onClick={() => { setChoice(''); setTerm(''); pickWeek(todayDate()); }}>Clear filter</Button>
             <Button onClick={() => setAsTable(!asTable)}>{asTable ? 'Calendar view' : 'Table view'}</Button>
           </div>

@@ -16,7 +16,7 @@ import WorkloadBars from './WorkloadBars.jsx';
 
 export default function OverviewPage({ active }) {
   const { data } = useData();
-  const { week, pickWeek, setTab, openDetail, changeSearch } = useUi();
+  const { week, pickWeek, setTab, openDetail, changeSearch, weekDate } = useUi();
   const admin = useCan('dashboard').view;
   // chỉ tính khi đang xem trang (các trang luôn được giữ trong bộ nhớ)
   const stats = useMemo(() => (active ? overviewStats(data, week) : null), [active, data, week]);
@@ -37,7 +37,7 @@ export default function OverviewPage({ active }) {
       <Toolbar>
         <h2>Overview</h2>
         <div className="flex flex-wrap items-center gap-3">
-          <WeekInput week={week} onPick={pickWeek} />
+          <WeekInput date={weekDate} onPick={pickWeek} />
           <Button onClick={() => pickWeek(todayDate())}>This week</Button>
         </div>
       </Toolbar>

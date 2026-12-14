@@ -9,7 +9,7 @@ import { isCancelled } from './shifts.js';
 
 export const COVERAGE_FROM = 6; // giờ đầu tiên của lưới độ phủ
 export const COVERAGE_TO = 22; // giờ kết thúc (không gồm)
-export const HEAVY_HOURS = 36; // liệt kê người làm từ mức này trở lên
+export const HEAVY_HOURS = 35; // liệt kê người làm từ mức này trở lên
 export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
 
 // Người làm từ `from` giờ trở lên, nhiều giờ đứng trước; `hours` là số giờ theo kỳ đang xét
