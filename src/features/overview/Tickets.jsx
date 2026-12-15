@@ -14,6 +14,7 @@ import { useData } from '../../state/DataContext.jsx';
 const REASONS = {
   'shift-removed': { tone: 'bad', label: 'Shift permanently removed' },
   'shift-added': { tone: 'brand', label: 'New shift added' },
+  'shift-updated': { tone: 'warn', label: 'Shift permanently updated' },
 };
 const empty = () => ({ staff: '', reason: '', effectiveDate: todayDate() });
 
