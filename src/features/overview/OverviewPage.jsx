@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
 import { groupByRegion, UNKNOWN_REGION } from '../../lib/regions.js';
+import { api } from '../../lib/api.js';
 import { todayDate } from '../../lib/format.js';
 import { coverage, overviewStats } from '../../lib/overview.js';
 import { useData } from '../../state/DataContext.jsx';
@@ -20,7 +21,10 @@ export default function OverviewPage({ active }) {
   const { week, pickWeek, setTab, openDetail, changeSearch, weekDate } = useUi();
   const admin = useCan('dashboard').view;
   // chỉ tính khi đang xem trang (các trang luôn được giữ trong bộ nhớ)
-  const stats = useMemo(() => (active ? overviewStats(data, week) : null), [active, data, week]);
+  // flag và giờ đã import (mọi role đọc được), tải lại mỗi lần mở Overview
+  const [overtime, setOvertime] = useState(null);
+  useEffect(() => { if (active) api('/api/overtime').then(setOvertime).catch(() => setOvertime(null)); }, [active]);
+  const stats = useMemo(() => (active ? overviewStats(data, week, overtime) : null), [active, data, week, overtime]);
   const [region, setRegion] = useState('');
   const groups = useMemo(() => (active ? groupByRegion(data).filter((g) => g.region !== UNKNOWN_REGION) : []), [active, data]);
   const cells = useMemo(() => (active && admin ? coverage(data, week, region) : null), [active, admin, data, week, region]);

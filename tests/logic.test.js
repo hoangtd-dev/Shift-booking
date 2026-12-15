@@ -279,3 +279,15 @@ const OT = await import('../src/lib/overtime.js');
   assert.equal(OT.compare(got, null, 'A x').change, null);
   console.log('overtime OK');
 }
+
+// Overview: giờ = số lớn hơn giữa lịch và bản import; người được flag luôn hiện
+{
+  const D = '2026-12-07';
+  const d = { employees: [{ userName: 'A x', firstName: 'A', lastName: 'x' }, { userName: 'B x', firstName: 'B', lastName: 'x' }], holidays: [],
+    shifts: [{ id: 1, originalShiftStart: `${D}T09:00`, originalShiftEnd: `${D}T11:00`, statusLabel: 'Published', eventResources: [{ userFullName: 'A x' }], eventScheduleAddress: 'A' }] };
+  const ot = { flags: [{ staff: 'A x' }], periods: [{ start: D, end: '2026-12-13', hours: { 'A x': 1, 'B x': 40 } }] };
+  const rows = overviewStats(d, D, ot).workload;
+  assert.deepStrictEqual(rows.map((r) => [r.employee.userName, r.hours, r.note, r.mark]), [['B x', 40, 'imported', ''], ['A x', 2, 'schedule', '⚑']]);
+  assert.deepStrictEqual(overviewStats(d, D, null).workload, []);
+  console.log('combined hours OK');
+}

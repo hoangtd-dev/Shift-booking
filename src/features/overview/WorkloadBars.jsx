@@ -19,7 +19,7 @@ export default function WorkloadBars({ week, fortnight, open }) {
     <Card title={`Hours this ${span} (${rows.length})`}>
       <Segmented options={PERIODS} value={period} onChange={setPeriod} />
       <p className="mb-3 text-[13px] text-muted">
-        {rows.length} staff with {from} h or more. The line marks {limit} h per {span}.{double && ' Fortnight = the selected week and the next one.'}
+        {rows.length} staff: {from} h or more, plus flagged staff (⚑). Each week takes the higher of roster and imported hours. The line marks {limit} h per {span}.{double && ' Fortnight = the selected week and the next one.'}
       </p>
       <HoursList rows={rows} limit={limit} open={open} empty={`Nobody has ${from} h or more this ${span}.`} />
     </Card>

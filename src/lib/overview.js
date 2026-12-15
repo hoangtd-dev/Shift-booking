@@ -1,6 +1,7 @@
 import { awardReport } from './award.js';
 import { freeSlots } from './availability.js';
 import { addDays } from './dates.js';
+import { daysIn } from './overtime.js';
 import { inWeek, isPending, reviewProgress } from './format.js';
 import { groupByRegion } from './regions.js';
 import { buildMatcher } from './names.js';
@@ -12,12 +13,27 @@ export const COVERAGE_TO = 22; // giờ kết thúc (không gồm)
 export const HEAVY_HOURS = 35; // liệt kê người làm từ mức này trở lên
 export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
 
-// Người làm từ `from` giờ trở lên, nhiều giờ đứng trước; `hours` là số giờ theo kỳ đang xét
-const heavy = (report, key, from) => report.filter((r) => r[key] >= from)
-  .map((r) => ({ employee: r.employee, hours: r[key] })).sort((a, b) => b.hours - a.hours);
+/* Giờ của từng người trong 1 hoặc 2 tuần. Mỗi tuần lấy số lớn hơn giữa giờ theo lịch và giờ đã import ở trang Overtime.
+   Hiện người từ mốc giờ trở lên, và mọi người được flag (⚑). `overtime` = null (vai trò không được xem) thì chỉ theo lịch. */
+function workload(report, week, overtime, weeks) {
+  const imported = [week, addDays(week, 7)].slice(0, weeks)
+    .map((start) => overtime?.periods.find((p) => p.start === start && daysIn(p) === 7));
+  const flagged = new Set(overtime?.flags.map((f) => f.staff));
+  return report.map((r) => {
+    const name = r.employee.userName;
+    const plan = [r.total, r.fortnight - r.total];
+    let used = false;
+    const hours = imported.reduce((sum, p, i) => {
+      const actual = p?.hours[name] || 0;
+      if (actual > plan[i]) used = true;
+      return sum + Math.max(plan[i], actual);
+    }, 0);
+    return { employee: r.employee, hours: Math.round(hours * 100) / 100, note: used ? 'imported' : 'schedule', mark: flagged.has(name) ? '⚑' : '' };
+  }).filter((r) => r.mark || r.hours >= HEAVY_HOURS * weeks).sort((a, b) => b.hours - a.hours);
+}
 
 /* Số liệu tổng quan của một tuần. Hàm thuần: chỉ đọc dữ liệu, không lưu gì. */
-export function overviewStats(data, week) {
+export function overviewStats(data, week, overtime) {
   const match = buildMatcher(data.employees);
   const shifts = withoutLeave(data, projectWeek(data.shifts, week)).filter((s) => inWeek(s, week) && !isCancelled(s));
   const hours = shifts.reduce((n, s) => n + (Date.parse(`${s.originalShiftEnd}:00Z`) - Date.parse(`${s.originalShiftStart}:00Z`)) / 3600000, 0);
@@ -39,8 +55,8 @@ export function overviewStats(data, week) {
     hours,
     onLeave: onLeave.size,
     warned,
-    workload: heavy(report, 'total', HEAVY_HOURS),
-    workloadFortnight: heavy(report, 'fortnight', HEAVY_HOURS * 2), // tuần đang chọn + tuần kế tiếp
+    workload: workload(report, week, overtime, 1),
+    workloadFortnight: workload(report, week, overtime, 2), // tuần đang chọn + tuần kế tiếp
   };
 }
 

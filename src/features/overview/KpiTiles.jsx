@@ -28,7 +28,7 @@ export default function KpiTiles({ stats, admin, go }) {
         note={stats.pending.length ? 'need review' : 'all approved'} onClick={() => go('staff')} />
       <Tile label="Shifts this week" value={stats.shifts} note={hoursText(stats.hours)} onClick={() => go('schedule')} />
       <Tile label="On leave" value={stats.onLeave} note="staff this week" onClick={() => go('leave')} />
-      <Tile label={`${HEAVY_HOURS} h or more`} value={stats.workload.length} note="staff this week" />
+      <Tile label={`${HEAVY_HOURS} h or more`} value={stats.workload.filter((r) => r.hours >= HEAVY_HOURS).length} note="staff this week" />
       <Tile label="Award warnings" note={stats.warned.length ? 'staff: breach · check' : 'none'} onClick={() => go('award')}
         value={stats.warned.length ? <><span className="text-bad">{breach}</span><span className="px-2 text-muted">·</span><span className="text-warn">{stats.warned.length - breach}</span></> : 0} />
     </div>

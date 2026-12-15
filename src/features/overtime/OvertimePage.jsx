@@ -133,7 +133,7 @@ export default function OvertimePage({ active }) {
             </Button>
           )}
         </Card>
-      ) : state && <Empty>No period imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
+      ) : state && <Empty>No week imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
 
       {superadmin && (
         <Card title="Import a week">

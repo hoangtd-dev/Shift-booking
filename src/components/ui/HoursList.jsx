@@ -1,7 +1,7 @@
 import { cn } from '../../lib/cn.js';
 import { hoursText } from '../../lib/format.js';
 
-/* Thanh giờ làm từng người (dùng ở Overview và Overtime). rows [{ employee, hours, mark? }]; vạch đứng là mốc `limit`. */
+/* Thanh giờ làm từng người (dùng ở Overview và Overtime). rows [{ employee, hours, mark?, note? }]; vạch đứng là mốc `limit`. */
 export default function HoursList({ rows, limit, open, empty }) {
   if (!rows.length) return <p className="text-[13px] text-muted">{empty}</p>;
   const max = Math.max(limit, ...rows.map((r) => r.hours)) * 1.05;
@@ -16,6 +16,7 @@ export default function HoursList({ rows, limit, open, empty }) {
               <span className="absolute inset-y-[-3px] w-px bg-ink/40" style={{ left: `${(limit / max) * 100}%` }} />
             </span>
             <span className="w-20 shrink-0 text-right text-[13px] text-muted">{hoursText(r.hours)}</span>
+            {r.note && <span className="w-16 shrink-0 text-right text-[11px] text-muted max-[800px]:hidden">{r.note}</span>}
           </button>
         </li>
       ))}
