@@ -35,9 +35,8 @@ const SECTIONS = [
 
 export default function StaffDetailPage() {
   const { data } = useData();
-  const { week, pickWeek, detailName, setTab, weekDate } = useUi();
+  const { week, pickWeek, detailName, setTab, weekDate, detailSection: section, setDetailSection: setSection } = useUi();
   const { pasteImport } = useCan('staff');
-  const [section, setSection] = useState('overview');
   const [sim, setSim] = useState(null); // lịch mô phỏng { shifts, repeat }, không bao giờ lưu
   const employee = data.employees.find((e) => e.userName === detailName);
   const todo = employee ? REVIEWS.filter((r) => !reviewValue(employee, r)).length : 0; // mục duyệt còn thiếu

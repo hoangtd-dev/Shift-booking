@@ -33,14 +33,16 @@ function parse(url, home, admin) {
     languages: q.getAll('lang'), swap: q.get('swap') === '1',
     ...Object.fromEntries(STAFF_KEYS.map((k) => [k, q.get(k) || ''])),
   };
+  const detailSection = (tab === 'detail' && q.get('section')) || 'overview';
   const searched = tab === 'search' && JSON.stringify(search) !== JSON.stringify(EMPTY_SEARCH); // link có điều kiện thì chạy luôn
-  return { tab, detailName, weekDate: DATE.test(q.get('week') || '') ? q.get('week') : todayDate(), search, searched };
+  return { tab, detailName, detailSection, weekDate: DATE.test(q.get('week') || '') ? q.get('week') : todayDate(), search, searched };
 }
 
 // state -> địa chỉ
-function build({ tab, detailName, weekDate, search }) {
+function build({ tab, detailName, detailSection, weekDate, search }) {
   const q = new URLSearchParams();
   if (weekDate !== todayDate()) q.set('week', weekDate);
+  if (tab === 'detail' && detailSection !== 'overview') q.set('section', detailSection);
   if (tab === 'search') {
     search.days.forEach((d) => q.append('day', d));
     for (const k of ['start', 'hours', 'gender', 'area', ...STAFF_KEYS]) if (search[k]) q.set(k, search[k]);
@@ -57,7 +59,7 @@ export function UiProvider({ children }) {
   // Trang mở đầu: mọi role vào Overview; chưa có dữ liệu thì vào Settings
   const home = data.employees.length ? 'overview' : 'settings';
   const [state, setState] = useState(() => parse(new URL(window.location.href), home, admin));
-  const { tab, detailName, weekDate, search, searched } = state;
+  const { tab, detailName, detailSection, weekDate, search, searched } = state;
   const patch = (changes) => setState((old) => ({ ...old, ...changes }));
   const week = mondayOf(weekDate);
 
@@ -86,8 +88,10 @@ export function UiProvider({ children }) {
     weekDate,
     pickWeek: (date) => { if (date) patch({ weekDate: date }); },
     detailName,
-    openDetail: (employee) => {
-      patch({ detailName: employee.userName, tab: 'detail' });
+    detailSection,
+    setDetailSection: (id) => patch({ detailSection: id }),
+    openDetail: (employee, section = 'overview') => {
+      patch({ detailName: employee.userName, detailSection: section, tab: 'detail' });
       window.scrollTo(0, 0);
     },
     search,

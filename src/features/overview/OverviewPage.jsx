@@ -43,7 +43,7 @@ export default function OverviewPage({ active }) {
         </div>
       </Toolbar>
       <KpiTiles stats={stats} admin={admin} go={setTab} />
-      <Tickets active={active} open={(employee) => openDetail(employee)} />
+      <Tickets active={active} open={(employee) => openDetail(employee, 'calendar')} />
       <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />
       <WorkloadBars week={stats.workload} fortnight={stats.workloadFortnight} open={(employee) => openDetail(employee)} />
       {admin && <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
