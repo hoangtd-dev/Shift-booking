@@ -68,3 +68,11 @@
 .roster-calendar.clickable .fc-daygrid-day, .roster-calendar.clickable .chip-shift { cursor: pointer; }
 .roster-calendar.clickable .fc-daygrid-day:hover { background: var(--color-surface-2); }
 .roster-calendar.clickable .chip-shift:hover { border-color: var(--color-bad); }
+
+/* Bản in báo cáo: trên màn hình ẩn; khi in chỉ in phần này */
+.print-report { display: none; }
+@media print {
+  body:has(> .print-report) > :not(.print-report) { display: none !important; }
+  body:has(> .print-report) { background: #fff !important; }
+  .print-report { display: block; color: #000; padding: 0; }
+}

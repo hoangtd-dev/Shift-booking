@@ -4,6 +4,7 @@ import DashboardPage from './features/dashboard/DashboardPage.jsx';
 import Sidebar from './components/layout/Sidebar.jsx';
 import Warnings from './components/layout/Warnings.jsx';
 import AwardPage from './features/award/AwardPage.jsx';
+import OvertimePage from './features/overtime/OvertimePage.jsx';
 import OverviewPage from './features/overview/OverviewPage.jsx';
 import SettingsPage from './features/settings/SettingsPage.jsx';
 import StaffDetailPage from './features/detail/StaffDetailPage.jsx';
@@ -17,6 +18,7 @@ import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
   ['overview', 'Overview', OverviewPage, 'overview'],
+  ['overtime', 'Overtime flags', OvertimePage, 'overtime'],
   ['documents', 'Document', DocumentsPage, 'documents'],
   ['dashboard', 'Workload', DashboardPage, 'dashboard'],
   ['search', 'Find available staff', SearchPage, 'search'],
@@ -30,7 +32,7 @@ const PAGES = [
 function Layout({ onLogout }) {
   const { tab, detailName } = useUi();
   const admin = isAdminUser(useSession().role);
-  const pages = PAGES.filter(([id]) => admin || id !== 'dashboard');
+  const pages = PAGES.filter(([id]) => admin || (id !== 'dashboard' && id !== 'overtime'));
   return (
     <>
       <Sidebar tabs={pages} onLogout={onLogout} />

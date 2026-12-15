@@ -7,6 +7,7 @@ import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar, Warning } from '../../components/ui/Notice.jsx';
 import { awardReport } from '../../lib/award.js';
 import IssueBadges from '../../components/ui/IssueBadges.jsx';
+import FlagButton from '../overtime/FlagButton.jsx';
 import ProfileCard from './ProfileCard.jsx';
 import { REVIEWS, reviewValue, updatedWhenOf } from '../../lib/format.js';
 import { shiftOwnedBy } from '../../lib/employees.js';
@@ -56,6 +57,7 @@ export default function StaffDetailPage() {
         <div className="flex items-center gap-3">
           <h2>{employee.userName}</h2>
           <PendingBadge employee={employee} />
+          <FlagButton staff={employee.userName} />
           {employee.updatedBy && <span className="text-[13px] text-muted">Last updated by {employee.updatedBy} · {updatedWhenOf(employee)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
