@@ -253,5 +253,10 @@ const AW = await import('../src/lib/award.js');
   assert.deepStrictEqual(short([mk('09:00', '10:00'), mk('10:15', '12:15')]), ['high']);
   assert.deepStrictEqual(short([mk('09:00', '09:45'), mk('09:45', '10:30')]), ['high']);
   assert.deepStrictEqual(short([mk('09:00', '11:00'), mk('11:00', '13:00')]), []);
+  const at = (s, e, address) => ({ ...mk(s, e), eventScheduleAddress: address });
+  assert.deepStrictEqual(short([at('09:00', '10:00', 'A St'), at('10:00', '11:00', 'a st')]), []); // cùng địa chỉ, liền sát
+  assert.deepStrictEqual(short([at('09:00', '10:00', 'A St'), at('10:00', '11:00', 'B St')]), ['medium']);
+  assert.deepStrictEqual(short([at('09:00', '09:45', 'A St'), at('09:45', '10:30', 'A St')]), ['high']); // tổng vẫn dưới 2 giờ
+  assert.deepStrictEqual(short([at('09:00', '10:00', 'A St'), at('10:15', '12:15', 'A St')]), ['high']); // có khoảng trống
   console.log('working time OK');
 }

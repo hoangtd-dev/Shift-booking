@@ -1,5 +1,5 @@
 import { memoByWeek } from './memo.js';
-import { buildMatcher } from './names.js';
+import { buildMatcher, normName } from './names.js';
 import { addDays, minutes, weekdayOf } from './dates.js';
 import { isCancelled } from './shifts.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
@@ -22,7 +22,7 @@ export function checkAward(data, shifts, monday) {
   const times = new Map(data.employees.map((e) => [e, []]));
   for (const s of shifts) {
     if (isCancelled(s)) continue;
-    const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)];
+    const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd), normName(s.eventScheduleAddress)];
     new Set(s.eventResources.flatMap((r) => match(r.userFullName))).forEach((e) => times.get(e).push(time));
   }
 
@@ -56,15 +56,19 @@ export function checkAward(data, shifts, monday) {
     }
 
     /* Ca tối thiểu 2 giờ, xét theo chuỗi ca liền sát nhau (không có khoảng trống nào):
-       cả chuỗi dưới 2 giờ -> vi phạm; chuỗi đủ 2 giờ nhưng có ca lẻ dưới 2 giờ -> chỉ cảnh báo. */
+       cả chuỗi dưới 2 giờ -> vi phạm; chuỗi đủ 2 giờ nhưng có ca lẻ dưới 2 giờ -> chỉ cảnh báo.
+       Ca lẻ liền sát một ca cùng địa chỉ thì coi như cùng một lần đến: không cảnh báo. */
+    const sameVisit = ([a, b, address], i) => address && mine.some(([c, d, other], j) => j !== i && other === address && c <= b && d >= a);
     const blocks = [];
-    for (const [a, b] of mine) {
+    mine.forEach((shift, i) => {
+      const [a, b] = shift;
+      const short = sameVisit(shift, i) ? Infinity : b - a;
       const last = blocks[blocks.length - 1];
       if (last && a <= last[1]) {
         last[1] = Math.max(last[1], b);
-        last[2] = Math.min(last[2], b - a);
-      } else blocks.push([a, b, b - a]); // [bắt đầu, kết thúc, ca ngắn nhất trong chuỗi]
-    }
+        last[2] = Math.min(last[2], short);
+      } else blocks.push([a, b, short]); // [bắt đầu, kết thúc, ca ngắn nhất cần lưu ý trong chuỗi]
+    });
     for (const [a, b, shortest] of blocks) {
       if (a < start || a >= end) continue;
       if (b - a < 120) add('minimum', 'high', `${dayName(a)}: only ${hours(b - a)} of work in a row, under the 2 hour minimum.`);
