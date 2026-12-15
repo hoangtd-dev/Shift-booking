@@ -12,8 +12,8 @@ import { fmtDate, todayDate, updatedWhenOf } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 
 const REASONS = {
-  'shift-removed': { tone: 'bad', bar: 'bg-bad', label: 'Shift permanently removed' },
-  'shift-added': { tone: 'brand', bar: 'bg-brand', label: 'New shift added' },
+  'shift-removed': { tone: 'bad', label: 'Shift permanently removed' },
+  'shift-added': { tone: 'brand', label: 'New shift added' },
 };
 const empty = () => ({ staff: '', reason: '', effectiveDate: todayDate() });
 
@@ -25,7 +25,6 @@ function due(date) {
   return { tone: days <= 7 ? 'warn' : 'neutral', text: `In ${days} day${days === 1 ? '' : 's'}` };
 }
 
-const initials = (name) => name.replace(/\([^)]*\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
 /* Ticket cần xử lý. Luôn đọc / ghi thẳng server (không qua bản cache) để mọi người thấy ngay ticket của nhau.
    Ai cũng thêm được, không sửa. Xoá: người tạo hoặc superadmin. Mark done: admin / superadmin. Cả hai đều xoá hẳn. */
@@ -66,7 +65,7 @@ export default function Tickets({ active, open }) {
 
   return (
     <section className="mb-4 rounded-2xl border border-line bg-surface">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-2.5">
         <div className="flex items-center gap-2.5">
           <h2>Tickets to solve</h2>
           {tickets && <span className={cn('rounded-full px-2 text-xs font-bold leading-5', list.length ? 'bg-bad text-white' : 'bg-surface-3 text-muted')}>{list.length}</span>}
@@ -77,43 +76,34 @@ export default function Tickets({ active, open }) {
         </div>
       </header>
 
-      <div className="p-4">
+      <div className="px-3 py-1.5">
         {error && !adding && <p role="alert" className="mb-3 rounded-lg bg-bad/10 px-3 py-2 text-[13px] text-bad">{error}</p>}
         {!list.length ? (
           <p className="py-4 text-center text-[13px] text-muted">{tickets ? '✓ All clear, no open tickets.' : busy ? 'Loading tickets…' : ''}</p>
         ) : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-3">
+          <ul className="divide-y divide-line">
             {list.map((t) => {
-              const reason = REASONS[t.reason] || { tone: 'neutral', bar: 'bg-line-strong', label: t.reason };
+              const reason = REASONS[t.reason] || { tone: 'neutral', label: t.reason };
               const employee = data.employees.find((e) => e.userName === t.staff);
               const when = t.effectiveDate && due(t.effectiveDate);
               const canDelete = role === 'superadmin' || t.createdByUser === username;
               return (
-                <li key={t.id} className="relative flex flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface-2 p-4 pl-5 transition hover:border-line-strong hover:shadow-md">
-                  <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1', reason.bar)} />
-                  <div className="flex items-start gap-3">
-                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-bold text-brand-text">{initials(t.staff)}</span>
-                    <div className="min-w-0 flex-1">
-                      {employee
-                        ? <button type="button" title="Open schedule" onClick={() => open(employee)} className="block max-w-full truncate text-left font-semibold hover:text-brand-text hover:underline">{t.staff} ›</button>
-                        : <strong className="block truncate">{t.staff}</strong>}
-                      <Badge tone={reason.tone} className="mt-1">{reason.label}</Badge>
-                    </div>
-                    {canDelete && <IconButton icon="delete" label={`Delete ticket for ${t.staff}`} variant="ghost" className="-mt-1 -mr-1 hover:text-bad!" disabled={busy} onClick={() => remove(t, false)} />}
-                  </div>
+                // một dòng: tên · lý do · ngày hiệu lực · người tạo · nút (màn hình hẹp thì tự xuống dòng)
+                <li key={t.id} className="flex items-center gap-3 px-2 py-1.5 hover:bg-surface-2 max-[800px]:flex-wrap">
+                  {employee
+                    ? <button type="button" title="Open schedule" onClick={() => open(employee)} className="w-48 shrink-0 truncate text-left font-semibold hover:text-brand-text hover:underline">{t.staff}</button>
+                    : <strong className="w-48 shrink-0 truncate">{t.staff}</strong>}
+                  <Badge tone={reason.tone} className="shrink-0 whitespace-nowrap">{reason.label}</Badge>
                   {when && (
-                    <div className="flex items-center justify-between gap-2">
-                      <div>
-                        <div className="text-[11px] font-semibold tracking-wide text-muted uppercase">Effective</div>
-                        <div className="font-semibold tabular-nums">{fmtDate(t.effectiveDate)}</div>
-                      </div>
-                      <Badge tone={when.tone}>{when.text}</Badge>
-                    </div>
+                    <span className="flex shrink-0 items-center gap-2 text-[13px] whitespace-nowrap tabular-nums">
+                      {fmtDate(t.effectiveDate)}<Badge tone={when.tone}>{when.text}</Badge>
+                    </span>
                   )}
-                  <footer className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-3">
-                    <span className="min-w-0 text-xs text-muted">By <strong className="text-ink">{t.createdBy}</strong><span className="block">{updatedWhenOf({ updatedAt: t.createdAt })}</span></span>
-                    {isAdminUser(role) && <Button size="sm" variant="success" disabled={busy} onClick={() => remove(t, true)}>✓ Mark done</Button>}
-                  </footer>
+                  <span className="min-w-0 flex-1 truncate text-right text-xs text-muted" title={updatedWhenOf({ updatedAt: t.createdAt })}>by {t.createdBy}</span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    {isAdminUser(role) && <IconButton icon="save" label={`Mark done: ${t.staff}`} variant="success" disabled={busy} onClick={() => remove(t, true)} />}
+                    {canDelete && <IconButton icon="delete" label={`Delete ticket for ${t.staff}`} variant="ghost" className="hover:text-bad!" disabled={busy} onClick={() => remove(t, false)} />}
+                  </span>
                 </li>
               );
             })}
