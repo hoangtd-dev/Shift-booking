@@ -11,11 +11,14 @@ import CopyButton from '../../components/ui/CopyButton.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, hoursText, labelOf, typeOf } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, hoursText, labelOf, reviewProgress, typeOf } from '../../lib/format.js';
 import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import { useDeleteEmployee } from './useDeleteEmployee.js';
+
+const SORTS = [['name', 'Sort: Name'], ['pending-desc', 'Sort: Most pending'], ['pending-asc', 'Sort: Fewest pending']];
+const pendingCount = (e) => { const { done, total } = reviewProgress(e); return total - done; };
 
 export default function StaffTable({ status, filters }) {
   const { data, commit } = useData();
@@ -25,6 +28,7 @@ export default function StaffTable({ status, filters }) {
   const [draft, setDraft] = useState(null); // chỉ sửa 1 dòng mỗi lần
   const [hidden, setHidden] = useLocalPref('staff-columns-hidden', []); // cột đang ẩn, riêng từng máy / tài khoản
 
+  const [sort, setSort] = useLocalPref('staff-sort', 'name');
   if (!data.employees.length) return <Empty>No staff yet.</Empty>;
   const report = new Map(awardReport(data, week).map((r) => [r.employee, r]));
   const editing = (e) => canEdit && draft?.name === e.userName;
@@ -45,7 +49,7 @@ export default function StaffTable({ status, filters }) {
       cell: (e) => (
         <div className="flex items-center gap-1.5">
           <button type="button" title="View details" onClick={() => openDetail(e)} className="inline-flex items-center gap-2 text-left hover:text-brand-text hover:underline">
-            <strong>{e.userName}</strong><PendingBadge employee={e} /><span className="text-muted">›</span>
+            <strong>{e.userName}</strong><PendingBadge employee={e} count /><span className="text-muted">›</span>
           </button>
           <CopyButton text={e.userName} />
         </div>
@@ -128,11 +132,17 @@ export default function StaffTable({ status, filters }) {
   ];
   const optional = columns.filter((c) => c.id);
   const shown = columns.filter((c) => !c.id || !hidden.includes(c.id));
-  const rows = data.employees.filter((e) => matchesFilters(e, filters)).sort(byName);
+  // cùng số mục còn thiếu thì xếp theo tên
+  const direction = { 'pending-desc': -1, 'pending-asc': 1 }[sort] || 0;
+  const rows = data.employees.filter((e) => matchesFilters(e, filters))
+    .sort((a, b) => direction * (pendingCount(a) - pendingCount(b)) || byName(a, b));
   if (!rows.length) return <Empty>No staff match the filters.</Empty>;
   return (
     <>
-      <div className="mb-2 flex justify-end"><ColumnPicker columns={optional.map((c) => [c.id, c.header])} hidden={hidden} onChange={setHidden} /></div>
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+        <Select aria-label="Sort staff" options={SORTS} value={sort} onChange={(e) => setSort(e.target.value)} />
+        <ColumnPicker columns={optional.map((c) => [c.id, c.header])} hidden={hidden} onChange={setHidden} />
+      </div>
       <DataTable columns={shown} rows={rows} rowKey={(e) => e.userName} />
     </>
   );

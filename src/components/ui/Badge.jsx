@@ -1,4 +1,4 @@
-import { isPending } from '../../lib/format.js';
+import { isPending, reviewProgress } from '../../lib/format.js';
 import { cn } from '../../lib/cn.js';
 
 const TONES = {
@@ -14,4 +14,12 @@ export default function Badge({ tone = 'neutral', className, children, ...rest }
 }
 
 // Đã duyệt thì không hiện gì.
-export const PendingBadge = ({ employee }) => (employee && isPending(employee) ? <Badge tone="warn" className="ml-1">Pending</Badge> : null);
+// count: chỉ hiện số mục duyệt còn thiếu (dùng trong bảng cho gọn)
+export const PendingBadge = ({ employee, count }) => {
+  if (!employee || !isPending(employee)) return null;
+  const { done, total } = reviewProgress(employee);
+  const label = `${total - done} pending item${total - done === 1 ? '' : 's'}`;
+  return count
+    ? <Badge tone="warn" className="ml-1 tabular-nums" title={label} aria-label={label}>{total - done}</Badge>
+    : <Badge tone="warn" className="ml-1">Pending</Badge>;
+};
