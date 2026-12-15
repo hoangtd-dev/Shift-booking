@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import Button from '../../components/ui/Button.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -56,7 +57,7 @@ export default function UsersCard() {
         <div className="flex justify-end gap-2">
           <Button onClick={() => rename(u)}>Rename</Button>
           <Button onClick={() => resetPassword(u)}>Reset password</Button>
-          <IconButton icon="delete" label={`Delete ${u.username}`} variant="danger" onClick={() => confirm(`Delete ${u.username}? They are signed out immediately.`) && call('DELETE', { username: u.username }, `Deleted ${u.username}.`)} />
+          <IconButton icon="delete" label={`Delete ${u.username}`} variant="danger" onClick={async () => await confirmDialog({ title: 'Delete user?', message: `Delete ${u.username}? They are signed out immediately.` }) && call('DELETE', { username: u.username }, `Deleted ${u.username}.`)} />
         </div>
       ),
     },

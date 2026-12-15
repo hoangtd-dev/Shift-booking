@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { isAdminUser, useSession } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -58,8 +59,8 @@ export default function Tickets({ active, open }) {
     ev.preventDefault();
     if (await call({ method: 'POST', body: form })) close();
   };
-  const remove = (t, done) => {
-    if (window.confirm(`${done ? 'Mark done' : 'Delete'} the ticket for ${t.staff}? It is removed permanently.`)) call({ method: 'DELETE', body: { id: t.id, done } });
+  const remove = async (t, done) => {
+    if (await confirmDialog({ title: done ? 'Mark ticket done?' : 'Delete ticket?', message: `${done ? 'Mark done' : 'Delete'} the ticket for ${t.staff}? It is removed permanently.`, confirmLabel: done ? 'Mark done' : 'Delete', variant: done ? 'primary' : 'danger' })) call({ method: 'DELETE', body: { id: t.id, done } });
   };
 
   const list = (tickets || []).slice().sort((a, b) => (a.effectiveDate || '').localeCompare(b.effectiveDate || '')); // hiệu lực sớm đứng trước

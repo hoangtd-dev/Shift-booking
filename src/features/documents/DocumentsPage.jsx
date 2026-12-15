@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
@@ -32,8 +33,8 @@ export default function DocumentsPage() {
       setEditing(null);
     }
   };
-  const remove = (doc) => {
-    if (confirm(`Delete "${doc.title}"?`)) commit({ documents: data.documents.filter((d) => d.id !== doc.id) });
+  const remove = async (doc) => {
+    if (await confirmDialog({ title: 'Delete document?', message: `Delete "${doc.title}"?` })) commit({ documents: data.documents.filter((d) => d.id !== doc.id) });
   };
   const form = editing && edit && <DocumentForm key={editing.id || 'new'} doc={editing} onSave={save} onCancel={() => setEditing(null)} />;
 

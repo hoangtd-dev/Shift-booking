@@ -121,7 +121,7 @@ export default function StaffTable({ status, filters }) {
               <IconButton icon="edit" label={`Edit ${e.userName}`} onClick={() => edit(e)} />
             </>
           )}
-          {canRemove && <IconButton icon="delete" label={`Delete ${e.userName}`} variant="danger" onClick={() => { if (remove(e)) status.ok(`Deleted ${e.userName}.`); }} />}
+          {canRemove && <IconButton icon="delete" label={`Delete ${e.userName}`} variant="danger" onClick={async () => { if (await remove(e)) status.ok(`Deleted ${e.userName}.`); }} />}
         </div>
       ),
     },

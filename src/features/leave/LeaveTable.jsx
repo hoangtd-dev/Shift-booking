@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { DateInput, Input } from '../../components/ui/Field.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { mergeHolidays } from '../../lib/merge.js';
@@ -27,8 +28,8 @@ export default function LeaveTable({ term, canEdit, canRemove, status }) {
     .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, 'vi'));
   if (!list.length) return <Empty>{data.holidays.length ? 'No matching leave.' : 'No leave records yet.'}</Empty>;
 
-  const remove = (holiday) => {
-    if (confirm(`Delete leave of ${holiday.name}?`) && commit({ holidays: data.holidays.filter((y) => y !== holiday) })) status.ok('Leave deleted.');
+  const remove = async (holiday) => {
+    if (await confirmDialog({ title: 'Delete leave?', message: `Delete leave of ${holiday.name}?` }) && commit({ holidays: data.holidays.filter((y) => y !== holiday) })) status.ok('Leave deleted.');
   };
   const editing = (x) => draft?.original === x;
   const save = () => {

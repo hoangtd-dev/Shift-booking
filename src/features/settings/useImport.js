@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { mergeYear } from '../../lib/backup.js';
 import { DATA_LABELS, fileToBackupText } from '../../lib/archive.js';
@@ -17,7 +18,7 @@ export function useImport() {
     const question = clean.year
       ? `This is the ${clean.year} backup. It replaces ${parts}; other years of leave and email data are kept. Continue?`
       : `${label}: ${parts} will be REPLACED with the file. Continue?`;
-    if (!confirm(question)) return null;
+    if (!await confirmDialog({ title: 'Replace data?', message: question.replace(' Continue?', ''), confirmLabel: 'Replace' })) return null;
     if (!commit(clean.year ? mergeYear(data, clean) : clean)) {
       commit(data); // ghi dở thì trả lại dữ liệu cũ
       throw new Error('could not save the data.');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -37,7 +38,7 @@ export default function BulkImport({ employee }) {
       // không có ca hợp lệ thì không xóa gì, tránh dán nhầm làm mất lịch
       if (!saved) return status.error(`No valid shifts for ${employee.userName}. The current roster is unchanged.`);
       if (replaced && !remove) return status.error(`${employee.userName} already has shifts. Bulk import deletes the old ones, so only admin can do it.`);
-      if (replaced && !confirm(`Replace ${replaced} existing shift(s) of ${employee.userName} with ${saved} new one(s)?`)) return;
+      if (replaced && !await confirmDialog({ title: 'Replace shifts?', message: `Replace ${replaced} existing shift(s) of ${employee.userName} with ${saved} new one(s)?`, confirmLabel: 'Replace' })) return;
       const employees = data.employees.map((x) => (x === employee ? { ...x, approved: undefined, scheduleReviewed: undefined } /* lịch đổi: duyệt lại mục schedule */ : x));
       const current = employees[data.employees.indexOf(employee)];
       const typed = applyProfiles(employees, parsed.profiles, current);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -75,7 +76,7 @@ export default function OvertimePage({ active }) {
     try {
       const { unmatched, outside, ...next } = readPeriod(data.employees, text, monday);
       if (!Object.keys(next.hours).length) return status.error('None of the names in this data match a staff member.');
-      if (periods.some((p) => p.id === `${next.start}_${next.end}`) && !window.confirm(`Replace the data of ${label(next)}?`)) return undefined;
+      if (periods.some((p) => p.id === `${next.start}_${next.end}`) && !await confirmDialog({ title: 'Replace period?', message: `Replace the data of ${label(next)}?`, confirmLabel: 'Replace' })) return undefined;
       if (!await call({ method: 'POST', body: next })) return undefined;
       setPeriodId(`${next.start}_${next.end}`);
       setText('');
@@ -128,7 +129,7 @@ export default function OvertimePage({ active }) {
           <p className="mb-3 text-[13px] text-muted">{label(period)} · imported by {period.by}. All flagged staff (⚑), plus others with {from} h or more; the line marks {limit} h.</p>
           <HoursList rows={listed} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
           {superadmin && (
-            <Button variant="danger" size="sm" className="mt-3" onClick={() => { if (window.confirm(`Delete the data of ${label(period)}?`)) call({ method: 'DELETE', body: { id: period.id } }); }}>
+            <Button variant="danger" size="sm" className="mt-3" onClick={async () => { if (await confirmDialog({ title: 'Delete period?', message: `Delete the data of ${label(period)}?` })) call({ method: 'DELETE', body: { id: period.id } }); }}>
               Delete this period
             </Button>
           )}

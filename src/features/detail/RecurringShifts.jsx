@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
@@ -27,8 +28,8 @@ export default function RecurringShifts({ employee }) {
     commit({ shifts: data.shifts.filter((s) => patternKey(s) !== key).concat({ ...shift, ...changes }) });
   };
   // Xóa cả ca lặp lại của người này; ca làm chung thì chỉ gỡ người này ra
-  const removeShift = (shift) => {
-    if (!window.confirm(`Delete the ${dayOf(shift)} ${timeRange(shift)} shift of ${employee.userName}? All its repeats are removed.`)) return;
+  const removeShift = async (shift) => {
+    if (!await confirmDialog({ title: 'Delete shift?', message: `Delete the ${dayOf(shift)} ${timeRange(shift)} shift of ${employee.userName}? All its repeats are removed.` })) return;
     const key = patternKey(shift);
     const match = buildMatcher(data.employees);
     commit({

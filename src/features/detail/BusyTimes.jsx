@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
@@ -48,8 +49,8 @@ export default function BusyTimes({ employee }) {
     {
       header: 'Actions',
       cell: (u) => (
-        <IconButton icon="delete" label="Delete busy time" variant="danger" onClick={() => {
-          if (confirm(`Delete busy time ${DAYS[u.day]} ${busyText(u)}?`)) save(employee.unavailable.filter((x) => x !== u), 'Busy time deleted.');
+        <IconButton icon="delete" label="Delete busy time" variant="danger" onClick={async () => {
+          if (await confirmDialog({ title: 'Delete busy time?', message: `Delete busy time ${DAYS[u.day]} ${busyText(u)}?` })) save(employee.unavailable.filter((x) => x !== u), 'Busy time deleted.');
         }} />
       ),
     },

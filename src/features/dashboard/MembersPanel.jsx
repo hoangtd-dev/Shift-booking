@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import DaysOff from './DaysOff.jsx';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import Button from '../../components/ui/Button.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import { Field, FormRow, Input } from '../../components/ui/Field.jsx';
@@ -23,8 +24,8 @@ export default function MembersPanel() {
       status.clear();
     }
   };
-  const remove = (member) => {
-    if (!confirm(`Remove ${member.name}? Their email entries are deleted too.`)) return;
+  const remove = async (member) => {
+    if (!await confirmDialog({ title: 'Remove team member?', message: `Remove ${member.name}? Their email entries are deleted too.`, confirmLabel: 'Remove' })) return;
     commit({
       teamMembers: data.teamMembers.filter((m) => m.id !== member.id),
       emailLogs: data.emailLogs.filter((l) => l.memberId !== member.id),

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import LeaveLinks from './LeaveLinks.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
@@ -20,8 +21,8 @@ export default function LogTable({ logs, counted }) {
     const clean = { ...draft, ...Object.fromEntries(TASKS.map((t) => [t.id, Math.max(0, Math.floor(Number(draft[t.id]) || 0))])) };
     if (commit({ emailLogs: data.emailLogs.map((l) => (l.id === clean.id ? clean : l)) })) setDraft(null);
   };
-  const remove = (log) => {
-    if (confirm(`Delete the entry of ${names.get(log.memberId)} on ${fmtDate(log.date)}?`)) {
+  const remove = async (log) => {
+    if (await confirmDialog({ title: 'Delete entry?', message: `Delete the entry of ${names.get(log.memberId)} on ${fmtDate(log.date)}?` })) {
       commit({ emailLogs: data.emailLogs.filter((l) => l.id !== log.id) });
     }
   };
