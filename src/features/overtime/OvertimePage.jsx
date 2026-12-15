@@ -115,7 +115,7 @@ export default function OvertimePage({ active }) {
         </summary>
         <div className="border-t border-line px-5 py-4">
         <div className="mb-3 max-w-xs">
-          <Select aria-label="Flag a staff member" value="" placeholder="+ Flag a staff member…" onChange={(e) => setFlag(e.target.value, true)}
+          <Select searchable aria-label="Flag a staff member" value="" placeholder="+ Flag a staff member…" onChange={(e) => setFlag(e.target.value, true)}
             options={data.employees.filter((e) => !flagged.some((f) => f.staff === e.userName)).sort(byName).map((e) => [e.userName, e.userName])} />
         </div>
         {rows.length ? <DataTable columns={columns} rows={rows} rowKey={(r) => r.name} />
