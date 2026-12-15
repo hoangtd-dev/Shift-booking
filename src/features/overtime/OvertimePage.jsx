@@ -4,22 +4,23 @@ import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card, { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
-import { FileInput, Select, Textarea } from '../../components/ui/Field.jsx';
+import { DateInput, Field, FileInput, Select, Textarea } from '../../components/ui/Field.jsx';
 import HoursList from '../../components/ui/HoursList.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
 import { api } from '../../lib/api.js';
 import { byName } from '../../lib/employees.js';
-import { fmtDate } from '../../lib/format.js';
+import { addDays, mondayOf } from '../../lib/dates.js';
+import { fmtDate, todayDate } from '../../lib/format.js';
 import { HEAVY_HOURS, WEEKLY_LIMIT } from '../../lib/overview.js';
-import { compare, periodEnd, previousPeriod, readPeriod } from '../../lib/overtime.js';
+import { compare, daysIn, periodEnd, periodKind, previousPeriod, readPeriod } from '../../lib/overtime.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import Report, { trend } from './Report.jsx';
 
 const HISTORY = 6; // số kỳ gần nhất đưa vào báo cáo
-const label = (p) => `${p.weeks === 2 ? 'Fortnight' : 'Week'} ${fmtDate(p.start)} – ${fmtDate(periodEnd(p))}`;
+const label = (p) => `${periodKind(p)} ${fmtDate(p.start)} – ${fmtDate(periodEnd(p))}`;
 
 export default function OvertimePage({ active }) {
   const { data } = useData();
@@ -30,6 +31,7 @@ export default function OvertimePage({ active }) {
   const [periodId, setPeriodId] = useState('');
   const [text, setText] = useState('');
   const status = useMessage();
+  const [range, setRange] = useState(() => { const from = mondayOf(todayDate()); return { from, to: addDays(from, 6) }; });
 
   const call = useCallback(async (options) => {
     try {
@@ -48,18 +50,20 @@ export default function OvertimePage({ active }) {
   const periods = state?.periods || [];
   const period = periods.find((p) => p.id === periodId) || periods[periods.length - 1] || null;
   const previous = period && previousPeriod(periods, period);
-  const limit = WEEKLY_LIMIT * (period?.weeks || 1);
+  // mốc giờ tính theo số ngày của kỳ: 7 ngày = 38 giờ, 14 ngày = 76 giờ
+  const share = period ? daysIn(period) / 7 : 1;
+  const limit = Math.round(WEEKLY_LIMIT * share * 10) / 10;
   const flagged = (state?.flags || []).slice().sort((a, b) => a.staff.localeCompare(b.staff, 'vi'));
   const rows = flagged.map((f) => ({ name: f.staff, flag: f, employee: data.employees.find((e) => e.userName === f.staff), comparison: compare(period, previous, f.staff) }));
   // người được flag luôn hiện (kể cả 0 giờ); thêm những người khác từ mốc giờ trở lên
   const isFlagged = new Set(flagged.map((f) => f.staff));
-  const from = HEAVY_HOURS * (period?.weeks || 1);
+  const from = Math.round(HEAVY_HOURS * share * 10) / 10;
   const listed = period ? [
     ...rows.map((r) => ({ employee: r.employee || { userName: r.name }, hours: r.comparison.now, mark: '⚑' })),
     ...data.employees.filter((e) => !isFlagged.has(e.userName) && (period.hours[e.userName] || 0) >= from)
       .map((employee) => ({ employee, hours: period.hours[employee.userName] })),
   ].sort((x, y) => y.hours - x.hours) : [];
-  const history = period ? periods.filter((p) => p.weeks === period.weeks && p.start <= period.start).slice(-HISTORY) : [];
+  const history = period ? periods.filter((p) => daysIn(p) === daysIn(period) && p.start <= period.start).slice(-HISTORY) : [];
   const setFlag = (staff, on) => call({ method: 'PUT', body: { staff, flagged: on } });
 
   const load = async (ev) => {
@@ -69,13 +73,13 @@ export default function OvertimePage({ active }) {
   };
   const runImport = async () => {
     try {
-      const { unmatched, ...next } = readPeriod(data.employees, text);
+      const { unmatched, outside, ...next } = readPeriod(data.employees, text, range.from, range.to);
       if (!Object.keys(next.hours).length) return status.error('None of the names in this data match a staff member.');
-      if (periods.some((p) => p.id === `${next.start}-${next.weeks}`) && !window.confirm(`Replace the data of ${label(next)}?`)) return undefined;
+      if (periods.some((p) => p.id === `${next.start}_${next.end}`) && !window.confirm(`Replace the data of ${label(next)}?`)) return undefined;
       if (!await call({ method: 'POST', body: next })) return undefined;
-      setPeriodId(`${next.start}-${next.weeks}`);
+      setPeriodId(`${next.start}_${next.end}`);
       setText('');
-      return status.ok(`Imported ${label(next)}: ${Object.keys(next.hours).length} staff${unmatched.length ? ` · not in staff list: ${unmatched.join(', ')}` : ''}.`);
+      return status.ok(`Imported ${label(next)}: ${Object.keys(next.hours).length} staff${outside ? ` · ${outside} shift(s) outside the dates ignored` : ''}${unmatched.length ? ` · not in staff list: ${unmatched.join(', ')}` : ''}.`);
     } catch (e) {
       return status.error(e.message);
     }
@@ -103,17 +107,24 @@ export default function OvertimePage({ active }) {
       </Toolbar>
       {error && <p role="alert" className="mb-3 rounded-lg bg-bad/10 px-3 py-2 text-[13px] text-bad">{error}</p>}
 
-      <Card title={`Flagged staff (${rows.length})`}>
+      {/* đóng sẵn; bấm tiêu đề để mở */}
+      <details className="group mb-4 rounded-2xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">▸</span>
+          <h2>Flagged staff ({rows.length})</h2>
+        </summary>
+        <div className="border-t border-line px-5 py-4">
         <div className="mb-3 max-w-xs">
           <Select aria-label="Flag a staff member" value="" placeholder="+ Flag a staff member…" onChange={(e) => setFlag(e.target.value, true)}
             options={data.employees.filter((e) => !flagged.some((f) => f.staff === e.userName)).sort(byName).map((e) => [e.userName, e.userName])} />
         </div>
         {rows.length ? <DataTable columns={columns} rows={rows} rowKey={(r) => r.name} />
           : <p className="text-[13px] text-muted">{state ? 'Nobody is flagged yet.' : 'Loading…'}</p>}
-      </Card>
+        </div>
+      </details>
 
       {period ? (
-        <Card title={`Hours this ${period.weeks === 2 ? 'fortnight' : 'week'} (${listed.length})`}>
+        <Card title={`Hours this ${({ 7: 'week', 14: 'fortnight' })[daysIn(period)] || 'period'} (${listed.length})`}>
           <p className="mb-3 text-[13px] text-muted">{label(period)} · imported by {period.by}. All flagged staff (⚑), plus others with {from} h or more; the line marks {limit} h.</p>
           <HoursList rows={listed} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
           {superadmin && (
@@ -125,8 +136,13 @@ export default function OvertimePage({ active }) {
       ) : state && <Empty>No period imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
 
       {superadmin && (
-        <Card title="Import a week or a fortnight">
-          <p className="mb-2.5 text-[13px] text-muted">Paste the shift data (JSON or CSV) of one week or one fortnight. It is kept as history for this page only; the roster is not changed.</p>
+        <Card title="Import hours">
+          <p className="mb-2.5 text-[13px] text-muted">Choose the dates, then paste the shift data (JSON or CSV). Only shifts in those dates are counted. It is kept as history for this page only; the roster is not changed.</p>
+          <div className="mb-2.5 flex flex-wrap items-end gap-3">
+            <Field label="From"><DateInput required value={range.from} onChange={(e) => setRange((r) => ({ from: e.target.value, to: r.to < e.target.value ? e.target.value : r.to }))} /></Field>
+            <Field label="To"><DateInput required min={range.from} value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></Field>
+            <span className="pb-2.5 text-[13px] text-muted">{daysIn({ start: range.from, end: range.to })} day(s)</span>
+          </div>
           <Textarea aria-label="Shift data" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex flex-wrap items-center gap-3">
             <FileInput onChange={load} />

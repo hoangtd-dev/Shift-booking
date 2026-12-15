@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { periodEnd } from '../../lib/overtime.js';
+import { periodEnd, periodKind } from '../../lib/overtime.js';
 import { fmtDate, todayDate } from '../../lib/format.js';
 
 export const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
@@ -14,7 +14,7 @@ export default function Report({ period, previous, history, rows, limit }) {
   return createPortal(
     <div className="print-report">
       <h1 className="text-xl font-bold">Overtime flag report</h1>
-      <p>{period.weeks === 2 ? 'Fortnight' : 'Week'} {range(period)}{previous ? ` · compared with ${range(previous)}` : ' · no earlier period to compare'}</p>
+      <p>{periodKind(period)} {range(period)}{previous ? ` · compared with ${range(previous)}` : ' · no earlier period to compare'}</p>
       <p>Printed {fmtDate(todayDate())} · {rows.length} flagged staff · {rows.filter((r) => r.comparison.now > limit).length} over {limit} h
         {previous && ` · ${rows.filter((r) => r.comparison.change > 0).length} increased, ${rows.filter((r) => r.comparison.change < 0).length} decreased`}</p>
       <table className="mt-3 w-full border-collapse text-[12px]">
