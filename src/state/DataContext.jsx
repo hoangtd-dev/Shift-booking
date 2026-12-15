@@ -9,7 +9,8 @@ const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
 /* Giao diện luôn đọc từ localStorage (bản sao theo từng tài khoản). Chỉ khi bấm Sync (hoặc lần đầu chưa có gì)
-   mới tải dữ liệu mới nhất từ server về. Mọi thay đổi vẫn được lưu lên server ở nền. */
+   mới tải dữ liệu mới nhất từ server về. Mọi thay đổi vẫn được lưu lên server ở nền.
+   Overtime flags cũng vậy (lưu riêng, không nằm trong /api/data). Chỉ Tickets là luôn đọc thẳng server. */
 const cacheKey = (username, name) => `roster:${username}:${name}`;
 const EMPTY_SETTINGS = { shared: {}, prefs: {} };
 
@@ -24,12 +25,12 @@ function readCache(username) {
     raw.shifts = cleanShifts(raw.shifts);
     try { localStorage.setItem(cacheKey(username, 'shifts'), JSON.stringify(raw.shifts)); } catch { /* đầy bộ nhớ: lần Sync sau sẽ ghi đè */ }
   }
-  return { synced: Boolean(read('lastSync')), raw, settings: read('settings') || EMPTY_SETTINGS, lastSync: read('lastSync') || '' };
+  return { synced: Boolean(read('lastSync')), raw, settings: read('settings') || EMPTY_SETTINGS, overtime: read('overtime'), lastSync: read('lastSync') || '' };
 }
 
 async function fetchAll() {
-  const [raw, settings] = await Promise.all([api('/api/data'), api('/api/settings')]);
-  return { data: normalise(raw), settings };
+  const [raw, settings, overtime] = await Promise.all([api('/api/data'), api('/api/settings'), api('/api/overtime')]);
+  return { data: normalise(raw), settings, overtime };
 }
 
 export function DataProvider({ children }) {
@@ -39,6 +40,7 @@ export function DataProvider({ children }) {
   const [data, setData] = useState(() => normalise(cache.raw));
   const [settings, setSettings] = useState(cache.settings);
   const [lastSync, setLastSync] = useState(cache.lastSync);
+  const [overtime, setOvertime] = useState(cache.overtime); // { flags, periods }; null = chưa tải được
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState('');
   const [loadErrors, setLoadErrors] = useState([]);
@@ -53,6 +55,14 @@ export function DataProvider({ children }) {
     }
   }, [username]);
 
+  const saveOvertime = useCallback((next) => { store('overtime', next); setOvertime(next); }, [store]);
+  // Đánh dấu / nhập / xoá: ghi thẳng server, bản local lấy theo kết quả server trả về; lỗi thì ném ra
+  const updateOvertime = useCallback(async (options) => {
+    const next = await api('/api/overtime', options);
+    saveOvertime(next);
+    return next;
+  }, [saveOvertime]);
+
   // Tải từ server về, thay bản local; trả về true nếu thành công
   const sync = useCallback(async () => {
     setSyncing(true);
@@ -61,6 +71,7 @@ export function DataProvider({ children }) {
       const loaded = await fetchAll();
       for (const key of KEYS) store(key, loaded.data[key]);
       store('settings', loaded.settings);
+      saveOvertime(loaded.overtime);
       const now = new Date().toISOString();
       store('lastSync', now);
       setData(loaded.data);
@@ -76,12 +87,13 @@ export function DataProvider({ children }) {
     } finally {
       setSyncing(false);
     }
-  }, [store]);
+  }, [store, saveOvertime]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = cache.settings.prefs.theme === 'dark' ? 'dark' : 'light';
     if (!cache.synced) sync(); // lần đầu trên trình duyệt này
-  }, [cache, sync]);
+    else if (!cache.overtime) updateOvertime().catch(() => {}); // bản local cũ chưa có overtime
+  }, [cache, sync, updateOvertime]);
 
   // Cập nhật giao diện và local ngay, lưu lên server ở nền. Lưu server lỗi thì báo để người dùng Sync lại
   const commit = useCallback((input) => {
@@ -115,9 +127,9 @@ export function DataProvider({ children }) {
   }, [store]);
 
   const value = useMemo(() => ({
-    data, commit, loadErrors, setLoadErrors, settings, sync, syncing, syncError, lastSync,
+    data, commit, loadErrors, setLoadErrors, settings, sync, syncing, syncError, lastSync, overtime, updateOvertime,
     saveShared: (c) => saveSettings('shared', c), savePrefs: (c) => saveSettings('prefs', c),
-  }), [data, commit, loadErrors, settings, sync, syncing, syncError, lastSync, saveSettings]);
+  }), [data, commit, loadErrors, settings, sync, syncing, syncError, lastSync, overtime, updateOvertime, saveSettings]);
 
   if (state.status !== 'ready') {
     return (

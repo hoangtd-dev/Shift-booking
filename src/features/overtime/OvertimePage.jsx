@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -10,7 +10,6 @@ import HoursList from '../../components/ui/HoursList.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
-import { api } from '../../lib/api.js';
 import { byName } from '../../lib/employees.js';
 import { addDays, mondayOf } from '../../lib/dates.js';
 import { fmtDate, todayDate } from '../../lib/format.js';
@@ -24,10 +23,9 @@ const HISTORY = 6; // số kỳ gần nhất đưa vào báo cáo
 const label = (p) => `${periodKind(p)} ${fmtDate(p.start)} – ${fmtDate(periodEnd(p))}`;
 
 export default function OvertimePage({ active }) {
-  const { data } = useData();
+  const { data, overtime: state, updateOvertime } = useData();
   const { openDetail } = useUi();
   const { manageUsers: superadmin } = useCan('overtime');
-  const [state, setState] = useState(null);
   const [error, setError] = useState('');
   const [periodId, setPeriodId] = useState('');
   const [text, setText] = useState('');
@@ -36,16 +34,14 @@ export default function OvertimePage({ active }) {
 
   const call = useCallback(async (options) => {
     try {
-      const next = await api('/api/overtime', options);
-      setState(next);
+      const next = await updateOvertime(options);
       setError('');
       return next;
     } catch (e) {
       setError(e.message);
       return null;
     }
-  }, []);
-  useEffect(() => { if (active) call(); }, [active, call]);
+  }, [updateOvertime]);
   if (!active) return null;
 
   const periods = state?.periods || [];
