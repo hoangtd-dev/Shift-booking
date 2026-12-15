@@ -115,7 +115,7 @@ export default function Tickets({ active, open }) {
         <Modal title="New ticket" onClose={close}>
           <FormRow onSubmit={submit}>
             <Field label="Staff member" className="basis-full">
-              <Select required placeholder="Select staff…" value={form.staff} onChange={(e) => setForm({ ...form, staff: e.target.value })}
+              <Select searchable required placeholder="Select staff…" value={form.staff} onChange={(e) => setForm({ ...form, staff: e.target.value })}
                 options={data.employees.slice().sort(byName).map((e) => [e.userName, e.userName])} />
             </Field>
             <Field label="Reason" className="basis-full">
