@@ -31,7 +31,7 @@ export default function OvertimePage({ active }) {
   const [periodId, setPeriodId] = useState('');
   const [text, setText] = useState('');
   const status = useMessage();
-  const [range, setRange] = useState(() => { const from = mondayOf(todayDate()); return { from, to: addDays(from, 6) }; });
+  const [monday, setMonday] = useState(() => mondayOf(todayDate())); // tuần sẽ import: thứ 2 - chủ nhật
 
   const call = useCallback(async (options) => {
     try {
@@ -73,13 +73,13 @@ export default function OvertimePage({ active }) {
   };
   const runImport = async () => {
     try {
-      const { unmatched, outside, ...next } = readPeriod(data.employees, text, range.from, range.to);
+      const { unmatched, outside, ...next } = readPeriod(data.employees, text, monday);
       if (!Object.keys(next.hours).length) return status.error('None of the names in this data match a staff member.');
       if (periods.some((p) => p.id === `${next.start}_${next.end}`) && !window.confirm(`Replace the data of ${label(next)}?`)) return undefined;
       if (!await call({ method: 'POST', body: next })) return undefined;
       setPeriodId(`${next.start}_${next.end}`);
       setText('');
-      return status.ok(`Imported ${label(next)}: ${Object.keys(next.hours).length} staff${outside ? ` · ${outside} shift(s) outside the dates ignored` : ''}${unmatched.length ? ` · not in staff list: ${unmatched.join(', ')}` : ''}.`);
+      return status.ok(`Imported ${label(next)}: ${Object.keys(next.hours).length} staff${outside ? ` · ${outside} shift(s) outside that week ignored` : ''}${unmatched.length ? ` · not in staff list: ${unmatched.join(', ')}` : ''}.`);
     } catch (e) {
       return status.error(e.message);
     }
@@ -136,12 +136,11 @@ export default function OvertimePage({ active }) {
       ) : state && <Empty>No period imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
 
       {superadmin && (
-        <Card title="Import hours">
-          <p className="mb-2.5 text-[13px] text-muted">Choose the dates, then paste the shift data (JSON or CSV). Only shifts in those dates are counted. It is kept as history for this page only; the roster is not changed.</p>
+        <Card title="Import a week">
+          <p className="mb-2.5 text-[13px] text-muted">Choose the Monday, then paste the shift data (JSON or CSV). Only Published, Invoiced and Approved shifts from Monday to Sunday are counted. It is kept as history for this page only; the roster is not changed.</p>
           <div className="mb-2.5 flex flex-wrap items-end gap-3">
-            <Field label="From"><DateInput required value={range.from} onChange={(e) => setRange((r) => ({ from: e.target.value, to: r.to < e.target.value ? e.target.value : r.to }))} /></Field>
-            <Field label="To"><DateInput required min={range.from} value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></Field>
-            <span className="pb-2.5 text-[13px] text-muted">{daysIn({ start: range.from, end: range.to })} day(s)</span>
+            <Field label="From (Monday)"><DateInput required weekRow value={monday} onChange={(e) => setMonday(mondayOf(e.target.value))} /></Field>
+            <span className="pb-2.5 text-[13px] text-muted">to Sunday {fmtDate(addDays(monday, 6))}</span>
           </div>
           <Textarea aria-label="Shift data" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex flex-wrap items-center gap-3">

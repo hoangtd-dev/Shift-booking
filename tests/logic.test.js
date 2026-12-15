@@ -268,14 +268,14 @@ const OT = await import('../src/lib/overtime.js');
   const rec = (id, d, s, e, extra = {}) => ({ id, originalShiftStart: `${d}T${s}`, originalShiftEnd: `${d}T${e}`, statusLabel: 'Approved', eventResources: [{ userFullName: 'A x' }], ...extra });
   const text = JSON.stringify([rec(1, '2026-12-07', '09:00', '17:00'), rec(1, '2026-12-07', '09:00', '17:00'), rec(2, '2026-12-15', '09:00', '13:00'),
     rec(3, '2026-12-16', '09:00', '13:00', { statusLabel: 'Cancelled' }), rec(4, '2026-12-16', '14:00', '15:00', { eventResources: [{ userFullName: 'Z z' }] })]);
-  const got = OT.readPeriod(people, text, '2026-12-07', '2026-12-20');
-  assert.deepStrictEqual(got, { start: '2026-12-07', end: '2026-12-20', hours: { 'A x': 12 }, unmatched: ['Z z'], outside: 0 });
-  assert.deepStrictEqual(OT.readPeriod(people, text, '2026-12-15', '2026-12-16').hours, { 'A x': 4 });
-  assert.throws(() => OT.readPeriod(people, text, '2026-12-20', '2026-12-07'));
-  assert.throws(() => OT.readPeriod(people, text, '2027-01-01', '2027-01-07'));
-  const old = { start: '2026-11-23', weeks: 2, hours: { 'A x': 10 } };
-  assert.equal(OT.previousPeriod([old, { start: '2026-11-30', weeks: 1, hours: {} }, got], got), old);
-  assert.deepStrictEqual(OT.compare(got, old, 'A x'), { now: 12, before: 10, change: 2, percent: 20 });
+  const got = OT.readPeriod(people, text, '2026-12-07');
+  assert.deepStrictEqual(got, { start: '2026-12-07', end: '2026-12-13', hours: { 'A x': 8 }, unmatched: [], outside: 2 });
+  assert.deepStrictEqual(OT.readPeriod(people, text, '2026-12-14').hours, { 'A x': 4 }); // ca Cancelled không tính
+  assert.throws(() => OT.readPeriod(people, text, '2026-12-08')); // không phải thứ 2
+  assert.throws(() => OT.readPeriod(people, JSON.stringify([rec(9, '2026-12-07', '09:00', '10:00', { statusLabel: 'Draft' })]), '2026-12-07'));
+  const old = { start: '2026-11-30', end: '2026-12-06', hours: { 'A x': 10 } };
+  assert.equal(OT.previousPeriod([{ start: '2026-11-16', weeks: 2, hours: {} }, old, got], got), old);
+  assert.deepStrictEqual(OT.compare(got, old, 'A x'), { now: 8, before: 10, change: -2, percent: -20 });
   assert.equal(OT.compare(got, null, 'A x').change, null);
   console.log('overtime OK');
 }
