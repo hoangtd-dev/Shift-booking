@@ -11,6 +11,7 @@ import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 import CoverageGrid from './CoverageGrid.jsx';
 import KpiTiles from './KpiTiles.jsx';
+import Tickets from './Tickets.jsx';
 import NeedsAttention from './NeedsAttention.jsx';
 import WorkloadBars from './WorkloadBars.jsx';
 
@@ -42,6 +43,7 @@ export default function OverviewPage({ active }) {
         </div>
       </Toolbar>
       <KpiTiles stats={stats} admin={admin} go={setTab} />
+      <Tickets active={active} open={(employee) => openDetail(employee)} />
       <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />
       <WorkloadBars week={stats.workload} fortnight={stats.workloadFortnight} open={(employee) => openDetail(employee)} />
       {admin && <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
