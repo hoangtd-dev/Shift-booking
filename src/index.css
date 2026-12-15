@@ -76,3 +76,6 @@
   body:has(> .print-report) { background: #fff !important; }
   .print-report { display: block; color: #000; padding: 0; }
 }
+
+/* Đang mở hộp thoại thì trang phía sau không cuộn */
+html:has(dialog[open]) { overflow: hidden; }

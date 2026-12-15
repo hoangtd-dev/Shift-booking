@@ -40,7 +40,7 @@ export default function Popup({ anchor, onClose, className, children, ...props }
   }, [anchor, onClose]);
 
   return createPortal(
-    <div ref={box} style={pos || { visibility: 'hidden' }}
+    <div ref={box} data-popup style={pos || { visibility: 'hidden' }}
       className={cn('fixed z-50 overflow-auto rounded-xl border border-line bg-surface p-1 shadow-lg', className)} {...props}>
       {children}
     </div>,
