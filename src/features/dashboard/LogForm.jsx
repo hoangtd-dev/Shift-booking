@@ -52,9 +52,6 @@ export default function LogForm({ onSaved }) {
       <Field label="Who"><Select required placeholder="Select who…" value={memberId} onChange={(e) => setMemberId(e.target.value)} options={data.teamMembers.map((m) => [m.id, m.name])} /></Field>
       <Field label="From date"><DateInput required value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
       <Field label="To date"><DateInput required min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-      <p className="basis-full text-[13px] text-muted">
-        One row per working day (up to {MAX_ROWS}); empty rows are skipped. Leave tasks are one email per staff leave.
-      </p>
       <div className="max-h-[45vh] basis-full divide-y divide-line overflow-y-auto border-y border-line">
         {dates.map((date) => {
           const row = { ...EMPTY, ...rows[date] };
@@ -79,7 +76,6 @@ export default function LogForm({ onSaved }) {
       </div>
       <p className="basis-full text-[13px] text-muted">
         {filled.length} day(s) · {filled.reduce((n, r) => n + emailsOf(r), 0)} emails · {filled.reduce((n, r) => n + pointsOf(r), 0)} points.
-        Numbers for a date that already has an entry are added to it.
       </p>
       <Button type="submit" variant="primary">Save</Button>
       <Message message={status.message} />

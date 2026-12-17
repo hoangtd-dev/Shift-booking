@@ -52,7 +52,6 @@ export default function Simulation({ employee, active, onChange }) {
 
   return (
     <Card title="Roster simulation (not saved)">
-      <p className="mb-2.5 text-[13px] text-muted">Paste shift data to preview hours and the SCHADS checklist. The simulated roster replaces all of this person's current shifts.</p>
       <Textarea aria-label="Shift data to simulate" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <FileInput onChange={upload} />

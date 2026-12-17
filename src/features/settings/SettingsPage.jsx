@@ -47,17 +47,12 @@ export default function SettingsPage() {
   return (
     <>
       {(canImport || exportData) && <Card title="Data">
-        {canImport && <p className="mb-3 text-[13px] text-muted">
-          {exportData ? 'Export is a .zip with one file per feature (staff.json, schedule.json, leave.json, documents.json, team.json, emails.json). ' : ''}
-          Import accepts the .zip exported by this app (a role only receives the data it may see).
-        </p>}
         <div className="flex flex-wrap items-center gap-3">
           {exportData && (
             <div className="basis-full rounded-xl border border-line p-3.5">
               <div className="mb-2.5 flex flex-wrap items-center gap-3">
                 <Select aria-label="Export for role" value={role} onChange={(e) => setRole(e.target.value)}
                   options={Object.keys(ROLE_KEYS).map((r) => [r, ROLE_LABELS[r]])} />
-                <span className="text-[13px] text-muted">Choose what to include:</span>
               </div>
               <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1">
                 {Object.entries(DATA_LABELS).map(([key, label]) => {

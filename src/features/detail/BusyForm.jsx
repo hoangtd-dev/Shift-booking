@@ -61,7 +61,6 @@ export default function BusyForm({ day, entries, canRemove, onSave, onCancel }) 
       {(canRemove || !editing) && (
         <div>
           <Segmented label="How to enter" options={[['busy', 'Busy'], ['free', 'Free only']]} value={mode} onChange={switchMode} />
-          {free && <p className="text-[13px] text-muted">Enter when they can work; the rest of the day is saved as busy.</p>}
         </div>
       )}
 

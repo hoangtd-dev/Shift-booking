@@ -44,7 +44,6 @@ export default function StorageCard() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[13px] text-muted">This browser only, all accounts.</p>
     </Card>
   );
 }

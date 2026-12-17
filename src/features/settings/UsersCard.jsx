@@ -65,7 +65,6 @@ export default function UsersCard() {
 
   return (
     <Card title="Accounts (super admin)">
-      <p className="mb-3 text-[13px] text-muted">Only you can create accounts and grant roles. The super admin account (username, password, display name) lives in the server .env. The display name appears in "Updated by".</p>
       <FormRow onSubmit={create} className="mb-4">
         <Field label="Username"><Input name="username" autoComplete="off" required /></Field>
         <Field label="Display name"><Input name="displayName" autoComplete="off" maxLength={50} placeholder="Same as username" /></Field>

@@ -25,7 +25,6 @@ export default function RegionsPage() {
   const groups = groupByRegion(data);
   return (
     <>
-      <p className="mb-3 text-[13px] text-muted">Work areas based on shift addresses. Someone working in several areas appears in each. Use ▸ to see the staff in an area.</p>
       {groups.length
         ? <DataTable columns={columns} rows={groups} rowKey={(g) => g.region} expand={people} alignLast={false} />
         : <Empty>No staff list yet.</Empty>}

@@ -53,7 +53,7 @@ export default function BulkImport({ employee }) {
 
   return (
     <Card title="Bulk import shifts">
-      <p className="mb-2.5 text-[13px] text-muted"><strong>Replaces all existing shifts</strong> of this staff member. Only recurring shifts with status Published, Cancelled, Approved or Invoiced are taken. With two weeks of data, a shift found in only one of them is marked fortnightly.</p>
+      <p className="mb-2.5 text-[13px] text-muted"><strong>Replaces all existing shifts</strong> of this staff member</p>
       <Textarea aria-label="Shift data (JSON or CSV)" value={text} onChange={(e) => setText(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
         <FileInput onChange={upload} />

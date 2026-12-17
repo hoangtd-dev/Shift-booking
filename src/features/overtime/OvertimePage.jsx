@@ -122,7 +122,7 @@ export default function OvertimePage({ active }) {
 
       {period ? (
         <Card title={`Hours this ${({ 7: 'week', 14: 'fortnight' })[daysIn(period)] || 'period'} (${listed.length})`}>
-          <p className="mb-3 text-[13px] text-muted">{label(period)} · imported by {period.by}. All flagged staff (⚑), plus others with {from} h or more; the line marks {limit} h.</p>
+          <p className="mb-3 text-[13px] text-muted">{label(period)} · imported by {period.by}.</p>
           <HoursList rows={listed} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
           {superadmin && (
             <Button variant="danger" size="sm" className="mt-3" onClick={async () => { if (await confirmDialog({ title: 'Delete period?', message: `Delete the data of ${label(period)}?` })) call({ method: 'DELETE', body: { id: period.id } }); }}>
@@ -134,7 +134,6 @@ export default function OvertimePage({ active }) {
 
       {superadmin && (
         <Card title="Import a week">
-          <p className="mb-2.5 text-[13px] text-muted">Choose the Monday, then paste the shift data (JSON or CSV). Only Published, Invoiced and Approved shifts from Monday to Sunday are counted. It is kept as history for this page only; the roster is not changed.</p>
           <div className="mb-2.5 flex flex-wrap items-end gap-3">
             <Field label="From (Monday)"><DateInput required weekRow value={monday} onChange={(e) => setMonday(mondayOf(e.target.value))} /></Field>
             <span className="pb-2.5 text-[13px] text-muted">to Sunday {fmtDate(addDays(monday, 6))}</span>

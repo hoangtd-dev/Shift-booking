@@ -2,7 +2,6 @@ import { PendingBadge } from '../../components/ui/Badge.jsx';
 import CopyButton from '../../components/ui/CopyButton.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { DAYS, distanceText, suburb, timeRange } from '../../lib/format.js';
-import { WORK_END, WORK_START } from '../../lib/swap.js';
 
 const hm = (dt) => dt.slice(11);
 
@@ -30,9 +29,6 @@ export default function PossibleSwaps({ results, days, target }) {
   return (
     <section className="mt-8">
       <h2>{results.length} staff available by swapping a shift</h2>
-      <p className="mb-3 text-[13px] text-muted">
-        Only shifts marked “Possible” are moved, to a free time the same day between {WORK_START} and {WORK_END}. Fewest moves first.
-      </p>
       {results.length
         ? <DataTable columns={columns} rows={results} rowKey={(r) => r.employee.userName} alignLast={false} />
         : <p className="text-muted">No one can free up this time by swapping.</p>}

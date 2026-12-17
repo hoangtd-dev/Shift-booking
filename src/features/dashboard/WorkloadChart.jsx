@@ -10,9 +10,6 @@ export default function WorkloadChart({ people, capacity }) {
   const max = Math.max(capacity * 1.2, ...people.map((p) => p.average));
   return (
     <Card title="Workload by person">
-      <p className="mb-2 text-[13px] text-muted">
-        Average points per working day so far (days off excluded, days without entries count as 0). The dashed line is the capacity of {capacity}. Over it is overloaded, under {round(capacity * 0.6)} is light.
-      </p>
       <Legend />
       {people.map((p) => (
         <div key={p.member.id} className="grid grid-cols-[140px_minmax(0,1fr)_120px] items-center gap-3 border-t border-line py-2.5 max-[800px]:grid-cols-1 max-[800px]:gap-1">

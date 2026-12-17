@@ -50,7 +50,6 @@ export default function AwardPage() {
         <div className="max-w-3xl">
           <h2>SCHADS warnings</h2>
           <p className="text-[13px] text-muted">
-            A preliminary check of the weekly roster, not legal advice. Sleepovers, 24-hour care, individual agreements and 2 - 4 week cycles are not considered.{' '}
             <a className="text-brand-text underline" href="https://awards.fairwork.gov.au/MA000100.html" target="_blank" rel="noreferrer">View Award MA000100</a>
           </p>
         </div>

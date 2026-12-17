@@ -14,7 +14,6 @@ export default function CoverageGrid({ cells, staff, regions, region, onRegion, 
         <Select aria-label="Area" value={region} onChange={(e) => onRegion(e.target.value)} options={[['', 'All areas'], ...regions.map((r) => [r, r])]} />
         <span>{staff} staff</span>
       </div>
-      <p className="mb-3 text-[13px] text-muted">Staff free for the whole hour. Darker = more people; 0 = nobody. Click a cell to search that hour.</p>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] border-separate border-spacing-0.5 text-center text-xs">
           <thead>
