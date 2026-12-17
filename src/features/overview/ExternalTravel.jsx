@@ -15,9 +15,10 @@ export default function ExternalTravel({ open }) {
       if (isExternal(e)) counts.set(e, (counts.get(e) || 0) + 1);
     }
   }
-  if (!counts.size) return null;
+  const external = data.employees.filter(isExternal).length;
   return (
     <Card title={`External staff with paid travel (${counts.size})`}>
+      {!counts.size && <p className="text-[13px] text-muted">{external ? `None of the ${external} external staff has paid travel.` : 'No staff is marked External (TCG) yet.'}</p>}
       <ul className="divide-y divide-line">
         {[...counts].map(([e, n]) => (
           <li key={e.userName}>
