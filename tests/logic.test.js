@@ -271,6 +271,8 @@ const OT = await import('../src/lib/overtime.js');
   const got = OT.readPeriod(people, text, '2026-12-07');
   assert.deepStrictEqual(got, { start: '2026-12-07', end: '2026-12-13', hours: { 'A x': 8 }, unmatched: [], outside: 2 });
   assert.deepStrictEqual(OT.readPeriod(people, text, '2026-12-14').hours, { 'A x': 4 }); // ca Cancelled không tính
+  const amended = rec(5, '2026-12-07', '09:00', '17:00', { originalAmendedStartDate: '2026-12-07T09:30:00', originalAmendedEndDate: '2026-12-07T19:00:00' });
+  assert.deepStrictEqual(OT.readPeriod(people, JSON.stringify([amended]), '2026-12-07').hours, { 'A x': 9.5 }); // giờ đã chỉnh thay giờ lịch
   assert.throws(() => OT.readPeriod(people, text, '2026-12-08')); // không phải thứ 2
   assert.throws(() => OT.readPeriod(people, JSON.stringify([rec(9, '2026-12-07', '09:00', '10:00', { statusLabel: 'Draft' })]), '2026-12-07'));
   const old = { start: '2026-11-30', end: '2026-12-06', hours: { 'A x': 10 } };

@@ -8,12 +8,14 @@ import { str } from './text.js';
 const COUNTED = ['published', 'invoiced', 'approved'];
 
 /* Đọc dữ liệu ca thực tế và tính giờ từng người trong 1 tuần: thứ 2 `from` tới chủ nhật.
-   Lấy mọi ca Published / Invoiced / Approved (kể cả ca không lặp lại). Giờ tính giống "Hours this week" (đoạn chồng tính 1 lần). */
+   Lấy mọi ca Published / Invoiced / Approved (kể cả ca không lặp lại). Giờ tính giống "Hours this week" (đoạn chồng tính 1 lần).
+   Giờ ca lấy theo giờ đã chỉnh (originalAmendedStartDate / originalAmendedEndDate); ca không có thì dùng giờ lịch. */
 export function readPeriod(employees, text, from) {
   if (!from || mondayOf(from) !== from) throw new Error('The week must start on a Monday.');
   const to = addDays(from, 6);
   const shifts = parseRecords(text, 'eventListDetails').flatMap((r) => {
-    const start = normDateTime(r?.originalShiftStart), end = normDateTime(r?.originalShiftEnd);
+    const start = normDateTime(r?.originalAmendedStartDate) || normDateTime(r?.originalShiftStart);
+    const end = normDateTime(r?.originalAmendedEndDate) || normDateTime(r?.originalShiftEnd);
     if (!start || !end || !COUNTED.includes(str(r.statusLabel).toLowerCase())) return [];
     const names = Array.isArray(r.eventResources) ? r.eventResources.map((x) => str(x?.userFullName)) : str(r.userFullName || r.eventResources).split(';').map(str);
     return [{ id: str(r.id), originalShiftStart: start, originalShiftEnd: end, statusLabel: str(r.statusLabel), eventResources: names.filter(Boolean).map((userFullName) => ({ userFullName })) }];
