@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useCan } from '../../auth/SessionContext.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import Modal from '../../components/ui/Modal.jsx';
-import { barOf } from '../../lib/busy.js';
 import { DAYS } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 import BusyForm from './BusyForm.jsx';
@@ -13,7 +13,7 @@ import BusyForm from './BusyForm.jsx';
 const busyText = (u) => (u.start === '00:00' && u.end === '00:00' ? 'All day'
   : `${u.start} - ${u.end}${u.end <= u.start && u.end !== '00:00' ? ' (next day)' : ''}`);
 
-/* Cả tuần trong một khung: mỗi thứ một dòng, thanh 24 giờ tô phần bận. */
+/* Mỗi thứ một dòng: tên thứ, các giờ bận, nút sửa / xoá. */
 export default function BusyTimes({ employee }) {
   const { data, commit } = useData();
   const status = useMessage();
@@ -53,22 +53,16 @@ export default function BusyTimes({ employee }) {
         {DAYS.map((name, day) => {
           const list = ofDay(day);
           return (
-            <li key={name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <strong className="w-10">{name}</strong>
-              <div className="min-w-52 flex-1">
-                <div aria-hidden="true" className="relative h-3 overflow-hidden rounded-full bg-ok/20">
-                  {list.map((u, i) => {
-                    const bar = barOf(u);
-                    return <span key={i} className="absolute inset-y-0 bg-bad/70" style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />;
-                  })}
-                </div>
-                <p className="mt-1.5 text-[13px] text-muted">
-                  {list.length ? list.map((u) => `${busyText(u)}${u.note ? ` · ${u.note}` : ''}`).join('   |   ') : 'Free all day'}
-                </p>
+            <li key={name} className="flex items-center gap-4 px-4 py-2.5">
+              <strong title={name} className="w-10 shrink-0">{name.slice(0, 3)}</strong>
+              <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                {list.length
+                  ? list.map((u, i) => <Badge key={i} tone="bad" className="whitespace-nowrap tabular-nums">{busyText(u)}</Badge>)
+                  : <span className="text-[13px] text-muted">Free</span>}
               </div>
-              <div className="flex w-18 justify-end gap-1.5">
-                {edit && <IconButton icon="edit" label={`Edit ${name}`} onClick={() => { status.clear(); setForm({ day }); }} />}
-                {remove && list.length > 0 && <IconButton icon="delete" label={`Delete busy times on ${name}`} variant="danger" onClick={() => clear(day)} />}
+              <div className="flex w-18 shrink-0 justify-end gap-1.5">
+                {edit && <IconButton icon="edit" label={`Edit ${name}`} variant="ghost" onClick={() => { status.clear(); setForm({ day }); }} />}
+                {remove && list.length > 0 && <IconButton icon="delete" label={`Delete busy times on ${name}`} variant="ghost" className="hover:text-bad!" onClick={() => clear(day)} />}
               </div>
             </li>
           );

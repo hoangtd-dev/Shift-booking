@@ -17,10 +17,3 @@ export function restOfDay(ranges) {
   if (cursor < 1440) rest.push({ start: hhmm(cursor), end: '00:00' });
   return rest;
 }
-
-// Đoạn [trái, rộng] theo % của ngày để vẽ thanh; khoảng qua đêm chỉ vẽ tới hết ngày
-export const barOf = (r) => {
-  const from = mins(r.start);
-  const to = isOvernight(r) ? 1440 : endMins(r.end);
-  return { left: (from / 1440) * 100, width: ((to - from) / 1440) * 100 };
-};
