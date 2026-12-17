@@ -293,3 +293,16 @@ const OT = await import('../src/lib/overtime.js');
   assert.deepStrictEqual(overviewStats(d, D, null).workload, []);
   console.log('combined hours OK');
 }
+
+// Giờ rảnh <-> giờ bận trong ngày
+const BUSY = await import('../src/lib/busy.js');
+{
+  const free = [{ start: '15:00', end: '17:00' }, { start: '07:00', end: '09:00' }];
+  const busy = [{ start: '00:00', end: '07:00' }, { start: '09:00', end: '15:00' }, { start: '17:00', end: '00:00' }];
+  assert.deepStrictEqual(BUSY.restOfDay(free), busy);
+  assert.deepStrictEqual(BUSY.restOfDay(busy), [free[1], free[0]]);
+  assert.deepStrictEqual(BUSY.restOfDay([{ start: '00:00', end: '00:00' }]), []);
+  assert.equal(BUSY.isOvernight({ start: '22:00', end: '06:00' }), true);
+  assert.equal(BUSY.isOvernight({ start: '17:00', end: '00:00' }), false);
+  console.log('busy times OK');
+}

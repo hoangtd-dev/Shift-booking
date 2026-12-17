@@ -1,85 +1,85 @@
-import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
-import Modal from '../../components/ui/Modal.jsx';
-import { useCan } from '../../auth/SessionContext.jsx';
 import { useState } from 'react';
+import { useCan } from '../../auth/SessionContext.jsx';
 import Button from '../../components/ui/Button.jsx';
+import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import IconButton from '../../components/ui/IconButton.jsx';
-import { Empty } from '../../components/ui/Card.jsx';
-import DataTable from '../../components/ui/DataTable.jsx';
-import { Checkbox, Field, FormRow, Input, TimeInput } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
-import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
+import Modal from '../../components/ui/Modal.jsx';
+import { barOf } from '../../lib/busy.js';
 import { DAYS } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
+import BusyForm from './BusyForm.jsx';
 
-const EMPTY = { days: [], start: '', end: '', all: false, note: '' };
 const busyText = (u) => (u.start === '00:00' && u.end === '00:00' ? 'All day'
-  : `${u.start} - ${u.end}${u.end <= u.start ? ' (next day)' : ''}`);
+  : `${u.start} - ${u.end}${u.end <= u.start && u.end !== '00:00' ? ' (next day)' : ''}`);
 
+/* Cả tuần trong một khung: mỗi thứ một dòng, thanh 24 giờ tô phần bận. */
 export default function BusyTimes({ employee }) {
   const { data, commit } = useData();
-  const [form, setForm] = useState(EMPTY);
   const status = useMessage();
-  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState(null); // null = đóng; { day: null } = thêm; { day: 0..6 } = sửa ngày đó
   const { edit, remove } = useCan('staff');
-  const change = (changes) => setForm({ ...form, ...changes });
+  const all = employee.unavailable || [];
+  const ofDay = (day) => all.filter((u) => u.day === day).sort((a, b) => a.start.localeCompare(b.start));
 
   const save = (unavailable, text) => {
     const ok = commit({ employees: data.employees.map((e) => (e === employee ? { ...e, unavailable } : e)) });
     if (ok) status.ok(text);
     return ok;
   };
-  const submit = (ev) => {
-    ev.preventDefault();
-    const { days, start, end } = form;
-    if (!days.length) return status.error('Select at least one day.');
-    const note = form.note.trim();
-    // cùng thứ và giờ thì ghi đè, không thêm trùng
-    const kept = (employee.unavailable || []).filter((u) => !(days.includes(u.day) && u.start === start && u.end === end));
-    if (save(kept.concat(days.map((day) => ({ day, start, end, note }))), `Added busy time for ${employee.userName}.`)) {
-      setOpen(false);
-    }
+  // trả về chuỗi lỗi nếu không lưu được
+  const submit = ({ days, ranges, replace }) => {
+    if (replace && form.day === null && !remove && days.some((d) => ofDay(d).length)) return 'Some of these days already have busy times. Only an admin can replace them.';
+    const same = (u, r) => u.start === r.start && u.end === r.end;
+    // thêm mới: cùng thứ và giờ thì ghi đè, không thêm trùng
+    const kept = all.filter((u) => !(days.includes(u.day) && (replace || ranges.some((r) => same(u, r)))));
+    const added = days.flatMap((day) => ranges.map((r) => ({ day, ...r })));
+    if (save(kept.concat(added), `Saved busy time for ${employee.userName}.`)) setForm(null);
+    return '';
   };
-
-  const list = [...(employee.unavailable || [])].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
-  const columns = [
-    { header: 'Day', cell: (u) => <strong>{DAYS[u.day]}</strong> },
-    { header: 'Busy time', cell: busyText },
-    { header: 'Note', cell: (u) => u.note || '—' },
-    {
-      header: 'Actions',
-      cell: (u) => (
-        <IconButton icon="delete" label="Delete busy time" variant="danger" onClick={async () => {
-          if (await confirmDialog({ title: 'Delete busy time?', message: `Delete busy time ${DAYS[u.day]} ${busyText(u)}?` })) save(employee.unavailable.filter((x) => x !== u), 'Busy time deleted.');
-        }} />
-      ),
-    },
-  ];
+  const clear = async (day) => {
+    if (await confirmDialog({ title: 'Delete busy time?', message: `Delete all busy times on ${DAYS[day]}?` })) save(all.filter((u) => u.day !== day), 'Busy time deleted.');
+  };
 
   return (
     <>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3">
         <h2>Personal busy times</h2>
-        {edit && <Button variant="primary" onClick={() => { setForm(EMPTY); status.clear(); setOpen(true); }}>＋ Add busy time</Button>}
+        {edit && <Button variant="primary" onClick={() => { status.clear(); setForm({ day: null }); }}>＋ Add busy time</Button>}
       </div>
-      {!open && <Message message={status.message} />}
-      {open && (
-        <Modal title="Add busy time" onClose={() => setOpen(false)}>
-        <FormRow onSubmit={submit}>
-          <ToggleGroup required legend="Busy on" className="basis-full" options={DAYS.map((d, i) => [i, d])}
-            selected={form.days} onChange={(days) => change({ days })} />
-          <Field label="From"><TimeInput required readOnly={form.all} value={form.start} onChange={(e) => change({ start: e.target.value })} /></Field>
-          <Field label="To"><TimeInput required readOnly={form.all} value={form.end} onChange={(e) => change({ end: e.target.value })} /></Field>
-          <Checkbox label="All day" checked={form.all} onChange={(all) => change({ all, start: all ? '00:00' : '', end: all ? '00:00' : '' })} />
-          <Field label="Note"><Input value={form.note} onChange={(e) => change({ note: e.target.value })} /></Field>
-          <Button type="submit" variant="primary">Add busy time</Button>
-          <Message message={status.message} />
-        </FormRow>
+      <Message message={status.message} />
+
+      <ul className="mb-4 divide-y divide-line rounded-2xl border border-line bg-surface">
+        {DAYS.map((name, day) => {
+          const list = ofDay(day);
+          return (
+            <li key={name} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <strong className="w-10">{name}</strong>
+              <div className="min-w-52 flex-1">
+                <div aria-hidden="true" className="relative h-3 overflow-hidden rounded-full bg-ok/20">
+                  {list.map((u, i) => {
+                    const bar = barOf(u);
+                    return <span key={i} className="absolute inset-y-0 bg-bad/70" style={{ left: `${bar.left}%`, width: `${bar.width}%` }} />;
+                  })}
+                </div>
+                <p className="mt-1.5 text-[13px] text-muted">
+                  {list.length ? list.map((u) => `${busyText(u)}${u.note ? ` · ${u.note}` : ''}`).join('   |   ') : 'Free all day'}
+                </p>
+              </div>
+              <div className="flex w-18 justify-end gap-1.5">
+                {edit && <IconButton icon="edit" label={`Edit ${name}`} onClick={() => { status.clear(); setForm({ day }); }} />}
+                {remove && list.length > 0 && <IconButton icon="delete" label={`Delete busy times on ${name}`} variant="danger" onClick={() => clear(day)} />}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {form && (
+        <Modal title={form.day === null ? 'Add busy time' : `Edit busy time: ${DAYS[form.day]}`} onClose={() => setForm(null)}>
+          <BusyForm day={form.day} entries={form.day === null ? [] : ofDay(form.day)} canRemove={remove} onSave={submit} onCancel={() => setForm(null)} />
         </Modal>
       )}
-      {list.length
-        ? <DataTable columns={remove ? columns : columns.slice(0, -1)} rows={list} rowKey={(u, i) => `${u.day}-${u.start}-${u.end}-${i}`} />
-        : <Empty>{employee.userName} has no personal busy times.</Empty>}
     </>
   );
 }
