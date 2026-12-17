@@ -74,8 +74,7 @@ export default function TravelPage({ active }) {
         <div>
           <h2>Travel costs</h2>
           <p className="text-xs text-muted">
-            Broken {money(RATES.allowance1)} / {money(RATES.allowance2)} · Travel {money(RATES.travelFlat)} + {money(kmRate(`${month}-01`))}/km · Straight-line km
-            {total.unknown > 0 && ` · ${total.unknown} without distance`}
+            Broken {money(RATES.allowance1)} / {money(RATES.allowance2)} · Travel {money(RATES.travelFlat)} + {money(kmRate(`${month}-01`))}/km
           </p>
         </div>
         <Select aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}

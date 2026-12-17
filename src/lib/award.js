@@ -6,6 +6,8 @@ import { projectWeek, withoutLeave } from './recurrence.js';
 
 // ---------- Cảnh báo theo SCHADS Award (MA000100) ----------
 const MEAL_GAP = 60; // phút; nghỉ ngắn hơn hoặc bằng mức này coi là nghỉ giữa ca, không phải broken shift
+// Giờ cam kết mỗi tuần theo loại hợp đồng (casual không có)
+export const COMMITTED_HOURS = { 'part-time': 20, 'full-time': 10 };
 
 /* Kiểm tra 1 tuần. `shifts` là kết quả projectWeek(…, monday).
    level: 'high' = có vẻ vi phạm, 'medium' = cần kiểm tra / cần thỏa thuận hoặc trả overtime. */
@@ -25,6 +27,9 @@ export function checkAward(data, shifts, monday) {
     const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd), normName(s.eventScheduleAddress)];
     new Set(s.eventResources.flatMap((r) => match(r.userFullName))).forEach((e) => times.get(e).push(time));
   }
+
+  const sunday = addDays(monday, 6);
+  const onLeave = new Set(data.holidays.filter((x) => x.startDate <= sunday && x.endDate >= monday).flatMap((x) => match(x.name)));
 
   return data.employees.map((employee) => {
     const type = employee.employmentType || 'casual';
@@ -111,6 +116,14 @@ export function checkAward(data, shifts, monday) {
     if (type !== 'casual' && daysOff < 2) {
       add('daysOff', 'medium', `Only ${daysOff} full day(s) off in the week (2 needed, or 4 per fortnight).`);
     }
+    /* Giờ cam kết: xếp thiếu thì cảnh báo (tuần có nghỉ phép thì bỏ qua vì giờ nghỉ cũng được tính);
+       part-time xếp vượt cũng cảnh báo vì cần người đó đồng ý. */
+    const committed = COMMITTED_HOURS[type];
+    if (committed && total < committed * 60 && !onLeave.has(employee)) {
+      add('committed', 'medium', `${hours(total)} rostered, under the ${committed} committed hours per week.`);
+    } else if (type === 'part-time' && total > committed * 60) {
+      add('committed', 'medium', `${hours(total)} rostered, over the ${committed} committed hours per week (needs agreement).`);
+    }
     issues.sort((a, b) => (a.level === b.level ? 0 : a.level === 'high' ? -1 : 1));
     return { employee, total: total / 60, broken, issues };
   });
@@ -140,6 +153,8 @@ export function checklist(data, employee, monday, listFor) {
   const rules = [
     ['weekly', 'No more than 38 hours per week'],
     ['fortnight', 'No more than 76 hours per fortnight'],
+    ['committed', !COMMITTED_HOURS[type] ? 'Committed hours (not for casual)'
+      : type === 'part-time' ? `${COMMITTED_HOURS[type]} committed hours per week (more needs agreement)` : `At least ${COMMITTED_HOURS[type]} committed hours per week`],
     ['daily', `No more than ${type === 'full-time' ? 8 : 10} hours per day`],
     ['rest', 'At least 10 hours rest between shifts'],
     ['daysOff', 'At least 2 days off per week'],
@@ -156,7 +171,7 @@ export function checklist(data, employee, monday, listFor) {
       issues.push({ level: 'high', text: `${Math.round(fortnight * 10) / 10} hours in the fortnight.` });
     }
     let status = issues.some((x) => x.level === 'high') ? 'fail' : issues.length ? 'warn' : 'pass';
-    if (rule === 'daysOff' && type === 'casual') status = 'skip';
+    if ((rule === 'daysOff' && type === 'casual') || (rule === 'committed' && !COMMITTED_HOURS[type])) status = 'skip';
     return { rule, label, status, issues };
   });
   return { weeks: results.map((r) => r.total), broken: results.map((r) => r.broken), fortnight, items };

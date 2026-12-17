@@ -338,3 +338,21 @@ const TC = await import('../src/lib/travelCost.js');
   assert.equal(TC.travelReport(data, '2026-12', (x) => spots[x] || null, [report.issues[0].key]).issues.length, 0);
   console.log('travel cost OK');
 }
+
+// Giờ cam kết part-time / full-time
+const CH = await import('../src/lib/award.js');
+{
+  const run = (employmentType, hours, holidays = []) => {
+    const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x', employmentType }];
+    const shifts = hours.map((h, i) => ({ originalShiftStart: `2026-12-${String(7 + i).padStart(2, '0')}T08:00`, originalShiftEnd: `2026-12-${String(7 + i).padStart(2, '0')}T${String(8 + h).padStart(2, '0')}:00`, eventResources: [{ userFullName: 'A x' }] }));
+    return CH.checkAward({ employees, holidays }, shifts, '2026-12-07')[0].issues.filter((i) => i.rule === 'committed').length;
+  };
+  assert.equal(run('part-time', [8, 8]), 1); // 16h < 20h
+  assert.equal(run('part-time', [5, 5, 5, 5]), 0);
+  assert.equal(run('part-time', [8, 8, 8]), 1); // vượt 20h
+  assert.equal(run('full-time', [8]), 1);
+  assert.equal(run('full-time', [8, 8, 8]), 0);
+  assert.equal(run('casual', [2]), 0);
+  assert.equal(run('part-time', [8], [{ name: 'A x', startDate: '2026-12-10', endDate: '2026-12-11' }]), 0);
+  console.log('committed hours OK');
+}
