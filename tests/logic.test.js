@@ -328,6 +328,12 @@ const TC = await import('../src/lib/travelCost.js');
   assert.equal(report.total.trips, 4); // 4 thứ 2 trong tháng 12/2026
   assert.equal(report.total.broken, 4);
   assert.equal(report.total.without, TC.RATES.allowance2 * 4);
+  // mỗi ngày là 1 broken shift: 2 ngày có 1 lần nghỉ (lv1), 1 ngày có 2 lần nghỉ (lv2)
+  const on = (day, s, e) => ({ ...sh(s, e, 'a'), id: day + s, originalShiftStart: `2026-12-${day}T${s}`, originalShiftEnd: `2026-12-${day}T${e}` });
+  const week = [on('07', '08:00', '10:00'), on('07', '12:00', '14:00'), on('08', '08:00', '10:00'), on('08', '12:00', '14:00'),
+    on('09', '08:00', '10:00'), on('09', '12:00', '14:00'), on('09', '16:00', '18:00')];
+  const levels = TC.travelReport({ ...data, shifts: week }, '2026-12', () => null).total;
+  assert.deepStrictEqual([levels.level1, levels.level2, levels.broken], [9, 5, 14]); // tháng 12/2026: thứ 2 ×4 + thứ 3 ×5 là lv1, thứ 4 ×5 là lv2
   assert.equal(report.issues.length, 1);
   assert.equal(TC.travelReport(data, '2026-12', (x) => spots[x] || null, [report.issues[0].key]).issues.length, 0);
   console.log('travel cost OK');

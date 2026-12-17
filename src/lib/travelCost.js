@@ -5,7 +5,8 @@ import { projectWeek, withoutLeave } from './recurrence.js';
 import { isCancelled, isTravel } from './shifts.js';
 
 /* Chi phí broken shift so với paid travel. Logic tính lấy từ https://github.com/hoangtd-dev/BrokenShift:
-   - Broken shift: phụ cấp theo người theo ngày, 1 lần nghỉ không lương = allowance1, từ 2 lần trở lên = allowance2.
+   - Broken shift: tính theo người theo ngày, mỗi ngày tối đa 1 broken shift: level 1 (1 lần nghỉ không lương) = allowance1,
+     level 2 (từ 2 lần trở lên) = allowance2.
    - Paid travel: mỗi chuyến = tiền cố định + số km × đơn giá km (đơn giá theo ngày). */
 export const RATES = {
   allowance1: 21.81,
@@ -88,26 +89,29 @@ export function travelReport(data, month, geo, dismissed = []) {
     }
   }
 
-  const total = { broken: 0, brokenCost: 0, trips: 0, km: 0, travelCost: 0, without: 0, unknown: 0 };
+  const total = { broken: 0, level1: 0, level2: 0, brokenCost: 0, trips: 0, km: 0, travelCost: 0, without: 0, unknown: 0 };
   const staff = new Map();
   const issues = new Map();
   for (const day of days.values()) {
     const { gaps, loose } = splitDay(day.shifts, geo);
     const unpaid = gaps.filter((g) => !g.paid && g.minutes > 0).length;
     const covered = gaps.filter((g) => g.paid);
-    const mine = staff.get(day.name) || { name: day.name, employee: day.employee, days: 0, broken: 0, trips: 0, cost: 0 };
-    const broken = Math.min(unpaid, 2);
+    const mine = staff.get(day.name) || { name: day.name, employee: day.employee, broken: 0, level1: 0, level2: 0, trips: 0, cost: 0 };
+    const level = Math.min(unpaid, 2); // 0 = ngày đó không phải broken shift
     const trips = covered.length + loose;
     const travelCost = cents(covered.reduce((sum, g) => sum + tripCost(g.km, day.date), 0) + loose * RATES.travelFlat);
-    total.broken += broken;
+    if (level) {
+      total.broken += 1;
+      total[`level${level}`] += 1;
+      mine.broken += 1;
+      mine[`level${level}`] += 1;
+    }
     total.brokenCost += allowance(unpaid);
     total.trips += trips;
     total.km += covered.reduce((sum, g) => sum + (g.km || 0), 0);
     total.travelCost += travelCost;
     total.without += allowance(gaps.filter((g) => g.minutes > 0).length);
     total.unknown += gaps.filter((g) => g.km === null).length + loose;
-    mine.days += broken ? 1 : 0; // số ngày có broken shift
-    mine.broken += broken;
     mine.trips += trips;
     mine.cost = cents(mine.cost + allowance(unpaid) + travelCost);
     if (mine.broken || mine.trips) staff.set(day.name, mine);

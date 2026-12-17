@@ -4,6 +4,7 @@ import Card, { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Select } from '../../components/ui/Field.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
+import { cn } from '../../lib/cn.js';
 import { DAYS, fmtDate, todayDate } from '../../lib/format.js';
 import { geo } from '../../lib/sydney.js';
 import { RATES, kmRate, travelReport } from '../../lib/travelCost.js';
@@ -26,12 +27,12 @@ function Tile({ label, value, note }) {
 // 1 dòng: ai · thứ · việc cần làm; bấm tên để mở lịch và kiểm tra (rê chuột lên thứ để xem các ngày)
 function Issue({ issue, open, action }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-      <span className="w-52 shrink-0">
+    <li className="col-span-4 grid grid-cols-subgrid items-center py-2 max-[800px]:flex max-[800px]:flex-wrap max-[800px]:gap-x-4">
+      <span className="whitespace-nowrap">
         {open ? <button type="button" onClick={() => open(issue.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{issue.name}</button> : <strong>{issue.name}</strong>}
       </span>
-      <span className="w-10 text-muted" title={issue.dates.map(fmtDate).join(', ')}>{DAYS[issue.weekday].slice(0, 3)}</span>
-      <span className="min-w-50 flex-1">
+      <span className="text-muted" title={issue.dates.map(fmtDate).join(', ')}>{DAYS[issue.weekday].slice(0, 3)}</span>
+      <span className="min-w-0">
         {issue.gaps.filter((g) => g.suggest !== g.paid).map((g, i) => (
           <span key={i} className="block">
             <strong className={g.suggest ? 'text-brand-text' : 'text-warn'}>{g.suggest ? 'Add travel' : 'Drop travel'}</strong>
@@ -43,6 +44,8 @@ function Issue({ issue, open, action }) {
     </li>
   );
 }
+
+const LIST = 'grid grid-cols-[max-content_max-content_1fr_auto] gap-x-6 max-[800px]:block';
 
 /* Chi phí broken shift + paid travel theo tháng, và các chỗ có thể tối ưu (admin / superadmin). */
 export default function TravelPage({ active }) {
@@ -59,7 +62,8 @@ export default function TravelPage({ active }) {
   const columns = [
     { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
     { header: 'Broken shifts', cell: (r) => r.broken },
-    { header: 'Days with breaks', cell: (r) => r.days },
+    { header: 'Level 1', cell: (r) => r.level1 },
+    { header: 'Level 2', cell: (r) => r.level2 },
     { header: 'Paid travel', cell: (r) => r.trips },
     { header: 'Cost', cell: (r) => money(r.cost) },
   ];
@@ -79,7 +83,7 @@ export default function TravelPage({ active }) {
       </Toolbar>
 
       <div className="mb-4 grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
-        <Tile label="Broken shifts" value={total.broken} note={money(total.brokenCost)} />
+        <Tile label="Broken shifts" value={total.broken} note={`${total.level1} lv1 · ${total.level2} lv2 · ${money(total.brokenCost)}`} />
         <Tile label="Paid travel" value={total.trips} note={money(total.travelCost)} />
         <Tile label="Total" value={money(total.actual)} />
         <Tile label="Without paid travel" value={money(total.without)} />
@@ -88,7 +92,7 @@ export default function TravelPage({ active }) {
 
       <Card title={`Suggestions (${issues.length})`}>
         {issues.length ? (
-          <ul className="divide-y divide-line">
+          <ul className={cn(LIST, 'divide-y divide-line')}>
             {issues.map((i) => <Issue key={i.key} issue={i} open={openDetail}
               action={<Button size="sm" onClick={() => setDismissed([...(dismissed || []), i.key])}>Dismiss</Button>} />)}
           </ul>
@@ -96,7 +100,7 @@ export default function TravelPage({ active }) {
         {report.dismissed.length > 0 && (
           <details className="mt-2 border-t border-line pt-2">
             <summary className="cursor-pointer text-[13px] text-muted">Dismissed ({report.dismissed.length})</summary>
-            <ul className="divide-y divide-line opacity-70">
+            <ul className={cn(LIST, 'divide-y divide-line opacity-70')}>
               {report.dismissed.map((i) => <Issue key={i.key} issue={i}
                 action={<Button size="sm" onClick={() => setDismissed(dismissed.filter((k) => k !== i.key))}>Restore</Button>} />)}
             </ul>
