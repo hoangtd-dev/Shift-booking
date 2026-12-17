@@ -306,3 +306,29 @@ const BUSY = await import('../src/lib/busy.js');
   assert.equal(BUSY.isOvernight({ start: '17:00', end: '00:00' }), false);
   console.log('busy times OK');
 }
+
+// Broken shift so với paid travel
+const TC = await import('../src/lib/travelCost.js');
+{
+  const gap = (km, paid = false, m = 60) => ({ km, paid, minutes: m });
+  assert.equal(TC.tripCost(7, '2026-12-01'), 17.35);
+  assert.equal(TC.tripCost(7, '2027-03-01'), 17.07);
+  // ví dụ: 2 paid travel 7 km + 4 km đắt hơn 2 broken shift
+  const two = TC.bestPlan([gap(7, true), gap(4, true)], '2026-12-01');
+  assert.deepStrictEqual([two.current, two.cost, two.paid], [31.55, 28.87, [false, false]]);
+  assert.deepStrictEqual(TC.bestPlan([gap(3)], '2026-12-01').paid, [true]); // 1 khoảng gần: nên xin paid travel
+  assert.deepStrictEqual(TC.bestPlan([gap(8)], '2026-12-01').paid, [false]); // quá 7 km: không đề nghị
+  assert.deepStrictEqual(TC.bestPlan([gap(1), gap(1), gap(20)], '2026-12-01').paid, [false, false, false]); // tối đa 2 broken shift
+
+  const people = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
+  const sh = (s, e, address, clientType = '') => ({ id: s, originalShiftStart: `2026-12-07T${s}`, originalShiftEnd: `2026-12-07T${e}`, clientType, statusLabel: 'Approved', eventScheduleAddress: address, eventResources: [{ userFullName: 'A x' }] });
+  const spots = { a: { lat: -33.9, lng: 151 }, b: { lat: -33.92, lng: 151 } };
+  const data = { employees: people, holidays: [], shifts: [sh('09:00', '11:00', 'a'), sh('11:00', '11:15', 'b', 'Travel paid'), sh('11:15', '13:00', 'b'), sh('15:00', '17:00', 'a')] };
+  const report = TC.travelReport(data, '2026-12', (x) => spots[x] || null);
+  assert.equal(report.total.trips, 4); // 4 thứ 2 trong tháng 12/2026
+  assert.equal(report.total.broken, 4);
+  assert.equal(report.total.without, TC.RATES.allowance2 * 4);
+  assert.equal(report.issues.length, 1);
+  assert.equal(TC.travelReport(data, '2026-12', (x) => spots[x] || null, [report.issues[0].key]).issues.length, 0);
+  console.log('travel cost OK');
+}

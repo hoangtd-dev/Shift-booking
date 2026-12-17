@@ -1,4 +1,5 @@
 const PATHS = {
+  travel: 'M5 17h14M6 17v2M18 17v2M4 17v-5l2-5h12l2 5v5M4 12h16M7.5 14.5h.01M16.5 14.5h.01',
   overtime: 'M5 21V4h11l-2 4 2 4H5',
   overview: 'M5 20V11M12 20V5M19 20v-7M3 20h18',
   documents: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',

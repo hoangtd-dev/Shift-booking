@@ -14,7 +14,7 @@ const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', lan
   name: '', type: '', clientType: '', serviceType: '', performance: '', pending: '' }; // hàng cuối: bộ lọc nhân viên như ở trang Staff
 const STAFF_KEYS = ['name', 'type', 'clientType', 'serviceType', 'performance', 'pending'];
 const SLUGS = { dashboard: 'workload' }; // tab -> đường dẫn (mặc định giống id)
-const TABS = ['overview', 'documents', 'dashboard', 'search', 'schedule', 'staff', 'leave', 'regions', 'award', 'overtime', 'settings'];
+const TABS = ['overview', 'documents', 'dashboard', 'search', 'schedule', 'staff', 'leave', 'regions', 'award', 'overtime', 'travel', 'settings'];
 const tabOf = (slug) => TABS.find((t) => (SLUGS[t] || t) === slug);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,7 +25,7 @@ function parse(url, home, admin) {
   let tab = tabOf(first) || home;
   let detailName = '';
   if (first === 'staff' && second) { tab = 'detail'; detailName = decodeURIComponent(second); }
-  if ((tab === 'dashboard' || tab === 'overtime') && !admin) tab = home;
+  if (['dashboard', 'overtime', 'travel'].includes(tab) && !admin) tab = home;
   const search = {
     ...EMPTY_SEARCH,
     days: q.getAll('day').map(Number).filter((n) => n >= 0 && n <= 6),

@@ -13,12 +13,14 @@ import RegionsPage from './features/regions/RegionsPage.jsx';
 import SchedulePage from './features/schedule/SchedulePage.jsx';
 import SearchPage from './features/search/SearchPage.jsx';
 import StaffPage from './features/staff/StaffPage.jsx';
+import TravelPage from './features/travel/TravelPage.jsx';
 import { DataProvider } from './state/DataContext.jsx';
 import { UiProvider, useUi } from './state/UiContext.jsx';
 
 const PAGES = [
   ['overview', 'Overview', OverviewPage, 'overview'],
   ['overtime', 'Overtime flags', OvertimePage, 'overtime'],
+  ['travel', 'Travel costs', TravelPage, 'travel'],
   ['documents', 'Document', DocumentsPage, 'documents'],
   ['dashboard', 'Workload', DashboardPage, 'dashboard'],
   ['search', 'Find available staff', SearchPage, 'search'],
@@ -32,7 +34,7 @@ const PAGES = [
 function Layout({ onLogout }) {
   const { tab, detailName } = useUi();
   const admin = isAdminUser(useSession().role);
-  const pages = PAGES.filter(([id]) => admin || (id !== 'dashboard' && id !== 'overtime'));
+  const pages = PAGES.filter(([id]) => admin || !['dashboard', 'overtime', 'travel'].includes(id));
   return (
     <>
       <Sidebar tabs={pages} onLogout={onLogout} />
