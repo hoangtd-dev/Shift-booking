@@ -20,7 +20,7 @@ const PAGES = [
   ['overview', 'Overview', OverviewPage, 'overview'],
   ['overtime', 'Overtime flags', OvertimePage, 'overtime'],
   ['documents', 'Document', DocumentsPage, 'documents'],
-  // ['dashboard', 'Workload', DashboardPage, 'dashboard'],
+  ['dashboard', 'Workload', DashboardPage, 'dashboard'],
   ['search', 'Find available staff', SearchPage, 'search'],
   ['schedule', 'Schedule', SchedulePage, 'schedule'],
   ['staff', 'Staff', StaffPage, 'staff'],
