@@ -12,7 +12,6 @@ import { useUi } from '../../state/UiContext.jsx';
 // import CoverageGrid from './CoverageGrid.jsx';
 import KpiTiles from './KpiTiles.jsx';
 import Tickets from './Tickets.jsx';
-import UnknownNames from './UnknownNames.jsx';
 import NeedsAttention from './NeedsAttention.jsx';
 import WorkloadBars from './WorkloadBars.jsx';
 
@@ -45,7 +44,6 @@ export default function OverviewPage({ active }) {
         </div>
       </Toolbar>
       <KpiTiles stats={stats} admin={admin} go={setTab} />
-      <UnknownNames />
       <Tickets active={active} open={(employee) => openDetail(employee, 'calendar')} />
       <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />
       <WorkloadBars week={stats.workload} fortnight={stats.workloadFortnight} open={(employee) => openDetail(employee)} />
