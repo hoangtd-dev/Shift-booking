@@ -95,7 +95,7 @@ export function travelReport(data, month, geo, dismissed = []) {
     const { gaps, loose } = splitDay(day.shifts, geo);
     const unpaid = gaps.filter((g) => !g.paid && g.minutes > 0).length;
     const covered = gaps.filter((g) => g.paid);
-    const mine = staff.get(day.name) || { name: day.name, employee: day.employee, broken: 0, trips: 0, cost: 0 };
+    const mine = staff.get(day.name) || { name: day.name, employee: day.employee, days: 0, broken: 0, trips: 0, cost: 0 };
     const broken = Math.min(unpaid, 2);
     const trips = covered.length + loose;
     const travelCost = cents(covered.reduce((sum, g) => sum + tripCost(g.km, day.date), 0) + loose * RATES.travelFlat);
@@ -106,6 +106,7 @@ export function travelReport(data, month, geo, dismissed = []) {
     total.travelCost += travelCost;
     total.without += allowance(gaps.filter((g) => g.minutes > 0).length);
     total.unknown += gaps.filter((g) => g.km === null).length + loose;
+    mine.days += broken ? 1 : 0; // số ngày có broken shift
     mine.broken += broken;
     mine.trips += trips;
     mine.cost = cents(mine.cost + allowance(unpaid) + travelCost);

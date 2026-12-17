@@ -13,9 +13,6 @@ import { useUi } from '../../state/UiContext.jsx';
 const money = (n) => n.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
 const shiftMonth = (month, n) => { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
 const monthName = (month) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-AU', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-// chỉ lấy tên suburb: "x st, liverpool, nsw 2170" -> "liverpool"
-const suburb = (address) => (address || '').split(',').map((p) => p.trim()).filter((p) => p && !/^(nsw|vic|qld|sa|wa|tas|act|nt)\b|^\d{4}$|^australia$/i.test(p)).pop() || 'no address';
-
 function Tile({ label, value, note }) {
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
@@ -26,23 +23,22 @@ function Tile({ label, value, note }) {
   );
 }
 
-// 1 dòng: ai, thứ nào · việc cần làm · tiền tiết kiệm · nút
+// 1 dòng: ai · thứ · việc cần làm; bấm tên để mở lịch và kiểm tra (rê chuột lên thứ để xem các ngày)
 function Issue({ issue, open, action }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-      <span className="w-52 shrink-0" title={issue.dates.map(fmtDate).join(', ')}>
+      <span className="w-52 shrink-0">
         {open ? <button type="button" onClick={() => open(issue.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{issue.name}</button> : <strong>{issue.name}</strong>}
-        <span className="text-[13px] text-muted"> · {DAYS[issue.weekday].slice(0, 3)} ×{issue.dates.length}</span>
       </span>
-      <span className="min-w-60 flex-1 text-[13px]">
+      <span className="w-10 text-muted" title={issue.dates.map(fmtDate).join(', ')}>{DAYS[issue.weekday].slice(0, 3)}</span>
+      <span className="min-w-50 flex-1">
         {issue.gaps.filter((g) => g.suggest !== g.paid).map((g, i) => (
           <span key={i} className="block">
             <strong className={g.suggest ? 'text-brand-text' : 'text-warn'}>{g.suggest ? 'Add travel' : 'Drop travel'}</strong>
-            {' '}{g.endTime}–{g.startTime} · {suburb(g.from)} → {suburb(g.to)} · {g.km} km
+            <span className="tabular-nums"> {g.endTime}–{g.startTime}</span>
           </span>
         ))}
       </span>
-      <strong className="text-ok tabular-nums">{money(issue.saving)}</strong>
       {action}
     </li>
   );
@@ -63,6 +59,7 @@ export default function TravelPage({ active }) {
   const columns = [
     { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
     { header: 'Broken shifts', cell: (r) => r.broken },
+    { header: 'Days with breaks', cell: (r) => r.days },
     { header: 'Paid travel', cell: (r) => r.trips },
     { header: 'Cost', cell: (r) => money(r.cost) },
   ];
@@ -107,9 +104,12 @@ export default function TravelPage({ active }) {
         )}
       </Card>
 
-      <Card title="Cost by staff">
+      <details className="mb-4 rounded-2xl border border-line bg-surface px-5 py-3">
+        <summary className="cursor-pointer font-semibold">Cost by staff · {monthName(month)}</summary>
+        <div className="mt-3">
         {staff.length ? <DataTable columns={columns} rows={staff} rowKey={(r) => r.name} /> : <Empty>No data.</Empty>}
-      </Card>
+        </div>
+      </details>
     </>
   );
 }
