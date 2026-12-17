@@ -27,6 +27,10 @@ export const REVIEWS = [
   { id: 'clientTypeReviewed', label: 'Client type', auto: (e) => (e.clientTypes || []).length > 0, autoNote: 'Client type is filled in', onlyAuto: true },
   { id: 'serviceTypeReviewed', label: 'Service type', auto: (e) => (e.serviceTypes || []).length > 0, autoNote: 'Service type is filled in', onlyAuto: true },
 ];
+// Nguồn nhân viên: của công ty (mặc định, không lưu) hoặc thuê ngoài (source = tên nơi thuê)
+export const SOURCE_OPTIONS = [['own', 'Own'], ['TCG', 'External (TCG)']];
+export const sourceOf = (e) => (e.source === 'TCG' ? 'TCG' : 'own');
+export const isExternal = (e) => sourceOf(e) !== 'own';
 export const isAuto = (e, r) => Boolean(r.auto?.(e));
 // Giá trị của một mục: ngày / true nếu xong, '' nếu chưa
 export const reviewValue = (e, r) => (!r.onlyAuto && e[r.id]) || (isAuto(e, r) ? true : '');

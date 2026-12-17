@@ -1,6 +1,7 @@
 import { buildMatcher } from './names.js';
 import { addDays, minutes, mondayOf, clock, toMinutes } from './dates.js';
 import { findAvailable } from './availability.js';
+import { isExternal } from './format.js';
 import { sortByDistance } from './geo.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
 import { checkAward } from './award.js';
@@ -120,7 +121,7 @@ export function suggestReplacements(data, shift, { window: range, gender, geo })
     (best.score >= 100 ? rejected : candidates).push(result);
   }
   const km = (c) => (c.distance ? c.distance.km : Infinity);
-  candidates.sort((a, b) => (a.score ? 1 : 0) - (b.score ? 1 : 0) ||
+  candidates.sort((a, b) => isExternal(a.employee) - isExternal(b.employee) || (a.score ? 1 : 0) - (b.score ? 1 : 0) ||
     (km(a) < km(b) ? -1 : km(a) > km(b) ? 1 : 0) || a.total - b.total);
 
   // khoảng cách của người đang làm, để so sánh

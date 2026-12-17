@@ -1,4 +1,5 @@
 import { addDays, minutes, mondayOf, weekdayOf } from './dates.js';
+import { isExternal } from './format.js';
 import { distanceKm } from './geo.js';
 import { buildMatcher } from './names.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
@@ -82,7 +83,8 @@ export function travelReport(data, month, geo, dismissed = []) {
   const days = new Map();
   for (const s of monthShifts(data, month)) {
     const date = s.originalShiftStart.slice(0, 10);
-    for (const e of new Set(s.eventResources.flatMap((r) => match(r.userFullName)))) {
+    // người thuê ngoài không tính broken shift / paid travel
+    for (const e of new Set(s.eventResources.flatMap((r) => match(r.userFullName)).filter((x) => !isExternal(x)))) {
       const key = `${e.userName}|${date}`;
       if (!days.has(key)) days.set(key, { name: e.userName, employee: e, date, shifts: [] });
       days.get(key).shifts.push(s);

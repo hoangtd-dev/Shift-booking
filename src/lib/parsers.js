@@ -17,6 +17,7 @@ export function parseEmployees(text) {
     if (str(r.employmentType)) record.employmentType = str(r.employmentType);
     if (Array.isArray(r.unavailable)) record.unavailable = r.unavailable;
     if (str(r.gender)) record.gender = str(r.gender);
+    if (str(r.source) === 'TCG') record.source = 'TCG';
     if (PERFORMANCE_OPTIONS.some(([v]) => v === str(r.performance))) record.performance = str(r.performance);
     // bản cũ chỉ có approved: true, tương đương đã duyệt cả hai mục
     for (const { id, onlyAuto } of REVIEWS) {

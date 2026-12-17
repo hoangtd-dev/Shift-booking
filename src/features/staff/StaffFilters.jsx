@@ -1,11 +1,12 @@
 import { Field, Input, Select } from '../../components/ui/Field.jsx';
-import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, TYPE_OPTIONS, genderOf, isPending, typeOf } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, SOURCE_OPTIONS, TYPE_OPTIONS, genderOf, isPending, sourceOf, typeOf } from '../../lib/format.js';
 import { normName } from '../../lib/names.js';
 
-export const NO_FILTER = { name: '', gender: '', type: '', language: '', clientType: '', serviceType: '', performance: '', pending: '' };
+export const NO_FILTER = { name: '', gender: '', type: '', language: '', clientType: '', serviceType: '', performance: '', pending: '', source: '' };
 
 export const matchesFilters = (e, f) =>
   normName(e.userName).includes(normName(f.name)) &&
+  (!f.source || sourceOf(e) === f.source) &&
   (!f.gender || genderOf(e) === f.gender) &&
   (!f.type || typeOf(e) === f.type) &&
   (!f.language || !!e.languages?.includes(f.language)) &&
@@ -21,6 +22,7 @@ export default function StaffFilters({ filters, onChange }) {
   return (
     <>
       <Field label="Search by name"><Input type="search" {...bind('name')} /></Field>
+      <Field label="Source"><Select options={[ALL, ...SOURCE_OPTIONS]} {...bind('source')} /></Field>
       <Field label="Gender"><Select options={[ALL, ...GENDER_OPTIONS]} {...bind('gender')} /></Field>
       <Field label="Contract"><Select options={[ALL, ...TYPE_OPTIONS]} {...bind('type')} /></Field>
       <Field label="Language"><Select options={[ALL, ...LANGUAGES.map((l) => [l, l])]} {...bind('language')} /></Field>

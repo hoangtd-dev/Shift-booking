@@ -2,11 +2,11 @@ import { useState } from 'react';
 import Button from '../../components/ui/Button.jsx';
 import { Field, FormRow, Input, MultiSelect, Select } from '../../components/ui/Field.jsx';
 import Message from '../../components/ui/Message.jsx';
-import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, TYPE_OPTIONS } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, SOURCE_OPTIONS, TYPE_OPTIONS } from '../../lib/format.js';
 import { normName } from '../../lib/names.js';
 import { useData } from '../../state/DataContext.jsx';
 
-const EMPTY = { firstName: '', lastName: '', gender: 'female', employmentType: 'casual', performance: '', clientTypes: [], serviceTypes: [], languages: [] };
+const EMPTY = { firstName: '', lastName: '', source: 'own', gender: 'female', employmentType: 'casual', performance: '', clientTypes: [], serviceTypes: [], languages: [] };
 
 export default function AddStaffForm({ status, onDone }) {
   const { data, commit } = useData();
@@ -23,8 +23,8 @@ export default function AddStaffForm({ status, onDone }) {
       status.error(`${userName} is already in the list.`);
       return;
     }
-    const { performance, ...rest } = form;
-    const employee = { userId: null, ...rest, ...(performance && { performance }), userName, firstName, lastName };
+    const { performance, source, ...rest } = form;
+    const employee = { userId: null, ...rest, ...(performance && { performance }), ...(source !== 'own' && { source }), userName, firstName, lastName };
     if (commit({ employees: [...data.employees, employee] })) {
       status.ok(`Added ${userName}.`);
       onDone();
@@ -35,6 +35,7 @@ export default function AddStaffForm({ status, onDone }) {
       <FormRow onSubmit={submit}>
         <Field label="First name"><Input required {...bind('firstName')} /></Field>
         <Field label="Last name"><Input required {...bind('lastName')} /></Field>
+        <Field label="Source"><Select options={SOURCE_OPTIONS} {...bind('source')} /></Field>
         <Field label="Gender"><Select options={GENDER_OPTIONS} {...bind('gender')} /></Field>
         <Field label="Contract"><Select options={TYPE_OPTIONS} {...bind('employmentType')} /></Field>
         <Field label="Performance"><Select options={[['', 'Not rated'], ...PERFORMANCE_OPTIONS]} {...bind('performance')} /></Field>

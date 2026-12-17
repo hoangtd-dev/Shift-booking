@@ -36,7 +36,7 @@ export default function Summary({ employee, shiftsFor, simulated }) {
               <div>
                 {item.label}
                 {item.status === 'skip'
-                  ? <div className="text-[13px] text-muted">Casual staff</div>
+                  ? <div className="text-[13px] text-muted">{item.reason}</div>
                   : item.issues.map((x) => <div key={x.text} className="text-[13px] text-muted">{x.text}</div>)}
               </div>
             </li>

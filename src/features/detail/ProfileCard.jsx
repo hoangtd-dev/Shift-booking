@@ -6,7 +6,7 @@ import Card from '../../components/ui/Card.jsx';
 import { Field, MultiSelect, Select } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import {
-  CLIENT_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, SERVICE_TYPES, TYPE_OPTIONS, genderOf, labelOf, typeOf,
+  CLIENT_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, SERVICE_TYPES, SOURCE_OPTIONS, TYPE_OPTIONS, sourceOf, genderOf, labelOf, typeOf,
 } from '../../lib/format.js';
 import { useData } from '../../state/DataContext.jsx';
 
@@ -23,12 +23,12 @@ export default function ProfileCard({ employee }) {
   const start = () => {
     status.clear();
     setDraft({
-      gender: genderOf(employee), employmentType: typeOf(employee), performance: employee.performance || '',
+      source: sourceOf(employee), gender: genderOf(employee), employmentType: typeOf(employee), performance: employee.performance || '',
       ...Object.fromEntries(LISTS.map(([key]) => [key, [...(employee[key] || [])]])),
     });
   };
   const save = () => {
-    const next = { ...employee, ...draft, performance: draft.performance || undefined };
+    const next = { ...employee, ...draft, source: draft.source === 'own' ? undefined : draft.source, performance: draft.performance || undefined };
     if (commit({ employees: data.employees.map((x) => (x === employee ? next : x)) })) { setDraft(null); status.ok('Saved.'); }
   };
 
@@ -53,6 +53,7 @@ export default function ProfileCard({ employee }) {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3.5">
         {draft ? (
           <>
+            <Field label="Source"><Select options={SOURCE_OPTIONS} value={draft.source} onChange={(e) => change({ source: e.target.value })} /></Field>
             <Field label="Gender"><Select options={GENDER_OPTIONS} value={draft.gender} onChange={(e) => change({ gender: e.target.value })} /></Field>
             <Field label="Contract"><Select options={TYPE_OPTIONS} value={draft.employmentType} onChange={(e) => change({ employmentType: e.target.value })} /></Field>
             <Field label="Performance"><Select options={[['', 'Not rated'], ...PERFORMANCE_OPTIONS]} value={draft.performance} onChange={(e) => change({ performance: e.target.value })} /></Field>
@@ -60,6 +61,7 @@ export default function ProfileCard({ employee }) {
           </>
         ) : (
           <>
+            {view('Source', labelOf(SOURCE_OPTIONS, sourceOf(employee)))}
             {view('Gender', labelOf(GENDER_OPTIONS, genderOf(employee)))}
             {view('Contract', labelOf(TYPE_OPTIONS, typeOf(employee)))}
             {view('Performance', employee.performance && <Badge tone={PERFORMANCE_TONE[employee.performance]}>{labelOf(PERFORMANCE_OPTIONS, employee.performance)}</Badge>)}

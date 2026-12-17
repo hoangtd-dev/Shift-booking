@@ -11,8 +11,8 @@ const UiContext = createContext(null);
 export const useUi = () => useContext(UiContext);
 
 const EMPTY_SEARCH = { days: [], start: '', hours: '', gender: '', area: '', languages: [], swap: false,
-  name: '', type: '', clientType: '', serviceType: '', performance: '', pending: '' }; // hàng cuối: bộ lọc nhân viên như ở trang Staff
-const STAFF_KEYS = ['name', 'type', 'clientType', 'serviceType', 'performance', 'pending'];
+  name: '', type: '', clientType: '', serviceType: '', performance: '', pending: '', source: '' }; // hàng cuối: bộ lọc nhân viên như ở trang Staff
+const STAFF_KEYS = ['name', 'type', 'clientType', 'serviceType', 'performance', 'pending', 'source'];
 const SLUGS = { dashboard: 'workload' }; // tab -> đường dẫn (mặc định giống id)
 const TABS = ['overview', 'documents', 'dashboard', 'search', 'schedule', 'staff', 'leave', 'regions', 'award', 'overtime', 'travel', 'settings'];
 const tabOf = (slug) => TABS.find((t) => (SLUGS[t] || t) === slug);

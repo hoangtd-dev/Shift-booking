@@ -2,11 +2,11 @@ import Badge, { PendingBadge } from '../../components/ui/Badge.jsx';
 import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Collapsible, Warning } from '../../components/ui/Notice.jsx';
-import { distanceText, hoursText } from '../../lib/format.js';
+import { distanceText, hoursText, isExternal } from '../../lib/format.js';
 
 export default function SwapResults({ result, shift }) {
   const columns = [
-    { header: 'Staff member', cell: (c) => <div><strong>{c.employee.userName}</strong><PendingBadge employee={c.employee} /></div> },
+    { header: 'Staff member', cell: (c) => <div><strong>{c.employee.userName}</strong>{isExternal(c.employee) && <Badge tone="brand" className="ml-1">TCG</Badge>}<PendingBadge employee={c.employee} /></div> },
     {
       header: 'Suggested time',
       cell: (c) => (

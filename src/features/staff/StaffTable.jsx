@@ -11,7 +11,7 @@ import CopyButton from '../../components/ui/CopyButton.jsx';
 import ColumnPicker from '../../components/ui/ColumnPicker.jsx';
 import { awardReport } from '../../lib/award.js';
 import { byName } from '../../lib/employees.js';
-import { CLIENT_TYPES, SERVICE_TYPES, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, hoursText, labelOf, reviewProgress, typeOf } from '../../lib/format.js';
+import { CLIENT_TYPES, SERVICE_TYPES, SOURCE_OPTIONS, sourceOf, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, PERFORMANCE_TONE, TYPE_OPTIONS, genderOf, hoursText, labelOf, reviewProgress, typeOf } from '../../lib/format.js';
 import { useLocalPref } from '../../state/useLocalPref.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -34,12 +34,12 @@ export default function StaffTable({ status, filters }) {
   const editing = (e) => canEdit && draft?.name === e.userName;
   const change = (changes) => setDraft({ ...draft, ...changes });
   const edit = (e) => setDraft({
-    name: e.userName, gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])], performance: e.performance || '', clientTypes: [...(e.clientTypes || [])], serviceTypes: [...(e.serviceTypes || [])],
+    name: e.userName, source: sourceOf(e), gender: genderOf(e), employmentType: typeOf(e), languages: [...(e.languages || [])], performance: e.performance || '', clientTypes: [...(e.clientTypes || [])], serviceTypes: [...(e.serviceTypes || [])],
   });
   const save = (employee) => {
     const { name, ...changes } = draft;
     setDraft(null);
-    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes, performance: changes.performance || undefined } : x)) })) status.ok(`Saved ${name}.`);
+    if (commit({ employees: data.employees.map((x) => (x === employee ? { ...x, ...changes, source: changes.source === 'own' ? undefined : changes.source, performance: changes.performance || undefined } : x)) })) status.ok(`Saved ${name}.`);
   };
 
   const columns = [
@@ -54,6 +54,14 @@ export default function StaffTable({ status, filters }) {
           <CopyButton text={e.userName} />
         </div>
       ),
+    },
+    {
+      id: 'source',
+      header: 'Source',
+      cell: (e) => {
+        if (editing(e)) return <Select aria-label="Source" options={SOURCE_OPTIONS} value={draft.source} onChange={(ev) => change({ source: ev.target.value })} />;
+        return sourceOf(e) === 'own' ? 'Own' : <Badge tone="brand">{labelOf(SOURCE_OPTIONS, sourceOf(e))}</Badge>;
+      },
     },
     {
       id: 'gender',

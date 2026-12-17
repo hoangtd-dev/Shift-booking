@@ -4,13 +4,14 @@ import Card from '../../components/ui/Card.jsx';
 import { Checkbox, Combobox, DateInput, Field, FormRow, Input, MultiSelect, Select, TimeInput } from '../../components/ui/Field.jsx';
 import ToggleGroup from '../../components/ui/ToggleGroup.jsx';
 import { cn } from '../../lib/cn.js';
-import { CLIENT_TYPES, DAYS, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, SERVICE_TYPES, TYPE_OPTIONS, labelOf } from '../../lib/format.js';
+import { CLIENT_TYPES, DAYS, GENDER_OPTIONS, LANGUAGES, PERFORMANCE_OPTIONS, SERVICE_TYPES, SOURCE_OPTIONS, TYPE_OPTIONS, labelOf } from '../../lib/format.js';
 import { SUBURB_OPTIONS } from '../../lib/sydney.js';
 import { useUi } from '../../state/UiContext.jsx';
 
 const same = (list) => list.map((x) => [x, x]);
 // bộ lọc phụ: [khoá, nhãn, lựa chọn]
 const SELECTS = [
+  ['source', 'Source', SOURCE_OPTIONS],
   ['gender', 'Gender', GENDER_OPTIONS],
   ['type', 'Contract', TYPE_OPTIONS],
   ['clientType', 'Client type', same(CLIENT_TYPES)],

@@ -351,8 +351,23 @@ const CH = await import('../src/lib/award.js');
   assert.equal(run('part-time', [5, 5, 5, 5]), 0);
   assert.equal(run('part-time', [8, 8, 8]), 1); // vượt 20h
   assert.equal(run('full-time', [8]), 1);
-  assert.equal(run('full-time', [8, 8, 8]), 0);
+  assert.equal(run('full-time', [8, 8, 8]), 1); // dưới 40h
+  assert.equal(run('full-time', [8, 8, 8, 8, 8]), 0);
   assert.equal(run('casual', [2]), 0);
   assert.equal(run('part-time', [8], [{ name: 'A x', startDate: '2026-12-10', endDate: '2026-12-11' }]), 0);
   console.log('committed hours OK');
+}
+
+// Người thuê ngoài (TCG): không giờ cam kết, không broken shift, không paid travel
+{
+  const AW3 = await import('../src/lib/award.js');
+  const TC3 = await import('../src/lib/travelCost.js');
+  const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x', source: 'TCG', employmentType: 'full-time' }];
+  const sh = (s, e) => ({ id: s, originalShiftStart: `2026-12-07T${s}`, originalShiftEnd: `2026-12-07T${e}`, eventScheduleAddress: 'a', eventResources: [{ userFullName: 'A x' }] });
+  const shifts = [sh('06:00', '08:00'), sh('12:00', '14:00'), sh('17:00', '19:00')];
+  const got = AW3.checkAward({ employees, holidays: [] }, shifts, '2026-12-07')[0];
+  assert.deepStrictEqual(got.issues.filter((i) => ['committed', 'breaks', 'span'].includes(i.rule)), []);
+  assert.equal(got.broken, 0);
+  assert.equal(TC3.travelReport({ employees, holidays: [], shifts }, '2026-12', () => null).total.broken, 0);
+  console.log('external staff OK');
 }

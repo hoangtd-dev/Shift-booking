@@ -4,7 +4,7 @@ import CopyButton from '../../components/ui/CopyButton.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Collapsible, Warning } from '../../components/ui/Notice.jsx';
 import { projectWeek, withoutLeave } from '../../lib/recurrence.js';
-import { DAYS, distanceText, suburb, timeRange, titleCase } from '../../lib/format.js';
+import { DAYS, distanceText, suburb, timeRange, isExternal, titleCase } from '../../lib/format.js';
 import { geo, sydneySuburb } from '../../lib/sydney.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -25,10 +25,13 @@ export default function SearchResults({ end }) {
   const target = found ? geo(`${found[0]} NSW ${found[1]}`) : null;
   const view = { ...data, shifts: withoutLeave(data, projectWeek(data.shifts, week)) };
   // bộ lọc nhân viên giống trang Staff (giới tính và ngôn ngữ đã xử lý riêng ở trên)
-  const { name, type, clientType, serviceType, performance, pending } = search;
-  const match = (e) => matchesFilters(e, { ...NO_FILTER, name, type, clientType, serviceType, performance, pending });
+  const { name, type, clientType, serviceType, performance, pending, source } = search;
+  const match = (e) => matchesFilters(e, { ...NO_FILTER, name, type, clientType, serviceType, performance, pending, source });
   const { results, onLeave } = searchStaff(view, { week, days, start, end, gender, languages, target, match });
-  const swaps = search.swap ? searchSwaps(view, { week, days, start, end, gender, languages, target, match }) : null;
+  // người của công ty đứng trước, hết lựa chọn mới tới thuê ngoài (giữ thứ tự gần → xa trong từng nhóm)
+  const groups = [['Own staff', results.filter((r) => !isExternal(r.employee))], ['External (TCG)', results.filter((r) => isExternal(r.employee))]];
+  const swaps = search.swap ? searchSwaps(view, { week, days, start, end, gender, languages, target, match })
+    .sort((a, b) => isExternal(a.employee) - isExternal(b.employee)) : null;
 
   const dayCell = (free, d) => {
     if (!free.has(d)) return <span className="text-muted">—</span>;
@@ -53,7 +56,14 @@ export default function SearchResults({ end }) {
       <p className="mb-3 text-[13px] text-muted">
         {start} - {end}{end <= start && ' (overnight)'}{target && ` · sorted nearest first from ${titleCase(target.name)}`}
       </p>
-      {results.length > 0 && <DataTable columns={columns} rows={results} rowKey={(r) => r.employee.userName} alignLast={false} />}
+      {groups.map(([title, rows]) => (rows.length > 0 || title === 'Own staff') && (
+        <section key={title} className="mb-4">
+          <h3 className="mb-2 font-semibold">{title} ({rows.length})</h3>
+          {rows.length > 0
+            ? <DataTable columns={columns} rows={rows} rowKey={(r) => r.employee.userName} alignLast={false} />
+            : <p className="text-[13px] text-muted">None available.</p>}
+        </section>
+      ))}
       {onLeave.length > 0 && (
         <Collapsible summary={`On leave (${onLeave.length})`}>
           {onLeave.map(([e, list]) => <li key={e.userName}>{e.userName}: {list.join(', ')}</li>)}
