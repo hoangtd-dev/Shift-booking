@@ -143,19 +143,15 @@ export const awardReport = memoByWeek((data, monday) => {
   });
 });
 
-/* Checklist SCHADS cho 1 nhân viên trong 2 tuần. listFor(thứ 2) trả về các ca có ngày thật của tuần đó. */
-export function checklist(data, employee, monday, listFor) {
-  const one = { ...data, employees: data.employees };
-  const results = [monday, addDays(monday, 7)].map((m) =>
-    checkAward(one, listFor(m), m).find((r) => r.employee === employee));
-  const type = employee.employmentType || 'casual';
-  const fortnight = results[0].total + results[1].total;
-  const rules = [
+// Các mục đang kiểm tra: [mã, mô tả]. Không truyền type thì mô tả chung cho mọi hợp đồng.
+export function checkRules(type) {
+  return [
     ['weekly', 'No more than 38 hours per week'],
     ['fortnight', 'No more than 76 hours per fortnight'],
-    ['committed', !COMMITTED_HOURS[type] ? 'Committed hours (not for casual)'
+    ['committed', !type ? `Committed hours per week: part-time ${COMMITTED_HOURS['part-time']}, at least ${COMMITTED_HOURS['full-time']} for full-time`
+      : !COMMITTED_HOURS[type] ? 'Committed hours (not for casual)'
       : type === 'part-time' ? `${COMMITTED_HOURS[type]} committed hours per week (more needs agreement)` : `At least ${COMMITTED_HOURS[type]} committed hours per week`],
-    ['daily', `No more than ${type === 'full-time' ? 8 : 10} hours per day`],
+    ['daily', !type ? 'No more than 10 hours per day (8 for full-time)' : `No more than ${type === 'full-time' ? 8 : 10} hours per day`],
     ['rest', 'At least 10 hours rest between shifts'],
     ['daysOff', 'At least 2 days off per week'],
     ['span', 'Broken shift spans no more than 12 hours'],
@@ -164,6 +160,16 @@ export function checklist(data, employee, monday, listFor) {
     ['minimum', 'Each work period is at least 2 hours'],
     ['overlap', 'No overlapping shifts'],
   ];
+}
+
+/* Checklist SCHADS cho 1 nhân viên trong 2 tuần. listFor(thứ 2) trả về các ca có ngày thật của tuần đó. */
+export function checklist(data, employee, monday, listFor) {
+  const one = { ...data, employees: data.employees };
+  const results = [monday, addDays(monday, 7)].map((m) =>
+    checkAward(one, listFor(m), m).find((r) => r.employee === employee));
+  const type = employee.employmentType || 'casual';
+  const fortnight = results[0].total + results[1].total;
+  const rules = checkRules(type);
   const items = rules.map(([rule, label]) => {
     const issues = results.flatMap((r, i) => r.issues.filter((x) => x.rule === rule)
       .map((x) => ({ level: x.level, text: `Week ${i + 1} · ${x.text}` })));

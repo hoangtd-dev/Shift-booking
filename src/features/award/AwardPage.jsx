@@ -2,7 +2,7 @@ import { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { WeekInput } from '../../components/ui/Field.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
-import { awardReport } from '../../lib/award.js';
+import { checkRules, awardReport } from '../../lib/award.js';
 import { cn } from '../../lib/cn.js';
 import Badge from '../../components/ui/Badge.jsx';
 import { hoursText } from '../../lib/format.js';
@@ -39,6 +39,8 @@ const details = (r) => (
   </ul>
 );
 
+const RULES = checkRules();
+
 export default function AwardPage() {
   const { data } = useData();
   const { week, pickWeek, weekDate } = useUi();
@@ -55,6 +57,16 @@ export default function AwardPage() {
         </div>
         <WeekInput date={weekDate} onPick={pickWeek} />
       </Toolbar>
+      {/* đóng sẵn; bấm tiêu đề để mở */}
+      <details className="group mb-4 rounded-2xl border border-line bg-surface">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">▸</span>
+          <h2>Checks applied ({RULES.length})</h2>
+        </summary>
+        <ul className="border-t border-line px-5 py-2">
+          {RULES.map(([rule, text]) => <li key={rule} className="border-b border-line py-2 text-sm last:border-0">{text}</li>)}
+        </ul>
+      </details>
       {results.length ? <DataTable columns={columns} rows={results} rowKey={(r) => r.employee.userName} expand={details} alignLast={false} /> : <Empty>No issues found this week.</Empty>}
     </>
   );
