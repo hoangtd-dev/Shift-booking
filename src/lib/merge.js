@@ -34,25 +34,29 @@ export const mergeShifts = (old, inc) => {
 export const mergeHolidays = (old, inc) =>
   mergeByKey(old, inc, (h) => `${normName(h.name)}|${h.startDate}|${h.endDate}`);
 
-/* File chứa đúng 2 tuần liền nhau: ca chỉ có ở một trong hai tuần là ca 2 tuần một lần (fortnightly), có ở cả hai là hằng tuần.
-   "Cùng ca" = cùng thứ, giờ bắt đầu, giờ kết thúc và địa chỉ. File chỉ có 1 tuần (hoặc nhiều hơn 2) thì không đoán.
+/* Dữ liệu 2 tuần (2 tuần lịch liền nhau, hoặc trải 8-14 ngày không bắt đầu từ thứ 2, hoặc người nhập đánh dấu twoWeeks): ca chỉ có ở một trong hai tuần là ca 2 tuần một lần (fortnightly), có ở cả hai là hằng tuần.
+   "Cùng ca" = cùng thứ, giờ bắt đầu, giờ kết thúc và địa chỉ. Còn lại (chỉ 1 tuần, hoặc dài hơn 14 ngày) thì không đoán.
    `span`: toàn bộ ca trong file, dùng để biết file có mấy tuần. */
-export function detectFrequency(shifts, span = shifts) {
+export function detectFrequency(shifts, span = shifts, twoWeeks = false) {
   const week = (s) => mondayOf(s.originalShiftStart.slice(0, 10));
   const weeks = [...new Set(span.map(week))].sort();
-  if (weeks.length !== 2 || addDays(weeks[0], 7) !== weeks[1]) return shifts;
+  const dates = span.map((s) => s.originalShiftStart.slice(0, 10)).sort();
+  const days = dates.length ? (Date.parse(dates[dates.length - 1]) - Date.parse(dates[0])) / 86400000 + 1 : 0;
+  const adjacent = weeks.length === 2 && addDays(weeks[0], 7) === weeks[1];
+  if (!twoWeeks && !adjacent && !(days > 7 && days <= 14)) return shifts;
   const keyOf = (s) => [weekdayOf(s.originalShiftStart.slice(0, 10)), s.originalShiftStart.slice(11), s.originalShiftEnd.slice(11), normName(s.eventScheduleAddress)].join('|');
   const seen = new Map();
   for (const s of shifts) seen.set(keyOf(s), (seen.get(keyOf(s)) || new Set()).add(week(s)));
   return shifts.map((s) => ({ ...s, frequency: s.frequency || (seen.get(keyOf(s)).size === 2 ? 'weekly' : 'fortnightly') }));
 }
 
-/* Nhập ca cho riêng `employee`: THAY TOÀN BỘ ca hiện có của người này bằng ca trong file.
+/* Nhập ca cho riêng `employee`: THAY TOÀN BỘ ca hiện có của người này bằng ca trong file
+   (xoá cũ rồi mới áp dụng: chu kỳ và trạng thái đổi ca đặt trên ca cũ không được giữ).
    Ca của người khác giữ nguyên; ca làm chung chỉ gỡ / thêm đúng người này. */
-export function importShiftsFor(data, employee, parsed) {
+export function importShiftsFor(data, employee, parsed, { twoWeeks = false } = {}) {
   const match = buildMatcher(data.employees);
   const isMine = (r) => match(r.userFullName).includes(employee);
-  const mine = detectFrequency(parsed.records.filter((s) => s.eventResources.some(isMine)), parsed.records);
+  const mine = detectFrequency(parsed.records.filter((s) => s.eventResources.some(isMine)), parsed.records, twoWeeks);
   const fortnightly = mine.filter((s) => s.frequency === 'fortnightly').length;
   const incoming = new Map(mine.map((s) => [String(s.id), s]));
   const saved = incoming.size;
@@ -65,9 +69,6 @@ export function importShiftsFor(data, employee, parsed) {
     if (hadMe) replaced++;
     const next = incoming.get(String(old.id));
     if (next) {
-      // giữ chu kỳ đã đặt tay; riêng "monthly" thì file 2 tuần không đoán được nên luôn giữ
-      if (old.frequency && (!next.frequency || old.frequency === 'monthly')) next.frequency = old.frequency;
-      if (old.swap && !next.swap) next.swap = old.swap;
       list.push({ ...next, eventResources: others.concat(next.eventResources.filter(isMine)) });
       incoming.delete(String(old.id));
     } else if (!hadMe) list.push(old);

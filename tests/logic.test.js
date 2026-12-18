@@ -371,3 +371,18 @@ const CH = await import('../src/lib/award.js');
   assert.equal(TC3.travelReport({ employees, holidays: [], shifts }, '2026-12', () => null).total.broken, 0);
   console.log('external staff OK');
 }
+
+// Nhập ca fortnight đè lên ca weekly đã có
+{
+  const M = await import('../src/lib/merge.js');
+  const people = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
+  const sh = (id, date, start, frequency) => ({ id, originalShiftStart: `${date}T${start}`, originalShiftEnd: `${date}T23:00`, eventScheduleAddress: 'a', eventResources: [{ userFullName: 'A x' }], ...(frequency && { frequency }) });
+  const data = { employees: people, shifts: [sh(1, '2026-12-07', '09:00', 'weekly')] };
+  const run = (records, options) => M.importShiftsFor(data, people[0], { records }, options).list.map((s) => `${s.id}:${s.frequency}`).sort();
+  // 14 ngày bắt đầu từ thứ 5 (trải 3 tuần lịch)
+  assert.deepStrictEqual(run([sh(1, '2026-12-07', '09:00'), sh(2, '2026-12-03', '10:00'), sh(3, '2026-12-10', '10:00'), sh(4, '2026-12-16', '12:00')]), ['1:fortnightly', '2:weekly', '3:weekly', '4:fortnightly']);
+  // tuần thứ hai trống: chỉ đổi khi đánh dấu fortnight
+  assert.deepStrictEqual(run([sh(1, '2026-12-07', '09:00')]), ['1:undefined']); // chu kỳ cũ bị xoá, mặc định là weekly
+  assert.deepStrictEqual(run([sh(1, '2026-12-07', '09:00')], { twoWeeks: true }), ['1:fortnightly']);
+  console.log('fortnight override OK');
+}
