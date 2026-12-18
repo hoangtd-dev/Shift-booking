@@ -67,3 +67,12 @@ export function sortByDistance(free, data, target, geo) {
     return { ...f, distance: near && { ...near, sameDay } };
   }).sort((a, b) => (a.distance ? a.distance.km : Infinity) - (b.distance ? b.distance.km : Infinity));
 }
+
+/* Thứ tự người rảnh khi tìm staff. Khoảng cách là chính; trong phạm vi nearKm thì người chưa có ca trong ngày
+   đứng trước (đỡ tạo broken shift). Xa hơn nearKm chỉ xét gần → xa. Không rõ vị trí xếp cuối.
+   Không tìm theo suburb thì chỉ xét có ca hay chưa. item: { distance: {km} | null, free: Map(ngày -> { nearest }) } */
+export function rankAvailable(hasTarget, nearKm = 7) {
+  const km = (r) => (r.distance ? r.distance.km : Infinity);
+  const tier = (r) => ((!hasTarget || km(r) <= nearKm) && ![...r.free.values()].some((f) => f.nearest) ? 0 : 1);
+  return (a, b) => tier(a) - tier(b) || (hasTarget && km(a) !== km(b) ? (km(a) < km(b) ? -1 : 1) : 0);
+}

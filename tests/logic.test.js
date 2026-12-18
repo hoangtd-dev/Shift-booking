@@ -386,3 +386,13 @@ const CH = await import('../src/lib/award.js');
   assert.deepStrictEqual(run([sh(1, '2026-12-07', '09:00')], { twoWeeks: true }), ['1:fortnightly']);
   console.log('fortnight override OK');
 }
+
+// Thứ tự tìm staff: gần trước; trong 7 km thì người chưa có ca đứng trước
+{
+  const G = await import('../src/lib/geo.js');
+  const who = (name, km, shift) => ({ name, distance: km === null ? null : { km }, free: new Map([[0, { nearest: shift ? {} : null }]]) });
+  const list = [who('far-free', 10, false), who('near-busy', 2, true), who('near-free', 5, false), who('mid-busy', 8, true), who('unknown', null, false)];
+  assert.deepStrictEqual(list.slice().sort(G.rankAvailable(true)).map((x) => x.name), ['near-free', 'near-busy', 'mid-busy', 'far-free', 'unknown']);
+  assert.deepStrictEqual(list.slice().sort(G.rankAvailable(false)).map((x) => x.name), ['far-free', 'near-free', 'unknown', 'near-busy', 'mid-busy']);
+  console.log('search ranking OK');
+}

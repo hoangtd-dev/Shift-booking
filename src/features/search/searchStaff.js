@@ -2,7 +2,7 @@ import { findAvailable } from '../../lib/availability.js';
 import { findSwaps } from '../../lib/swap.js';
 import { addDays, clock, toMinutes } from '../../lib/dates.js';
 import { DAYS, genderOf } from '../../lib/format.js';
-import { sortByDistance } from '../../lib/geo.js';
+import { rankAvailable, sortByDistance } from '../../lib/geo.js';
 import { geo } from '../../lib/sydney.js';
 
 export function endTime(start, hours) {
@@ -35,7 +35,7 @@ export function searchSwaps(view, { week, days, start, end, gender, languages = 
   return results;
 }
 
-/* Sắp xếp: ca gần nhất trước, rồi gần suburb, rồi nhiều ngày rảnh. Ai rảnh ít nhất một trong các thứ đã chọn (và nói ít nhất một trong các ngôn ngữ đã chọn, nếu có chọn); gần nhất đứng trước, rồi nhiều ngày rảnh hơn. */
+/* Ai rảnh ít nhất một trong các thứ đã chọn (và nói ít nhất một trong các ngôn ngữ đã chọn, nếu có chọn). Thứ tự: rankAvailable. */
 export function searchStaff(view, { week, days, start, end, gender, languages = [], target, match = () => true }) {
   const people = new Map(); // nhân viên -> các thứ rảnh
   const onLeave = new Map();
@@ -53,13 +53,9 @@ export function searchStaff(view, { week, days, start, end, gender, languages = 
   const results = [...people].map(([employee, free]) => ({
     employee,
     free,
-    gap: Math.min(...[...free.values()].map((f) => f.gap ?? Infinity)), // phút tới ca gần nhất trong các ngày rảnh
     distance: [...free.values()].map((f) => f.distance).filter(Boolean).sort((a, b) => a.km - b.km)[0] || null,
   }));
-  const km = (r) => (r.distance ? r.distance.km : Infinity);
-  // Ưu tiên người có ca gần khung giờ cần nhất (cùng ngày); người không có ca ngày đó đứng sau
-  results.sort((a, b) => (a.gap !== b.gap ? (a.gap < b.gap ? -1 : 1) : 0) ||
-    (target && km(a) !== km(b) ? (km(a) < km(b) ? -1 : 1) : 0) ||
-    b.free.size - a.free.size || a.employee.userName.localeCompare(b.employee.userName, 'vi'));
+  const rank = rankAvailable(Boolean(target));
+  results.sort((a, b) => rank(a, b) || b.free.size - a.free.size || a.employee.userName.localeCompare(b.employee.userName, 'vi'));
   return { results, onLeave: [...onLeave] };
 }
