@@ -14,6 +14,7 @@ import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
 import { byName } from '../../lib/employees.js';
 import { addDays } from '../../lib/dates.js';
+import { buildMatcher } from '../../lib/names.js';
 import { fmtDate, isExternal, todayDate } from '../../lib/format.js';
 import { HEAVY_HOURS, WEEKLY_LIMIT } from '../../lib/overview.js';
 import { compare, daysIn, fortnightHours, periodEnd, periodKind, periodView, previousPeriod, readPeriod } from '../../lib/overtime.js';
@@ -25,6 +26,7 @@ import Report, { trend } from './Report.jsx';
 
 const money = (n) => n.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
 const HISTORY = 6; // số kỳ gần nhất đưa vào báo cáo
+const FIRST_DATE = '2026-01-01'; // import và biểu đồ tính từ kỳ chứa ngày này
 const label = (p) => `${periodKind(p)} ${fmtDate(p.start)} – ${fmtDate(periodEnd(p))}`;
 
 export default function OvertimePage({ active }) {
@@ -41,9 +43,11 @@ export default function OvertimePage({ active }) {
   const [both, setBoth] = useState(false); // kỳ 1 tuần: xem cả fortnight chứa tuần đó
 
   const thisCycle = cycleStart(todayDate(), pay.payrollStart);
-  // 6 kỳ trước, kỳ này và kỳ sau
-  const cycles = [1, 0, -1, -2, -3, -4, -5, -6].map((n) => addDays(thisCycle, n * 14))
-    .map((start) => [start, `${fmtDate(start)} – ${fmtDate(addDays(start, 13))}`]);
+  // mọi kỳ từ tháng 1/2026 đến kỳ sau, mới nhất trước
+  const firstCycle = cycleStart(FIRST_DATE, pay.payrollStart);
+  const starts = [];
+  for (let start = addDays(thisCycle, 14); start >= firstCycle; start = addDays(start, -14)) starts.push(start);
+  const cycles = starts.map((start) => [start, `${fmtDate(start)} – ${fmtDate(addDays(start, 13))}`]);
   const call = useCallback(async (options) => {
     try {
       const next = await updateOvertime(options);
@@ -77,6 +81,14 @@ export default function OvertimePage({ active }) {
     ...data.employees.filter((e) => !isFlagged.has(e.userName) && (part.hours[e.userName] || 0) >= from)
       .map((employee) => ({ employee, hours: part.hours[employee.userName] })),
   ].sort((x, y) => y.hours - x.hours) : [];
+  // ai có nghỉ phép chạm vào khoảng ngày [start, end]
+  const match = buildMatcher(data.employees);
+  const onLeave = (start, end) => new Set(data.holidays.filter((h) => h.startDate <= end && h.endDate >= start).flatMap((h) => match(h.name).map((e) => e.userName)));
+  // bảng flag: cả kỳ đang chọn (chưa import thì kỳ payroll hiện tại); danh sách giờ: đúng phần đang xem
+  const periodStart = period?.start || thisCycle;
+  const leaveInPeriod = onLeave(periodStart, period ? periodEnd(period) : addDays(periodStart, 13));
+  const shownStart = pair ? cycleStart(periodStart, pay.payrollStart) : addDays(periodStart, split && view === 1 ? 7 : 0);
+  const leaveShown = onLeave(shownStart, addDays(shownStart, (part?.days || 14) - 1));
   // tiền phải trả cho overtime (người thuê ngoài không tính)
   const costsOf = (overtime) => Object.entries(overtime).flatMap(([name, counts]) => {
     const employee = data.employees.find((e) => e.userName === name);
@@ -86,9 +98,12 @@ export default function OvertimePage({ active }) {
   const sum = (list) => list.reduce((n, r) => n + r.amount, 0);
   const costs = part ? costsOf(part.overtime) : [];
   const totalCost = sum(costs);
-  // fortnight đang chọn và tối đa 5 fortnight đã import trước đó
-  const bars = period ? periods.filter((p) => p.weeks?.length === 2 && p.start <= period.start).slice(-HISTORY)
-    .map((p) => ({ id: p.id, start: p.start, end: periodEnd(p), amount: sum(costsOf(periodView(p).overtime)) })) : [];
+  // biểu đồ: mọi kỳ đến hiện tại (và các kỳ đã import), cũ trước
+  const imported = new Map(periods.filter((p) => p.weeks?.length === 2).map((p) => [p.start, p]));
+  const bars = [...new Set([...starts.filter((start) => start <= thisCycle), ...imported.keys()])].sort().map((start) => {
+    const p = imported.get(start);
+    return { start, end: addDays(start, 13), id: p?.id, amount: p ? sum(costsOf(periodView(p).overtime)) : null };
+  });
   const history = period ? periods.filter((p) => daysIn(p) === daysIn(period) && p.start <= period.start).slice(-HISTORY) : [];
   const setFlag = (staff, on) => call({ method: 'PUT', body: { staff, flagged: on } });
 
@@ -118,6 +133,7 @@ export default function OvertimePage({ active }) {
           ? <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button>
           : <strong>{r.name}</strong>}
         <CopyButton text={r.name} />
+        {leaveInPeriod.has(r.name) && <Badge tone="warn">on leave</Badge>}
       </div>
     ) },
     { header: previous ? 'Previous' : 'Previous (none)', cell: (r) => (r.comparison.before === null ? '—' : `${r.comparison.before} h`) },
@@ -138,6 +154,35 @@ export default function OvertimePage({ active }) {
       </Toolbar>
       {error && <p role="alert" className="mb-3 rounded-lg bg-bad/10 px-3 py-2 text-[13px] text-bad">{error}</p>}
 
+      {period ? (
+        <Card title={`Hours this ${({ 7: 'week', 14: 'fortnight' })[part.days] || 'period'} (${listed.length})`}>
+          {split && <Segmented options={[['all', 'Fortnight'], [0, 'Week 1'], [1, 'Week 2']]} value={view} onChange={setView} />}
+          {single && <Segmented options={[[false, 'Week'], [true, 'Fortnight']]} value={both} onChange={setBoth} />}
+          {pair?.missing && <p className="mb-2 text-[13px] text-warn">Week of {fmtDate(pair.missing)} not imported.</p>}
+          <p className="mb-3 text-[13px] text-muted">{pair ? `${fmtDate(cycleStart(period.start, pay.payrollStart))} – ${fmtDate(addDays(cycleStart(period.start, pay.payrollStart), 13))}` : `${label(period)} · imported by ${period.by}`}.</p>
+          <HoursList rows={listed.map((r) => ({ ...r, leave: leaveShown.has(r.employee.userName) }))} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
+          {superadmin && (
+            <Button variant="danger" size="sm" className="mt-3" onClick={async () => { if (await confirmDialog({ title: 'Delete period?', message: `Delete the data of ${label(period)}?` })) call({ method: 'DELETE', body: { id: period.id } }); }}>
+              Delete this period
+            </Button>
+          )}
+        </Card>
+      ) : state && <Empty>No period imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
+
+      {state && (
+        <Card title={period ? `Overtime pay · ${money(totalCost)}` : 'Overtime pay'}>
+          <PayChart bars={bars} selected={period?.id} focus={period && imported.has(period.start) ? period.start : thisCycle} onSelect={setPeriodId} money={money} />
+          {period && (costs.length ? (
+            <DataTable rows={costs} rowKey={(r) => r.name} columns={[
+              { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
+              { header: 'Hours ×1.5', cell: (r) => r.counts[0] },
+              { header: 'Hours ×2', cell: (r) => r.counts[1] },
+              { header: 'Pay', cell: (r) => money(r.amount) },
+            ]} />
+          ) : <p className="text-[13px] text-muted">{split ? 'No overtime.' : 'Import this period again to see overtime pay.'}</p>)}
+        </Card>
+      )}
+
       {/* đóng sẵn; bấm tiêu đề để mở */}
       <details className="group mb-4 rounded-2xl border border-line bg-surface">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
@@ -153,35 +198,6 @@ export default function OvertimePage({ active }) {
           : <p className="text-[13px] text-muted">{state ? 'Nobody is flagged yet.' : 'Loading…'}</p>}
         </div>
       </details>
-
-      {period ? (
-        <Card title={`Hours this ${({ 7: 'week', 14: 'fortnight' })[part.days] || 'period'} (${listed.length})`}>
-          {split && <Segmented options={[['all', 'Fortnight'], [0, 'Week 1'], [1, 'Week 2']]} value={view} onChange={setView} />}
-          {single && <Segmented options={[[false, 'Week'], [true, 'Fortnight']]} value={both} onChange={setBoth} />}
-          {pair?.missing && <p className="mb-2 text-[13px] text-warn">Week of {fmtDate(pair.missing)} not imported.</p>}
-          <p className="mb-3 text-[13px] text-muted">{pair ? `${fmtDate(cycleStart(period.start, pay.payrollStart))} – ${fmtDate(addDays(cycleStart(period.start, pay.payrollStart), 13))}` : `${label(period)} · imported by ${period.by}`}.</p>
-          <HoursList rows={listed} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
-          {superadmin && (
-            <Button variant="danger" size="sm" className="mt-3" onClick={async () => { if (await confirmDialog({ title: 'Delete period?', message: `Delete the data of ${label(period)}?` })) call({ method: 'DELETE', body: { id: period.id } }); }}>
-              Delete this period
-            </Button>
-          )}
-        </Card>
-      ) : state && <Empty>No period imported yet.{superadmin ? ' Import one below.' : ' Ask the super admin to import one.'}</Empty>}
-
-      {period && (
-        <Card title={`Overtime pay · ${money(totalCost)}`}>
-          {bars.length > 0 && <PayChart bars={bars} selected={period.id} onSelect={setPeriodId} money={money} />}
-          {costs.length ? (
-            <DataTable rows={costs} rowKey={(r) => r.name} columns={[
-              { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
-              { header: 'Hours ×1.5', cell: (r) => r.counts[0] },
-              { header: 'Hours ×2', cell: (r) => r.counts[1] },
-              { header: 'Pay', cell: (r) => money(r.amount) },
-            ]} />
-          ) : <p className="text-[13px] text-muted">{split ? 'No overtime.' : 'Import this period again to see overtime pay.'}</p>}
-        </Card>
-      )}
 
       {superadmin && (
         <Card title="Import a fortnight">
