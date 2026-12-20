@@ -3,6 +3,7 @@ import { confirmDialog } from '../../components/ui/confirmDialog.jsx';
 import { useCan } from '../../auth/SessionContext.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Button from '../../components/ui/Button.jsx';
+import CopyButton from '../../components/ui/CopyButton.jsx';
 import Card, { Empty } from '../../components/ui/Card.jsx';
 import DataTable from '../../components/ui/DataTable.jsx';
 import { Field, FileInput, Select, Textarea } from '../../components/ui/Field.jsx';
@@ -111,9 +112,14 @@ export default function OvertimePage({ active }) {
   };
 
   const columns = [
-    { header: 'Staff member', cell: (r) => (r.employee
-      ? <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button>
-      : <strong>{r.name}</strong>) },
+    { header: 'Staff member', cell: (r) => (
+      <div className="flex items-center gap-1.5">
+        {r.employee
+          ? <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button>
+          : <strong>{r.name}</strong>}
+        <CopyButton text={r.name} />
+      </div>
+    ) },
     { header: previous ? 'Previous' : 'Previous (none)', cell: (r) => (r.comparison.before === null ? '—' : `${r.comparison.before} h`) },
     { header: 'This period', cell: (r) => <span className="inline-flex items-center gap-2">{period ? `${r.comparison.now} h` : '—'}{r.comparison.now > fullLimit && <Badge tone="warn">over {fullLimit} h</Badge>}</span> },
     { header: 'Change', cell: (r) => <span className={r.comparison.change > 0 ? 'font-semibold text-bad' : r.comparison.change < 0 ? 'font-semibold text-ok' : 'text-muted'}>{trend(r.comparison)}</span> },
