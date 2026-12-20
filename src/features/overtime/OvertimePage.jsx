@@ -92,8 +92,8 @@ export default function OvertimePage({ active }) {
   // tiền phải trả cho overtime (người thuê ngoài không tính)
   const costsOf = (overtime) => Object.entries(overtime).flatMap(([name, counts]) => {
     const employee = data.employees.find((e) => e.userName === name);
-    if (!employee || isExternal(employee)) return [];
-    return [{ name, employee, counts, amount: overtimePay(counts, pay) }];
+    if (!employee) return [];
+    return [{ name, employee, counts, amount: overtimePay(counts, pay), external: isExternal(employee) }];
   }).sort((a, b) => b.amount - a.amount);
   const sum = (list) => list.reduce((n, r) => n + r.amount, 0);
   const costs = part ? costsOf(part.overtime) : [];
@@ -183,7 +183,11 @@ export default function OvertimePage({ active }) {
           <PayChart bars={bars} selected={period?.id} focus={period && imported.has(period.start) ? period.start : thisCycle} onSelect={setPeriodId} money={money} />
           {period && (costs.length ? (
             <DataTable rows={costs} rowKey={(r) => r.name} columns={[
-              { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
+              { header: 'Staff member', cell: (r) => (
+                <span className="inline-flex items-center gap-2">
+                  <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button>
+                  {r.external && <span className="text-[11px] text-muted">External TCG</span>}
+                </span>) },
               { header: 'Hours ×1.5', cell: (r) => r.counts[0] },
               { header: 'Hours ×2', cell: (r) => r.counts[1] },
               { header: 'Pay', cell: (r) => money(r.amount) },
