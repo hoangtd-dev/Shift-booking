@@ -104,6 +104,10 @@ export default function OvertimePage({ active }) {
     const p = imported.get(start);
     return { start, end: addDays(start, 13), id: p?.id, amount: p ? sum(costsOf(periodView(p).overtime)) : null };
   });
+  // tổng cả năm của kỳ đang chọn; fortnight vắt qua 2 năm tính vào năm nó kết thúc
+  const year = addDays(period?.start || thisCycle, 13).slice(0, 4);
+  const inYear = bars.filter((b) => b.end.startsWith(year) && b.amount !== null);
+  const yearCost = inYear.reduce((n, b) => n + b.amount, 0);
   const history = period ? periods.filter((p) => daysIn(p) === daysIn(period) && p.start <= period.start).slice(-HISTORY) : [];
   const setFlag = (staff, on) => call({ method: 'PUT', body: { staff, flagged: on } });
 
@@ -171,6 +175,11 @@ export default function OvertimePage({ active }) {
 
       {state && (
         <Card title={period ? `Overtime pay · ${money(totalCost)}` : 'Overtime pay'}>
+          <p className="mb-3 flex flex-wrap items-baseline gap-x-3">
+            <span className="text-muted">Total {year}</span>
+            <strong className="text-2xl tabular-nums">{money(yearCost)}</strong>
+            <span className="text-[13px] text-muted">{inYear.length} fortnight{inYear.length === 1 ? '' : 's'} imported</span>
+          </p>
           <PayChart bars={bars} selected={period?.id} focus={period && imported.has(period.start) ? period.start : thisCycle} onSelect={setPeriodId} money={money} />
           {period && (costs.length ? (
             <DataTable rows={costs} rowKey={(r) => r.name} columns={[
