@@ -9,6 +9,7 @@ import { DAYS, todayDate } from '../../lib/format.js';
 import { geo } from '../../lib/sydney.js';
 import { RATES, SCENARIOS, kmRate, travelReport } from '../../lib/travelCost.js';
 import { approveRow } from '../../lib/travelImport.js';
+import { payOf } from '../../lib/payroll.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
 
@@ -88,7 +89,7 @@ export default function TravelPage({ active }) {
   const [month, setMonth] = useState(current);
   const stored = settings.shared.travelRows;
   const imported = useMemo(() => stored || [], [stored]);
-  const report = useMemo(() => (active ? travelReport(data, month, geo, imported) : null), [active, data, month, imported]);
+  const report = useMemo(() => (active ? travelReport(data, month, geo, imported, payOf(settings.shared)) : null), [active, data, month, imported, settings.shared]);
   if (!active) return null;
 
   const saveRows = (travelRows) => saveShared({ travelRows });
@@ -110,7 +111,7 @@ export default function TravelPage({ active }) {
         <div>
           <h2>Travel costs</h2>
           <p className="text-xs text-muted">
-            Broken {money(RATES.allowance1)} / {money(RATES.allowance2)} · Travel {money(RATES.travelFlat)} + {money(kmRate(`${month}-01`))}/km
+            Broken {money(payOf(settings.shared).allowance1)} / {money(payOf(settings.shared).allowance2)} · Travel {money(RATES.travelFlat)} + {money(kmRate(`${month}-01`))}/km
           </p>
         </div>
         <Select aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}

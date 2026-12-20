@@ -12,6 +12,7 @@ import { useData } from '../../state/DataContext.jsx';
 import { downloadZip } from '../../state/storage.js';
 import PasswordCard from './PasswordCard.jsx';
 import PasteImport from './PasteImport.jsx';
+import PayrollCard from './PayrollCard.jsx';
 import StorageCard from './StorageCard.jsx';
 import TravelImportCard from './TravelImportCard.jsx';
 import UsersCard from './UsersCard.jsx';
@@ -83,6 +84,7 @@ export default function SettingsPage() {
       {pasteImport && <PasteImport />}
       {pasteImport && <TravelImportCard />}
       {manageUsers ? <UsersCard /> : <PasswordCard />}
+      {manageUsers && <PayrollCard />}
       {manageUsers && <StorageCard />}
     </>
   );

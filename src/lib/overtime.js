@@ -1,5 +1,5 @@
 import { checkAward } from './award.js';
-import { addDays, mondayOf, normDateTime } from './dates.js';
+import { addDays, minutes, mondayOf, normDateTime, weekdayOf } from './dates.js';
 import { buildMatcher } from './names.js';
 import { parseRecords } from './records.js';
 import { str } from './text.js';
@@ -7,12 +7,40 @@ import { str } from './text.js';
 // Chỉ tính ca có các trạng thái này
 const COUNTED = ['published', 'invoiced', 'approved'];
 
-/* Đọc dữ liệu ca thực tế và tính giờ từng người trong 1 tuần: thứ 2 `from` tới chủ nhật.
+const DAILY_LIMIT = 10; // giờ mỗi ngày
+const FORTNIGHT_LIMIT = 76; // giờ mỗi chu kỳ 2 tuần
+
+// Số giờ làm trong ngày (đoạn chồng tính 1 lần)
+function hoursOf(shifts) {
+  let total = 0, end = -Infinity;
+  for (const [a, b] of shifts.map((s) => [minutes(s.originalShiftStart), minutes(s.originalShiftEnd)]).sort((x, y) => x[0] - y[0])) {
+    total += Math.max(0, b - Math.max(a, end));
+    end = Math.max(end, b);
+  }
+  return total / 60;
+}
+
+/* Giờ overtime theo từng ngày của 1 người trong chu kỳ: phần quá 10 giờ/ngày, hoặc phần đẩy tổng quá 76 giờ/fortnight
+   (không tính 2 lần). Mỗi ngày: 2 giờ đầu x1.5, sau đó x2; Chủ nhật x2 hết. days: [{ date, hours }] theo thứ tự ngày.
+   Trả về [{ date, at15, at20 }]. */
+export function overtimeByDay(days) {
+  let ordinary = 0;
+  return days.map(({ date, hours }) => {
+    const usual = Math.min(hours, DAILY_LIMIT, Math.max(0, FORTNIGHT_LIMIT - ordinary));
+    ordinary += usual;
+    const over = hours - usual;
+    const at15 = weekdayOf(date) === 6 ? 0 : Math.min(over, 2);
+    return { date, at15, at20: over - at15 };
+  });
+}
+
+/* Đọc dữ liệu ca thực tế của 1 chu kỳ 2 tuần, bắt đầu từ thứ 2 `from`.
    Lấy mọi ca Published / Invoiced / Approved (kể cả ca không lặp lại). Giờ tính giống "Hours this week" (đoạn chồng tính 1 lần).
-   Giờ ca lấy theo giờ đã chỉnh (originalAmendedStartDate / originalAmendedEndDate); ca không có thì dùng giờ lịch. */
+   Giờ ca lấy theo giờ đã chỉnh (originalAmendedStartDate / originalAmendedEndDate); ca không có thì dùng giờ lịch.
+   weeks[i] = { hours: {tên: giờ}, overtime: {tên: [giờ x1.5, giờ x2]} }; hours = tổng 2 tuần. */
 export function readPeriod(employees, text, from) {
-  if (!from || mondayOf(from) !== from) throw new Error('The week must start on a Monday.');
-  const to = addDays(from, 6);
+  if (!from || mondayOf(from) !== from) throw new Error('The period must start on a Monday.');
+  const to = addDays(from, 13);
   const shifts = parseRecords(text, 'eventListDetails').flatMap((r) => {
     const start = normDateTime(r?.originalAmendedStartDate) || normDateTime(r?.originalShiftStart);
     const end = normDateTime(r?.originalAmendedEndDate) || normDateTime(r?.originalShiftEnd);
@@ -22,20 +50,56 @@ export function readPeriod(employees, text, from) {
   });
   if (!shifts.length) throw new Error('No Published, Invoiced or Approved shifts found in this data.');
   const inRange = shifts.filter((s) => { const d = s.originalShiftStart.slice(0, 10); return d >= from && d <= to; });
-  if (!inRange.length) throw new Error('No shifts in that week.');
+  if (!inRange.length) throw new Error('No shifts in that fortnight.');
 
   // cùng một ca bị dán 2 lần chỉ tính 1
   const unique = [...new Map(inRange.map((s, i) => [s.id ? `${s.id}|${s.originalShiftStart}` : i, s])).values()];
   const match = buildMatcher(employees);
   const unmatched = [...new Set(unique.flatMap((s) => s.eventResources.map((r) => r.userFullName)))].filter((n) => !match(n).length).sort();
+  const round = (n) => Math.round(n * 100) / 100;
   const hours = {};
-  for (const r of checkAward({ employees, holidays: [] }, unique, from)) {
-    if (r.total) hours[r.employee.userName] = Math.round(r.total * 100) / 100;
+  const mondays = [from, addDays(from, 7)];
+  const weeks = mondays.map((monday) => {
+    const week = { hours: {}, overtime: {} };
+    for (const r of checkAward({ employees, holidays: [] }, unique, monday)) {
+      const name = r.employee.userName;
+      if (r.total) week.hours[name] = round(r.total);
+      hours[name] = (hours[name] || 0) + r.total;
+    }
+    return week;
+  });
+  const byStaff = new Map(); // tên -> ngày -> ca
+  for (const s of unique) {
+    const date = s.originalShiftStart.slice(0, 10);
+    for (const e of new Set(s.eventResources.flatMap((r) => match(r.userFullName)))) {
+      const days = byStaff.get(e.userName) || new Map();
+      byStaff.set(e.userName, days.set(date, [...(days.get(date) || []), s]));
+    }
   }
-  return { start: from, end: to, hours, unmatched, outside: shifts.length - inRange.length };
+  for (const [name, days] of byStaff) {
+    const list = [...days].sort((a, b) => a[0].localeCompare(b[0])).map(([date, mine]) => ({ date, hours: hoursOf(mine) }));
+    for (const d of overtimeByDay(list)) {
+      if (!d.at15 && !d.at20) continue;
+      const week = weeks[d.date < mondays[1] ? 0 : 1];
+      week.overtime[name] = (week.overtime[name] || [0, 0]).map((n, i) => round(n + (i ? d.at20 : d.at15)));
+    }
+  }
+  for (const name of Object.keys(hours)) { if (hours[name]) hours[name] = round(hours[name]); else delete hours[name]; }
+  return { start: from, end: to, hours, weeks, unmatched, outside: shifts.length - inRange.length };
 }
 
-// Bản lưu cũ chỉ có `weeks`
+// Giờ / overtime của 1 phần kỳ: view = 0 | 1 (tuần thứ mấy) hoặc 'all'. Kỳ cũ 1 tuần không có `weeks` thì chỉ có 'all'.
+export function periodView(period, view = 'all') {
+  const weeks = Array.isArray(period.weeks) ? period.weeks : [];
+  if (view !== 'all' && weeks[view]) return { hours: weeks[view].hours || {}, overtime: weeks[view].overtime || {}, days: 7 };
+  const overtime = {};
+  for (const w of weeks) {
+    for (const [name, counts] of Object.entries(w.overtime || {})) overtime[name] = (overtime[name] || [0, 0]).map((n, i) => Math.round((n + counts[i]) * 100) / 100);
+  }
+  return { hours: period.hours, overtime, days: daysIn(period) };
+}
+
+// Bản lưu rất cũ chỉ có `weeks` là số tuần
 export const periodEnd = (p) => p.end || addDays(p.start, p.weeks * 7 - 1);
 export const daysIn = (p) => Math.round((Date.parse(periodEnd(p)) - Date.parse(p.start)) / 86400000) + 1;
 export const periodId = (p) => p.id || `${p.start}_${periodEnd(p)}`;

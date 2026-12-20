@@ -19,7 +19,7 @@ export const RATES = {
 
 const cents = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const kmRate = (date) => (RATES.km.filter((p) => p.from <= date).pop() || RATES.km[0]).rate;
-export const allowance = (breaks) => (breaks >= 2 ? RATES.allowance2 : breaks === 1 ? RATES.allowance1 : 0);
+export const allowance = (breaks, pay = RATES) => (breaks >= 2 ? pay.allowance2 : breaks === 1 ? pay.allowance1 : 0);
 export const tripCost = (km, date) => cents(RATES.travelFlat + (km || 0) * kmRate(date));
 
 /* 1 người trong 1 ngày -> các khoảng giữa 2 ca làm liền nhau, và số chuyến travel không nằm giữa 2 ca nào */
@@ -94,14 +94,14 @@ function dayCost(day, mode, rows, applied) {
   return { unpaid, trips, km, travel: cents(trips * RATES.travelFlat + km * kmRate(day.date)) };
 }
 
-function totalOf(days, mode, byKey, roster) {
+function totalOf(days, mode, byKey, roster, pay) {
   const total = { broken: 0, level1: 0, level2: 0, brokenCost: 0, trips: 0, km: 0, travelCost: 0 };
   for (const day of days) {
     const key = `${day.name}|${day.weekday}`;
     const c = dayCost(day, mode, byKey.get(key) || [], roster.has(key));
     const level = Math.min(c.unpaid, 2); // 0 = ngày đó không phải broken shift
     if (level) { total.broken += 1; total[`level${level}`] += 1; }
-    total.brokenCost += allowance(c.unpaid);
+    total.brokenCost += allowance(c.unpaid, pay);
     total.trips += c.trips;
     total.km += c.km;
     total.travelCost += c.travel;
@@ -116,7 +116,7 @@ export const SCENARIOS = ['none', 'current', 'upcoming'];
 /* Báo cáo tháng và năm (12 tháng của năm đó theo lịch hiện tại).
    month / year: { none, current, upcoming }. broken: SW + thứ đang có broken shift chưa có paid travel.
    travel: SW + thứ đang có paid travel trong lịch. upcoming: dòng chờ áp dụng, gap = lịch có khoảng nghỉ để áp dụng không. */
-export function travelReport(data, month, geo, imported = []) {
+export function travelReport(data, month, geo, imported = [], pay = RATES) {
   const byKey = new Map();
   for (const r of imported.filter((x) => x.status === 'ok')) {
     const key = `${r.name}|${r.day}`;
@@ -129,7 +129,7 @@ export function travelReport(data, month, geo, imported = []) {
     const id = `${month.slice(0, 4)}-${String(m).padStart(2, '0')}`;
     const days = monthDays(data, id, geo);
     if (id === month) selected = days;
-    for (const mode of SCENARIOS) year[mode] = cents(year[mode] + totalOf(days, mode, byKey, roster).cost);
+    for (const mode of SCENARIOS) year[mode] = cents(year[mode] + totalOf(days, mode, byKey, roster, pay).cost);
   }
 
   const broken = new Map(), travel = new Map();
@@ -154,7 +154,7 @@ export function travelReport(data, month, geo, imported = []) {
     .filter((r) => r.employee && !isExternal(r.employee));
 
   return {
-    month: Object.fromEntries(SCENARIOS.map((m) => [m, totalOf(selected, m, byKey, roster)])),
+    month: Object.fromEntries(SCENARIOS.map((m) => [m, totalOf(selected, m, byKey, roster, pay)])),
     year,
     broken: [...broken.values()],
     travel: [...travel.values()],

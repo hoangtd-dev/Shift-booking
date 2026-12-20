@@ -17,7 +17,15 @@ export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
    Hiện người từ mốc giờ trở lên, và mọi người được flag (⚑). `overtime` = null (vai trò không được xem) thì chỉ theo lịch. */
 function workload(report, week, overtime, weeks) {
   const imported = [week, addDays(week, 7)].slice(0, weeks)
-    .map((start) => overtime?.periods.find((p) => p.start === start && daysIn(p) === 7));
+    .map((start) => {
+      // kỳ 2 tuần: lấy đúng tuần trong kỳ; kỳ 1 tuần (bản cũ) thì khớp ngày bắt đầu
+      for (const p of overtime?.periods || []) {
+        if (daysIn(p) === 7 && p.start === start) return p;
+        if (daysIn(p) === 14 && p.start === start) return p.weeks?.[0];
+        if (daysIn(p) === 14 && addDays(p.start, 7) === start) return p.weeks?.[1];
+      }
+      return undefined;
+    });
   const flagged = new Set(overtime?.flags.map((f) => f.staff));
   return report.map((r) => {
     const name = r.employee.userName;

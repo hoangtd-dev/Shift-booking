@@ -269,15 +269,14 @@ const OT = await import('../src/lib/overtime.js');
   const text = JSON.stringify([rec(1, '2026-12-07', '09:00', '17:00'), rec(1, '2026-12-07', '09:00', '17:00'), rec(2, '2026-12-15', '09:00', '13:00'),
     rec(3, '2026-12-16', '09:00', '13:00', { statusLabel: 'Cancelled' }), rec(4, '2026-12-16', '14:00', '15:00', { eventResources: [{ userFullName: 'Z z' }] })]);
   const got = OT.readPeriod(people, text, '2026-12-07');
-  assert.deepStrictEqual(got, { start: '2026-12-07', end: '2026-12-13', hours: { 'A x': 8 }, unmatched: [], outside: 2 });
-  assert.deepStrictEqual(OT.readPeriod(people, text, '2026-12-14').hours, { 'A x': 4 }); // ca Cancelled không tính
+  assert.deepStrictEqual([got.end, got.hours, got.weeks[0].hours, got.weeks[1].hours, got.outside], ['2026-12-20', { 'A x': 12 }, { 'A x': 8 }, { 'A x': 4 }, 0]);
   const amended = rec(5, '2026-12-07', '09:00', '17:00', { originalAmendedStartDate: '2026-12-07T09:30:00', originalAmendedEndDate: '2026-12-07T19:00:00' });
   assert.deepStrictEqual(OT.readPeriod(people, JSON.stringify([amended]), '2026-12-07').hours, { 'A x': 9.5 }); // giờ đã chỉnh thay giờ lịch
   assert.throws(() => OT.readPeriod(people, text, '2026-12-08')); // không phải thứ 2
   assert.throws(() => OT.readPeriod(people, JSON.stringify([rec(9, '2026-12-07', '09:00', '10:00', { statusLabel: 'Draft' })]), '2026-12-07'));
-  const old = { start: '2026-11-30', end: '2026-12-06', hours: { 'A x': 10 } };
+  const old = { start: '2026-11-23', end: '2026-12-06', hours: { 'A x': 10 } };
   assert.equal(OT.previousPeriod([{ start: '2026-11-16', weeks: 2, hours: {} }, old, got], got), old);
-  assert.deepStrictEqual(OT.compare(got, old, 'A x'), { now: 8, before: 10, change: -2, percent: -20 });
+  assert.deepStrictEqual(OT.compare(got, old, 'A x'), { now: 12, before: 10, change: 2, percent: 20 });
   assert.equal(OT.compare(got, null, 'A x').change, null);
   console.log('overtime OK');
 }
@@ -428,4 +427,21 @@ const CH = await import('../src/lib/award.js');
   assert.equal(changed.pending, 1);
   assert.deepStrictEqual(after.filter((r) => r.day === 1).map((r) => [r.km, r.status]), [[9, 'ok']]); // duyệt thì thay dòng cũ
   console.log('travel import OK');
+}
+
+// Chu kỳ payroll và tiền thất thoát do broken shift
+{
+  const PY = await import('../src/lib/payroll.js');
+  const OT2 = await import('../src/lib/overtime.js');
+  assert.equal(PY.cycleStart('2026-12-20', '2026-12-21'), '2026-12-07');
+  assert.equal(PY.cycleStart('2027-01-05', '2026-12-21'), '2027-01-04');
+  const people = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
+  const rec = (id, d, s, e, extra = {}) => ({ id, originalShiftStart: `2026-12-${d}T${s}`, originalShiftEnd: `2026-12-${d}T${e}`, statusLabel: 'Approved', eventResources: [{ userFullName: 'A x' }], ...extra });
+  // tuần 1: 1 ngày 13h (thứ 2) -> 3h overtime; tổng vượt 76h ở tuần 2; chủ nhật x2
+  const got = OT2.readPeriod(people, JSON.stringify([rec(1, '21', '06:00', '19:00'), rec(2, '22', '08:00', '18:00'), rec(3, '23', '08:00', '18:00'),
+    rec(4, '24', '08:00', '18:00'), rec(5, '28', '08:00', '18:00'), rec(6, '29', '08:00', '18:00'), rec(7, '30', '08:00', '18:00'), rec(8, '31', '08:00', '18:00')]), '2026-12-21');
+  assert.deepStrictEqual([got.weeks[0].overtime['A x'], got.weeks[1].overtime['A x']], [[2, 1], [2, 2]]); // 83h = 76 thường + 7 overtime (3h quá ngày, 4h quá fortnight)
+  assert.deepStrictEqual(OT2.overtimeByDay([{ date: '2026-12-27', hours: 12 }]).map((d) => [d.at15, d.at20]), [[0, 2]]);
+  assert.equal(PY.overtimePay([2, 1], PY.payOf({})), Math.round(5 * 33.19 * 100) / 100);
+  console.log('payroll OK');
 }
