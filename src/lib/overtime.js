@@ -99,6 +99,19 @@ export function periodView(period, view = 'all') {
   return { hours: period.hours, overtime, days: daysIn(period) };
 }
 
+// Kỳ 1 tuần: gộp với kỳ của tuần còn lại trong cùng fortnight (start = thứ 2 đầu fortnight).
+// missing = thứ 2 của tuần chưa được import, null nếu đủ 2 tuần.
+export function fortnightHours(periods, start) {
+  const hours = {};
+  let missing = null;
+  for (const monday of [start, addDays(start, 7)]) {
+    const week = periods.find((p) => p.start === monday && daysIn(p) === 7);
+    if (!week) missing = monday;
+    for (const [name, n] of Object.entries(week?.hours || {})) hours[name] = Math.round(((hours[name] || 0) + n) * 100) / 100;
+  }
+  return { hours, missing };
+}
+
 // Bản lưu rất cũ chỉ có `weeks` là số tuần
 export const periodEnd = (p) => p.end || addDays(p.start, p.weeks * 7 - 1);
 export const daysIn = (p) => Math.round((Date.parse(periodEnd(p)) - Date.parse(p.start)) / 86400000) + 1;

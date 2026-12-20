@@ -447,5 +447,8 @@ const CH = await import('../src/lib/award.js');
   assert.deepStrictEqual([got.weeks[0].overtime['A x'], got.weeks[1].overtime['A x']], [[2, 1], [2, 2]]); // 83h = 76 thường + 7 overtime (3h quá ngày, 4h quá fortnight)
   assert.deepStrictEqual(OT2.overtimeByDay([{ date: '2026-12-27', hours: 12 }]).map((d) => [d.at15, d.at20]), [[0, 2]]);
   assert.equal(PY.overtimePay([2, 1], PY.payOf({})), Math.round(5 * 33.19 * 100) / 100);
+  const week = (start, n) => ({ start, end: start.slice(0, 8) + String(+start.slice(8) + 6).padStart(2, '0'), hours: { 'A x': n } });
+  assert.deepStrictEqual(OT2.fortnightHours([week('2026-12-07', 30), week('2026-12-14', 12.5)], '2026-12-07'), { hours: { 'A x': 42.5 }, missing: null });
+  assert.equal(OT2.fortnightHours([week('2026-12-07', 30)], '2026-12-07').missing, '2026-12-14');
   console.log('payroll OK');
 }

@@ -15,10 +15,11 @@ import { byName } from '../../lib/employees.js';
 import { addDays } from '../../lib/dates.js';
 import { fmtDate, isExternal, todayDate } from '../../lib/format.js';
 import { HEAVY_HOURS, WEEKLY_LIMIT } from '../../lib/overview.js';
-import { compare, daysIn, periodEnd, periodKind, periodView, previousPeriod, readPeriod } from '../../lib/overtime.js';
+import { compare, daysIn, fortnightHours, periodEnd, periodKind, periodView, previousPeriod, readPeriod } from '../../lib/overtime.js';
 import { cycleStart, overtimePay, payOf } from '../../lib/payroll.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
+import PayChart from './PayChart.jsx';
 import Report, { trend } from './Report.jsx';
 
 const money = (n) => n.toLocaleString('en-AU', { style: 'currency', currency: 'AUD' });
@@ -36,6 +37,7 @@ export default function OvertimePage({ active }) {
   const status = useMessage();
   const [cycle, setCycle] = useState(''); // kỳ payroll sẽ import; '' = kỳ đang diễn ra
   const [view, setView] = useState('all'); // xem cả fortnight, tuần 1 hoặc tuần 2
+  const [both, setBoth] = useState(false); // kỳ 1 tuần: xem cả fortnight chứa tuần đó
 
   const thisCycle = cycleStart(todayDate(), pay.payrollStart);
   // 6 kỳ trước, kỳ này và kỳ sau
@@ -58,7 +60,9 @@ export default function OvertimePage({ active }) {
   const previous = period && previousPeriod(periods, period);
   // phần đang xem của kỳ; mốc giờ tính theo số ngày: 7 ngày = 38 giờ, 14 ngày = 76 giờ
   const split = period?.weeks?.length === 2;
-  const part = period && periodView(period, split ? view : 'all');
+  const single = !!period && daysIn(period) === 7;
+  const pair = single && both ? fortnightHours(periods, cycleStart(period.start, pay.payrollStart)) : null;
+  const part = period && (pair ? { hours: pair.hours, overtime: {}, days: 14 } : periodView(period, split ? view : 'all'));
   const share = part ? part.days / 7 : 1;
   const limit = Math.round(WEEKLY_LIMIT * share * 10) / 10;
   const fullLimit = period ? Math.round(WEEKLY_LIMIT * daysIn(period) / 7 * 10) / 10 : limit;
@@ -72,13 +76,18 @@ export default function OvertimePage({ active }) {
     ...data.employees.filter((e) => !isFlagged.has(e.userName) && (part.hours[e.userName] || 0) >= from)
       .map((employee) => ({ employee, hours: part.hours[employee.userName] })),
   ].sort((x, y) => y.hours - x.hours) : [];
-  // tiền phải trả cho overtime trong phần đang xem (người thuê ngoài không tính)
-  const costs = part ? Object.entries(part.overtime).flatMap(([name, counts]) => {
+  // tiền phải trả cho overtime (người thuê ngoài không tính)
+  const costsOf = (overtime) => Object.entries(overtime).flatMap(([name, counts]) => {
     const employee = data.employees.find((e) => e.userName === name);
     if (!employee || isExternal(employee)) return [];
     return [{ name, employee, counts, amount: overtimePay(counts, pay) }];
-  }).sort((a, b) => b.amount - a.amount) : [];
-  const totalCost = costs.reduce((n, r) => n + r.amount, 0);
+  }).sort((a, b) => b.amount - a.amount);
+  const sum = (list) => list.reduce((n, r) => n + r.amount, 0);
+  const costs = part ? costsOf(part.overtime) : [];
+  const totalCost = sum(costs);
+  // fortnight đang chọn và tối đa 5 fortnight đã import trước đó
+  const bars = period ? periods.filter((p) => p.weeks?.length === 2 && p.start <= period.start).slice(-HISTORY)
+    .map((p) => ({ id: p.id, start: p.start, end: periodEnd(p), amount: sum(costsOf(periodView(p).overtime)) })) : [];
   const history = period ? periods.filter((p) => daysIn(p) === daysIn(period) && p.start <= period.start).slice(-HISTORY) : [];
   const setFlag = (staff, on) => call({ method: 'PUT', body: { staff, flagged: on } });
 
@@ -142,7 +151,9 @@ export default function OvertimePage({ active }) {
       {period ? (
         <Card title={`Hours this ${({ 7: 'week', 14: 'fortnight' })[part.days] || 'period'} (${listed.length})`}>
           {split && <Segmented options={[['all', 'Fortnight'], [0, 'Week 1'], [1, 'Week 2']]} value={view} onChange={setView} />}
-          <p className="mb-3 text-[13px] text-muted">{label(period)} · imported by {period.by}.</p>
+          {single && <Segmented options={[[false, 'Week'], [true, 'Fortnight']]} value={both} onChange={setBoth} />}
+          {pair?.missing && <p className="mb-2 text-[13px] text-warn">Week of {fmtDate(pair.missing)} not imported.</p>}
+          <p className="mb-3 text-[13px] text-muted">{pair ? `${fmtDate(cycleStart(period.start, pay.payrollStart))} – ${fmtDate(addDays(cycleStart(period.start, pay.payrollStart), 13))}` : `${label(period)} · imported by ${period.by}`}.</p>
           <HoursList rows={listed} limit={limit} open={(e) => openDetail(e, 'calendar')} empty={`Nobody is flagged and nobody has ${from} h or more.`} />
           {superadmin && (
             <Button variant="danger" size="sm" className="mt-3" onClick={async () => { if (await confirmDialog({ title: 'Delete period?', message: `Delete the data of ${label(period)}?` })) call({ method: 'DELETE', body: { id: period.id } }); }}>
@@ -154,6 +165,7 @@ export default function OvertimePage({ active }) {
 
       {period && (
         <Card title={`Overtime pay · ${money(totalCost)}`}>
+          {bars.length > 0 && <PayChart bars={bars} selected={period.id} onSelect={setPeriodId} money={money} />}
           {costs.length ? (
             <DataTable rows={costs} rowKey={(r) => r.name} columns={[
               { header: 'Staff member', cell: (r) => <button type="button" onClick={() => openDetail(r.employee, 'calendar')} className="font-semibold hover:text-brand-text hover:underline">{r.name}</button> },
