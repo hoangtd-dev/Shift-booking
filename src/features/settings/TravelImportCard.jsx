@@ -1,22 +1,23 @@
+import { useState } from 'react';
+import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { FileInput } from '../../components/ui/Field.jsx';
+import { Textarea } from '../../components/ui/Field.jsx';
 import Message, { useMessage } from '../../components/ui/Message.jsx';
 import { readBrokenShift } from '../../lib/travelImport.js';
 import { useData } from '../../state/DataContext.jsx';
 
-// Chuyển paid travel từ app BrokenShift sang: chọn file "Export data (JSON)" của app đó
+// Chuyển paid travel từ app BrokenShift sang: dán dữ liệu { breaks, day, employee, km } (JSON)
 export default function TravelImportCard() {
   const { data, settings, saveShared } = useData();
   const status = useMessage();
 
-  const load = async (ev) => {
-    const input = ev.target;
-    const file = input.files[0];
-    input.value = '';
-    if (!file) return;
+  const [text, setText] = useState('');
+
+  const runImport = () => {
     try {
-      const got = readBrokenShift(data, await file.text(), settings.shared.travelRows || []);
+      const got = readBrokenShift(data, text, settings.shared.travelRows || []);
       if (got.matched || got.added || got.pending) saveShared({ travelRows: got.rows });
+      setText('');
       status.ok([
         `${got.matched} km updated on current paid travel`,
         `${got.added} upcoming`,
@@ -32,8 +33,9 @@ export default function TravelImportCard() {
   };
 
   return (
-    <Card title="Import from BrokenShift">
-      <FileInput onChange={load} />
+    <Card title="Import paid travel">
+      <Textarea aria-label="Paid travel data" placeholder='[{ "breaks": 1, "day": 0, "employee": "Name", "km": 4.5 }]' value={text} onChange={(e) => setText(e.target.value)} />
+      <Button variant="primary" disabled={!text.trim()} onClick={runImport}>Import</Button>
       <Message message={status.message} />
     </Card>
   );

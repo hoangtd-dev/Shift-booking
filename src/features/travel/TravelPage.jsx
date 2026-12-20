@@ -81,7 +81,7 @@ function ByStaff({ title, items, empty, open, render }) {
   );
 }
 
-/* Broken shift và paid travel: so sánh theo tháng / năm, ai đang broken shift, ai đang có travel, travel chờ áp dụng. */
+/* Broken shift và paid travel: so sánh theo tháng / năm, travel đang có còn thiếu km, travel chờ áp dụng. */
 export default function TravelPage({ active }) {
   const { data, settings, saveShared } = useData();
   const { openDetail } = useUi();
@@ -97,12 +97,11 @@ export default function TravelPage({ active }) {
   const remove = async (r) => {
     if (await confirmDialog({ title: 'Delete upcoming paid travel?', message: `Delete the upcoming paid travel of ${r.name} on ${DAYS[r.day]}?` })) saveRows(imported.filter((x) => x.id !== r.id));
   };
-  // km thật của một ca travel trong lịch; để trống thì dùng km ước tính theo suburb
+  // km thật của một ca travel trong lịch; chưa nhập thì tính theo km ước tính từ suburb
   const setKm = (t, value) => {
-    const km = value.trim() === '' ? null : Number(value);
-    if (km === t.km || (km !== null && !(km >= 0))) return;
-    const others = imported.filter((r) => r.status !== 'ok' || r.name !== t.name || r.day !== t.day);
-    saveRows(km === null ? others : [...others, { id: `km-${t.key}`, name: t.name, day: t.day, km, breaks: Math.min(t.trips, 2), status: 'ok', batch: 'manual' }]);
+    const km = Number(value);
+    if (value.trim() === '' || !(km >= 0)) return;
+    saveRows([...imported, { id: `km-${t.key}`, name: t.name, day: t.day, km, breaks: Math.min(t.trips, 2), status: 'ok', batch: 'manual' }]);
   };
 
   return (
@@ -139,14 +138,11 @@ export default function TravelPage({ active }) {
         </Card>
       )}
 
-      <ByStaff title="Broken shift without paid travel" items={report.broken} open={openDetail} empty="No broken shifts."
-        render={(i) => <span>lv{i.level}</span>} />
-
-      <ByStaff title="Broken shift with current paid travel" items={report.travel} open={openDetail} empty="Nobody is on paid travel."
+      <ByStaff title="Current paid travel · missing km" items={report.travel.filter((t) => t.km === null)} open={openDetail} empty="All current paid travel has km."
         render={(t) => (
           <>
             <span>{t.trips} trip{t.trips > 1 ? 's' : ''}</span>
-            <input type="number" min="0" step="0.1" key={t.km ?? 'auto'} defaultValue={t.km ?? ''} placeholder={t.known ? `~${t.estimate}` : '?'}
+            <input type="number" min="0" step="0.1" placeholder={t.known ? `~${t.estimate}` : '?'}
               aria-label={`km for ${t.name} on ${DAYS[t.day]}`} onBlur={(e) => setKm(t, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
               className="w-16 rounded border border-line bg-surface px-1.5 py-0.5 text-right tabular-nums outline-none focus:border-brand" />
             <span>km</span>

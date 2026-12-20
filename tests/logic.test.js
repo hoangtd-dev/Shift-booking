@@ -426,6 +426,10 @@ const CH = await import('../src/lib/award.js');
   const after = TI.approveRow(changed.rows, changed.rows[2].id);
   assert.equal(changed.pending, 1);
   assert.deepStrictEqual(after.filter((r) => r.day === 1).map((r) => [r.km, r.status]), [[9, 'ok']]); // duyệt thì thay dòng cũ
+  // mảng thuần { breaks, day, employee, km }, số dạng chuỗi vẫn đọc được
+  const plain = TI.readBrokenShift({ employees: [{ userName: 'A x', firstName: 'A', lastName: 'x' }], shifts: [] }, JSON.stringify([{ breaks: '2', day: '3', employee: 'A x', km: '4.5' }, { breaks: 1, day: '', employee: 'A x', km: 1 }]));
+  assert.deepStrictEqual([plain.rows.map((r) => [r.day, r.km, r.breaks]), plain.invalid], [[[3, 4.5, 2]], 1]);
+  assert.throws(() => TI.readBrokenShift({ employees: [], shifts: [] }, '{}'), /breaks, day, employee, km/);
   console.log('travel import OK');
 }
 

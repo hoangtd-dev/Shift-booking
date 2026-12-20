@@ -114,7 +114,7 @@ function totalOf(days, mode, byKey, roster, pay) {
 export const SCENARIOS = ['none', 'current', 'upcoming'];
 
 /* Báo cáo tháng và năm (12 tháng của năm đó theo lịch hiện tại).
-   month / year: { none, current, upcoming }. broken: SW + thứ đang có broken shift chưa có paid travel.
+   month / year: { none, current, upcoming }.
    travel: SW + thứ đang có paid travel trong lịch. upcoming: dòng chờ áp dụng, gap = lịch có khoảng nghỉ để áp dụng không. */
 export function travelReport(data, month, geo, imported = [], pay = RATES) {
   const byKey = new Map();
@@ -132,14 +132,10 @@ export function travelReport(data, month, geo, imported = [], pay = RATES) {
     for (const mode of SCENARIOS) year[mode] = cents(year[mode] + totalOf(days, mode, byKey, roster, pay).cost);
   }
 
-  const broken = new Map(), travel = new Map();
+  const gapDays = new Set(), travel = new Map();
   for (const day of selected) {
     const key = `${day.name}|${day.weekday}`;
-    const unpaid = day.gaps.filter((g) => !g.paid && g.minutes > 0).length;
-    if (unpaid) {
-      const old = broken.get(key);
-      broken.set(key, { key, name: day.name, employee: day.employee, day: day.weekday, level: Math.max(old?.level || 0, Math.min(unpaid, 2)) });
-    }
+    if (day.gaps.some((g) => !g.paid && g.minutes > 0)) gapDays.add(key);
     const covered = day.gaps.filter((g) => g.paid);
     const trips = covered.length + day.loose;
     if (trips && !travel.has(key)) {
@@ -150,13 +146,12 @@ export function travelReport(data, month, geo, imported = [], pay = RATES) {
     }
   }
   const upcoming = imported.filter((r) => r.status === 'ok' && !roster.has(`${r.name}|${r.day}`))
-    .map((r) => ({ ...r, key: r.id, employee: data.employees.find((e) => e.userName === r.name), gap: broken.has(`${r.name}|${r.day}`) }))
+    .map((r) => ({ ...r, key: r.id, employee: data.employees.find((e) => e.userName === r.name), gap: gapDays.has(`${r.name}|${r.day}`) }))
     .filter((r) => r.employee && !isExternal(r.employee));
 
   return {
     month: Object.fromEntries(SCENARIOS.map((m) => [m, totalOf(selected, m, byKey, roster, pay)])),
     year,
-    broken: [...broken.values()],
     travel: [...travel.values()],
     upcoming,
   };

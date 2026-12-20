@@ -4,6 +4,7 @@ import { buildMatcher } from './names.js';
 import { isCancelled, isTravel } from './shifts.js';
 
 /* Paid travel dự kiến, chuyển từ app BrokenShift (file "Export data (JSON)"). Không thêm vào lịch.
+   File là danh sách { breaks, day, employee, km }: mảng JSON, hoặc { rows: [...] } như file export.
    Mỗi dòng: { id, name, day (0 = thứ 2), km, breaks (số chuyến, 1 | 2), status: 'ok' | 'pending', reason, batch }.
    'pending' = dòng trùng, chờ admin duyệt. Dòng 'ok' chờ áp dụng; khi lịch đã có Travel paid cho SW + thứ đó thì coi như
    đã áp dụng (không còn trong danh sách chờ, chỉ dùng km của nó để tính tiền). */
@@ -28,21 +29,22 @@ export function rosterTravel(data) {
 export function readBrokenShift(data, text, existing = [], batch = Date.now()) {
   let payload;
   try { payload = JSON.parse(text); } catch { throw new Error('The file is not valid JSON.'); }
-  if (payload?.app !== 'broken-shift-calculator' || !Array.isArray(payload.rows)) throw new Error('This is not a Broken Shift Calculator export.');
+  const list = Array.isArray(payload) ? payload : payload?.rows;
+  if (!Array.isArray(list)) throw new Error('Expected a list of paid travel rows: breaks, day, employee, km.');
 
   const match = buildMatcher(data.employees);
   const unmatched = new Set(), external = new Set();
   const incoming = [];
   let same = 0, invalid = 0;
   const identical = (a, b) => keyOf(a) === keyOf(b) && a.km === b.km && a.breaks === b.breaks;
-  for (const [i, raw] of payload.rows.entries()) {
+  for (const [i, raw] of list.entries()) {
     const name = String(raw?.employee || '').trim();
-    const km = Number(raw?.km), day = raw?.day;
+    const km = Number(raw?.km), day = String(raw?.day ?? '').trim() ? Number(raw.day) : NaN;
     if (!name || !(km >= 0) || !Number.isInteger(day) || day < 0 || day > 6) { invalid++; continue; }
     const found = match(name);
     if (found.length !== 1) { unmatched.add(name); continue; }
     if (isExternal(found[0])) { external.add(found[0].userName); continue; }
-    const row = { id: `${batch}-${i}`, name: found[0].userName, day, km, breaks: raw.breaks === 2 ? 2 : 1, batch };
+    const row = { id: `${batch}-${i}`, name: found[0].userName, day, km, breaks: Number(raw.breaks) === 2 ? 2 : 1, batch };
     if (existing.some((x) => identical(x, row))) same++; else incoming.push(row);
   }
 
