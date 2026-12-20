@@ -406,3 +406,15 @@ const CH = await import('../src/lib/award.js');
   assert.equal(rules.includes('weekly') || rules.includes('daily'), false);
   console.log('hours rules OK');
 }
+
+// Travel paid ngắn không bị cảnh báo ca tối thiểu 2 giờ
+{
+  const AW5 = await import('../src/lib/award.js');
+  const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
+  const sh = (s, e, address, clientType = '') => ({ id: s, originalShiftStart: `2026-12-10T${s}`, originalShiftEnd: `2026-12-10T${e}`, clientType, eventScheduleAddress: address, eventResources: [{ userFullName: 'A x' }] });
+  const issues = (shifts) => AW5.checkAward({ employees, holidays: [] }, shifts, '2026-12-07')[0].issues.filter((i) => i.rule === 'minimum').map((i) => i.level);
+  assert.deepStrictEqual(issues([sh('09:00', '11:00', 'a'), sh('11:00', '11:18', 'b', 'Travel paid'), sh('11:18', '13:18', 'b')]), []);
+  assert.deepStrictEqual(issues([sh('15:00', '15:18', 'a', 'Travel paid')]), []);
+  assert.deepStrictEqual(issues([sh('09:00', '10:00', 'a'), sh('10:00', '10:18', 'b', 'Travel paid')]), ['high']); // ca làm vẫn dưới 2 giờ
+  console.log('travel minimum OK');
+}

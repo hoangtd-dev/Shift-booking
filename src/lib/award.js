@@ -1,7 +1,7 @@
 import { memoByWeek } from './memo.js';
 import { buildMatcher, normName } from './names.js';
 import { addDays, minutes, weekdayOf } from './dates.js';
-import { isCancelled } from './shifts.js';
+import { isCancelled, isTravel } from './shifts.js';
 import { isExternal } from './format.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
 
@@ -25,7 +25,7 @@ export function checkAward(data, shifts, monday) {
   const times = new Map(data.employees.map((e) => [e, []]));
   for (const s of shifts) {
     if (isCancelled(s)) continue;
-    const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd), normName(s.eventScheduleAddress)];
+    const time = [minutes(s.originalShiftStart), minutes(s.originalShiftEnd), normName(s.eventScheduleAddress), isTravel(s)];
     new Set(s.eventResources.flatMap((r) => match(r.userFullName))).forEach((e) => times.get(e).push(time));
   }
 
@@ -60,20 +60,23 @@ export function checkAward(data, shifts, monday) {
 
     /* Ca tối thiểu 2 giờ, xét theo chuỗi ca liền sát nhau (không có khoảng trống nào):
        cả chuỗi dưới 2 giờ -> vi phạm; chuỗi đủ 2 giờ nhưng có ca lẻ dưới 2 giờ -> chỉ cảnh báo.
-       Ca lẻ liền sát một ca cùng địa chỉ thì coi như cùng một lần đến: không cảnh báo. */
+       Ca lẻ liền sát một ca cùng địa chỉ thì coi như cùng một lần đến: không cảnh báo.
+       Travel paid không phải ca làm: không tự bị cảnh báo, nhưng vẫn tính vào thời lượng chuỗi. */
     const sameVisit = ([a, b, address], i) => address && mine.some(([c, d, other], j) => j !== i && other === address && c <= b && d >= a);
     const blocks = [];
     mine.forEach((shift, i) => {
       const [a, b] = shift;
-      const short = sameVisit(shift, i) ? Infinity : b - a;
+      const travel = shift[3];
+      const short = travel || sameVisit(shift, i) ? Infinity : b - a;
       const last = blocks[blocks.length - 1];
       if (last && a <= last[1]) {
         last[1] = Math.max(last[1], b);
         last[2] = Math.min(last[2], short);
-      } else blocks.push([a, b, short]); // [bắt đầu, kết thúc, ca ngắn nhất cần lưu ý trong chuỗi]
+        last[3] ||= !travel;
+      } else blocks.push([a, b, short, !travel]); // [bắt đầu, kết thúc, ca ngắn nhất cần lưu ý trong chuỗi, có ca làm]
     });
-    for (const [a, b, shortest] of blocks) {
-      if (a < start || a >= end) continue;
+    for (const [a, b, shortest, hasWork] of blocks) {
+      if (!hasWork || a < start || a >= end) continue;
       if (b - a < 120) add('minimum', 'high', `${dayName(a)}: only ${hours(b - a)} of work in a row, under the 2 hour minimum.`);
       else if (shortest < 120) add('minimum', 'medium', `${dayName(a)}: a shift of ${hours(shortest)}, covered by a back-to-back shift.`);
     }
