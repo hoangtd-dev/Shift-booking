@@ -4,6 +4,7 @@ import { distanceKm } from './geo.js';
 import { buildMatcher } from './names.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
 import { isCancelled, isTravel } from './shifts.js';
+import { rosterTravel } from './travelImport.js';
 
 /* Chi phí broken shift so với paid travel. Logic tính lấy từ https://github.com/hoangtd-dev/BrokenShift:
    - Broken shift: tính theo người theo ngày, mỗi ngày tối đa 1 broken shift: level 1 (1 lần nghỉ không lương) = allowance1,
@@ -15,7 +16,6 @@ export const RATES = {
   travelFlat: 10,
   km: [{ from: '2026-09-01', rate: 1.05 }, { from: '2027-03-01', rate: 1.01 }],
 };
-export const MAX_KM = 7; // chỉ đề nghị thêm paid travel khi 2 địa chỉ cách nhau không quá mức này
 
 const cents = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const kmRate = (date) => (RATES.km.filter((p) => p.from <= date).pop() || RATES.km[0]).rate;
@@ -46,23 +46,6 @@ function splitDay(shifts, geo) {
   return { gaps, loose: trips.length - used.size };
 }
 
-/* Chọn cách rẻ nhất cho 1 ngày: mỗi khoảng là paid travel hoặc broken shift.
-   Đổi được: khoảng có nghỉ, biết khoảng cách, và đang có paid travel hoặc cách nhau <= MAX_KM. Còn lại giữ nguyên. */
-export function bestPlan(gaps, date) {
-  const cost = (paid) => cents(gaps.reduce((sum, g, i) => sum + (paid[i] ? tripCost(g.km, date) : 0), 0)
-    + allowance(gaps.filter((g, i) => !paid[i] && g.minutes > 0).length));
-  const current = gaps.map((g) => g.paid);
-  let best = { paid: current, cost: cost(current) };
-  const flexible = gaps.map((g, i) => i).filter((i) => gaps[i].minutes > 0 && gaps[i].km !== null && (gaps[i].paid || gaps[i].km <= MAX_KM));
-  for (let mask = 0; mask < 2 ** flexible.length; mask++) {
-    const paid = current.slice();
-    flexible.forEach((i, bit) => { paid[i] = Boolean(mask & (1 << bit)); });
-    const value = cost(paid);
-    if (value < best.cost - 0.004) best = { paid, cost: value };
-  }
-  return { ...best, current: cost(current) };
-}
-
 // Ca của mọi ngày trong tháng ("YYYY-MM"), đã trừ nghỉ phép và ca huỷ
 function monthShifts(data, month) {
   const out = [];
@@ -76,64 +59,105 @@ function monthShifts(data, month) {
   return out;
 }
 
-/* Báo cáo 1 tháng. geo(address) -> {lat, lng} | null. dismissed: các khoá cảnh báo admin đã tắt.
-   actual = đang phải trả; without = nếu không có paid travel; issues = chỗ có thể rẻ hơn (gộp theo thứ + lịch giống nhau). */
-export function travelReport(data, month, geo, dismissed = []) {
+// Mỗi SW mỗi ngày trong tháng: các khoảng giữa ca và chuyến travel lẻ (người thuê ngoài không tính)
+function monthDays(data, month, geo) {
   const match = buildMatcher(data.employees);
   const days = new Map();
   for (const s of monthShifts(data, month)) {
     const date = s.originalShiftStart.slice(0, 10);
-    // người thuê ngoài không tính broken shift / paid travel
     for (const e of new Set(s.eventResources.flatMap((r) => match(r.userFullName)).filter((x) => !isExternal(x)))) {
       const key = `${e.userName}|${date}`;
-      if (!days.has(key)) days.set(key, { name: e.userName, employee: e, date, shifts: [] });
+      if (!days.has(key)) days.set(key, { name: e.userName, employee: e, date, weekday: weekdayOf(date), shifts: [] });
       days.get(key).shifts.push(s);
     }
   }
+  return [...days.values()].map(({ shifts, ...day }) => ({ ...day, ...splitDay(shifts, geo) }));
+}
 
-  const total = { broken: 0, level1: 0, level2: 0, brokenCost: 0, trips: 0, km: 0, travelCost: 0, without: 0, unknown: 0 };
-  const staff = new Map();
-  const issues = new Map();
-  for (const day of days.values()) {
-    const { gaps, loose } = splitDay(day.shifts, geo);
-    const unpaid = gaps.filter((g) => !g.paid && g.minutes > 0).length;
-    const covered = gaps.filter((g) => g.paid);
-    const mine = staff.get(day.name) || { name: day.name, employee: day.employee, broken: 0, level1: 0, level2: 0, trips: 0, cost: 0 };
-    const level = Math.min(unpaid, 2); // 0 = ngày đó không phải broken shift
-    const trips = covered.length + loose;
-    const travelCost = cents(covered.reduce((sum, g) => sum + tripCost(g.km, day.date), 0) + loose * RATES.travelFlat);
-    if (level) {
-      total.broken += 1;
-      total[`level${level}`] += 1;
-      mine.broken += 1;
-      mine[`level${level}`] += 1;
-    }
-    total.brokenCost += allowance(unpaid);
-    total.trips += trips;
-    total.km += covered.reduce((sum, g) => sum + (g.km || 0), 0);
-    total.travelCost += travelCost;
-    total.without += allowance(gaps.filter((g) => g.minutes > 0).length);
-    total.unknown += gaps.filter((g) => g.km === null).length + loose;
-    mine.trips += trips;
-    mine.cost = cents(mine.cost + allowance(unpaid) + travelCost);
-    if (mine.broken || mine.trips) staff.set(day.name, mine);
+/* Chi phí 1 ngày theo kịch bản: 'none' = không có paid travel, 'current' = đúng như lịch, 'upcoming' = thêm cả travel chờ áp dụng.
+   rows: dòng đã duyệt của SW + thứ đó; applied = lịch đã có travel (km của dòng thay km ước tính). */
+function dayCost(day, mode, rows, applied) {
+  const open = day.gaps.filter((g) => g.minutes > 0);
+  if (mode === 'none') return { unpaid: open.length, trips: 0, km: 0, travel: 0 };
+  const covered = day.gaps.filter((g) => g.paid);
+  let unpaid = open.filter((g) => !g.paid).length;
+  let trips = covered.length + day.loose;
+  const rowKm = rows.reduce((n, r) => n + r.km, 0);
+  let km = applied && rows.length ? (trips ? rowKm : 0) : covered.reduce((n, g) => n + (g.km || 0), 0);
+  if (mode === 'upcoming' && !applied && rows.length) {
+    const planned = rows.reduce((n, r) => n + r.breaks, 0);
+    const extra = Math.min(unpaid, planned); // chỉ thay được những khoảng nghỉ đang có trong lịch
+    unpaid -= extra;
+    trips += extra;
+    km += (rowKm * extra) / planned;
+  }
+  return { unpaid, trips, km, travel: cents(trips * RATES.travelFlat + km * kmRate(day.date)) };
+}
 
-    const plan = bestPlan(gaps, day.date);
-    const saving = cents(plan.current - plan.cost);
-    if (saving <= 0) continue;
-    // lịch ngày đó đổi (giờ, địa chỉ, paid travel) thì cảnh báo hiện lại
-    const key = [day.name, weekdayOf(day.date), ...gaps.map((g) => `${g.endTime}-${g.startTime}@${g.from}>${g.to}:${g.paid ? 1 : 0}`)].join('|');
-    const issue = issues.get(key) || { key, name: day.name, employee: day.employee, weekday: weekdayOf(day.date), dates: [], saving: 0, current: plan.current, best: plan.cost,
-      gaps: gaps.map((g, i) => ({ ...g, suggest: plan.paid[i] })) };
-    issue.dates.push(day.date);
-    issue.saving = cents(issue.saving + saving);
-    issues.set(key, issue);
+function totalOf(days, mode, byKey, roster) {
+  const total = { broken: 0, level1: 0, level2: 0, brokenCost: 0, trips: 0, km: 0, travelCost: 0 };
+  for (const day of days) {
+    const key = `${day.name}|${day.weekday}`;
+    const c = dayCost(day, mode, byKey.get(key) || [], roster.has(key));
+    const level = Math.min(c.unpaid, 2); // 0 = ngày đó không phải broken shift
+    if (level) { total.broken += 1; total[`level${level}`] += 1; }
+    total.brokenCost += allowance(c.unpaid);
+    total.trips += c.trips;
+    total.km += c.km;
+    total.travelCost += c.travel;
+  }
+  for (const k of ['brokenCost', 'km', 'travelCost']) total[k] = cents(total[k]);
+  total.cost = cents(total.brokenCost + total.travelCost);
+  return total;
+}
+
+export const SCENARIOS = ['none', 'current', 'upcoming'];
+
+/* Báo cáo tháng và năm (12 tháng của năm đó theo lịch hiện tại).
+   month / year: { none, current, upcoming }. broken: SW + thứ đang có broken shift chưa có paid travel.
+   travel: SW + thứ đang có paid travel trong lịch. upcoming: dòng chờ áp dụng, gap = lịch có khoảng nghỉ để áp dụng không. */
+export function travelReport(data, month, geo, imported = []) {
+  const byKey = new Map();
+  for (const r of imported.filter((x) => x.status === 'ok')) {
+    const key = `${r.name}|${r.day}`;
+    byKey.set(key, [...(byKey.get(key) || []), r]);
+  }
+  const roster = rosterTravel(data);
+  const year = Object.fromEntries(SCENARIOS.map((m) => [m, 0]));
+  let selected = [];
+  for (let m = 1; m <= 12; m++) {
+    const id = `${month.slice(0, 4)}-${String(m).padStart(2, '0')}`;
+    const days = monthDays(data, id, geo);
+    if (id === month) selected = days;
+    for (const mode of SCENARIOS) year[mode] = cents(year[mode] + totalOf(days, mode, byKey, roster).cost);
   }
 
-  for (const key of ['brokenCost', 'km', 'travelCost', 'without']) total[key] = cents(total[key]);
-  total.actual = cents(total.brokenCost + total.travelCost);
-  const all = [...issues.values()].sort((a, b) => b.saving - a.saving);
-  const open = all.filter((i) => !dismissed.includes(i.key));
-  total.potential = cents(open.reduce((sum, i) => sum + i.saving, 0));
-  return { total, issues: open, dismissed: all.filter((i) => dismissed.includes(i.key)), staff: [...staff.values()].sort((a, b) => b.cost - a.cost) };
+  const broken = new Map(), travel = new Map();
+  for (const day of selected) {
+    const key = `${day.name}|${day.weekday}`;
+    const unpaid = day.gaps.filter((g) => !g.paid && g.minutes > 0).length;
+    if (unpaid) {
+      const old = broken.get(key);
+      broken.set(key, { key, name: day.name, employee: day.employee, day: day.weekday, level: Math.max(old?.level || 0, Math.min(unpaid, 2)) });
+    }
+    const covered = day.gaps.filter((g) => g.paid);
+    const trips = covered.length + day.loose;
+    if (trips && !travel.has(key)) {
+      const known = covered.every((g) => g.km !== null) && !day.loose;
+      travel.set(key, { key, name: day.name, employee: day.employee, day: day.weekday, trips,
+        estimate: cents(covered.reduce((n, g) => n + (g.km || 0), 0)), known,
+        km: byKey.has(key) ? cents(byKey.get(key).reduce((n, r) => n + r.km, 0)) : null });
+    }
+  }
+  const upcoming = imported.filter((r) => r.status === 'ok' && !roster.has(`${r.name}|${r.day}`))
+    .map((r) => ({ ...r, key: r.id, employee: data.employees.find((e) => e.userName === r.name), gap: broken.has(`${r.name}|${r.day}`) }))
+    .filter((r) => r.employee && !isExternal(r.employee));
+
+  return {
+    month: Object.fromEntries(SCENARIOS.map((m) => [m, totalOf(selected, m, byKey, roster)])),
+    year,
+    broken: [...broken.values()],
+    travel: [...travel.values()],
+    upcoming,
+  };
 }

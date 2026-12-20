@@ -307,35 +307,25 @@ const BUSY = await import('../src/lib/busy.js');
   console.log('busy times OK');
 }
 
-// Broken shift so với paid travel
+// Broken shift so với paid travel: 3 kịch bản
 const TC = await import('../src/lib/travelCost.js');
 {
-  const gap = (km, paid = false, m = 60) => ({ km, paid, minutes: m });
   assert.equal(TC.tripCost(7, '2026-12-01'), 17.35);
   assert.equal(TC.tripCost(7, '2027-03-01'), 17.07);
-  // ví dụ: 2 paid travel 7 km + 4 km đắt hơn 2 broken shift
-  const two = TC.bestPlan([gap(7, true), gap(4, true)], '2026-12-01');
-  assert.deepStrictEqual([two.current, two.cost, two.paid], [31.55, 28.87, [false, false]]);
-  assert.deepStrictEqual(TC.bestPlan([gap(3)], '2026-12-01').paid, [true]); // 1 khoảng gần: nên xin paid travel
-  assert.deepStrictEqual(TC.bestPlan([gap(8)], '2026-12-01').paid, [false]); // quá 7 km: không đề nghị
-  assert.deepStrictEqual(TC.bestPlan([gap(1), gap(1), gap(20)], '2026-12-01').paid, [false, false, false]); // tối đa 2 broken shift
 
   const people = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
-  const sh = (s, e, address, clientType = '') => ({ id: s, originalShiftStart: `2026-12-07T${s}`, originalShiftEnd: `2026-12-07T${e}`, clientType, statusLabel: 'Approved', eventScheduleAddress: address, eventResources: [{ userFullName: 'A x' }] });
-  const spots = { a: { lat: -33.9, lng: 151 }, b: { lat: -33.92, lng: 151 } };
-  const data = { employees: people, holidays: [], shifts: [sh('09:00', '11:00', 'a'), sh('11:00', '11:15', 'b', 'Travel paid'), sh('11:15', '13:00', 'b'), sh('15:00', '17:00', 'a')] };
-  const report = TC.travelReport(data, '2026-12', (x) => spots[x] || null);
-  assert.equal(report.total.trips, 4); // 4 thứ 2 trong tháng 12/2026
-  assert.equal(report.total.broken, 4);
-  assert.equal(report.total.without, TC.RATES.allowance2 * 4);
-  // mỗi ngày là 1 broken shift: 2 ngày có 1 lần nghỉ (lv1), 1 ngày có 2 lần nghỉ (lv2)
-  const on = (day, s, e) => ({ ...sh(s, e, 'a'), id: day + s, originalShiftStart: `2026-12-${day}T${s}`, originalShiftEnd: `2026-12-${day}T${e}` });
-  const week = [on('07', '08:00', '10:00'), on('07', '12:00', '14:00'), on('08', '08:00', '10:00'), on('08', '12:00', '14:00'),
-    on('09', '08:00', '10:00'), on('09', '12:00', '14:00'), on('09', '16:00', '18:00')];
-  const levels = TC.travelReport({ ...data, shifts: week }, '2026-12', () => null).total;
-  assert.deepStrictEqual([levels.level1, levels.level2, levels.broken], [9, 5, 14]); // tháng 12/2026: thứ 2 ×4 + thứ 3 ×5 là lv1, thứ 4 ×5 là lv2
-  assert.equal(report.issues.length, 1);
-  assert.equal(TC.travelReport(data, '2026-12', (x) => spots[x] || null, [report.issues[0].key]).issues.length, 0);
+  const sh = (day, s, e, clientType = '') => ({ id: day + s, originalShiftStart: `2026-12-${day}T${s}`, originalShiftEnd: `2026-12-${day}T${e}`, clientType, statusLabel: 'Approved', eventScheduleAddress: 'a', eventResources: [{ userFullName: 'A x' }] });
+  // thứ 2: 1 khoảng nghỉ đã có travel; thứ 3: 1 khoảng chưa có; thứ 4: 2 khoảng
+  const data = { employees: people, holidays: [], shifts: [sh('07', '09:00', '11:00'), sh('07', '11:00', '11:15', 'Travel paid'), sh('07', '11:15', '13:00'),
+    sh('08', '08:00', '10:00'), sh('08', '12:00', '14:00'), sh('09', '08:00', '10:00'), sh('09', '12:00', '14:00'), sh('09', '16:00', '18:00')] };
+  const rows = [{ id: 'r1', name: 'A x', day: 1, km: 3, breaks: 1, status: 'ok' }, { id: 'r2', name: 'A x', day: 0, km: 4, breaks: 1, status: 'ok' }];
+  const got = TC.travelReport(data, '2026-12', () => null, rows);
+  // tháng 12/2026: thứ 2 x4, thứ 3 x5, thứ 4 x5
+  assert.deepStrictEqual([got.month.none.level1, got.month.none.level2, got.month.current.level1, got.month.upcoming.level1], [9, 5, 5, 0]);
+  assert.deepStrictEqual([got.month.current.trips, got.month.upcoming.trips], [4, 9]);
+  assert.equal(got.month.current.travelCost, Math.round(4 * TC.tripCost(4, '2026-12-07') * 100) / 100); // km lấy từ dòng đã áp dụng
+  assert.deepStrictEqual(got.upcoming.map((r) => [r.id, r.gap]), [['r1', true]]); // thứ 2 đã có travel trong lịch nên rời danh sách chờ
+  assert.equal(got.year.none > got.month.none.cost * 10, true);
   console.log('travel cost OK');
 }
 
@@ -367,7 +357,7 @@ const CH = await import('../src/lib/award.js');
   const got = AW3.checkAward({ employees, holidays: [] }, shifts, '2026-12-07')[0];
   assert.deepStrictEqual(got.issues.filter((i) => ['committed', 'breaks', 'span'].includes(i.rule)), []);
   assert.equal(got.broken, 0);
-  assert.equal(TC3.travelReport({ employees, holidays: [], shifts }, '2026-12', () => null).total.broken, 0);
+  assert.equal(TC3.travelReport({ employees, holidays: [], shifts }, '2026-12', () => null).month.current.broken, 0);
   console.log('external staff OK');
 }
 
@@ -417,4 +407,25 @@ const CH = await import('../src/lib/award.js');
   assert.deepStrictEqual(issues([sh('15:00', '15:18', 'a', 'Travel paid')]), []);
   assert.deepStrictEqual(issues([sh('09:00', '10:00', 'a'), sh('10:00', '10:18', 'b', 'Travel paid')]), ['high']); // ca làm vẫn dưới 2 giờ
   console.log('travel minimum OK');
+}
+
+// Import paid travel từ BrokenShift
+{
+  const TI = await import('../src/lib/travelImport.js');
+  const TC6 = await import('../src/lib/travelCost.js');
+  const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x' }];
+  const travel = { id: 1, originalShiftStart: '2026-12-07T11:00', originalShiftEnd: '2026-12-07T11:15', clientType: 'Travel paid', eventResources: [{ userFullName: 'A x' }] };
+  const data = { employees, holidays: [], shifts: [travel] };
+  const file = (rows) => JSON.stringify({ app: 'broken-shift-calculator', rows });
+  const got = TI.readBrokenShift(data, file([{ employee: 'a X', day: 0, km: 5, breaks: 1 }, { employee: 'A x', day: 1, km: 7, breaks: 2 }, { employee: 'No One', day: 1, km: 1, breaks: 1 }]), [], 1);
+  assert.deepStrictEqual([got.matched, got.added, got.pending, got.unmatched], [1, 1, 0, ['No One']]);
+  const differs = TI.readBrokenShift(data, file([{ employee: 'A x', day: 0, km: 5, breaks: 2 }]), [], 9);
+  assert.deepStrictEqual([differs.matched, differs.pending], [0, 1]); // số chuyến không khớp: duyệt tay
+  assert.deepStrictEqual(TC6.travelReport(data, '2026-12', () => null, got.rows).upcoming.map((r) => r.day), [1]); // thứ 2 đã có trong lịch
+  assert.equal(TI.readBrokenShift(data, file([{ employee: 'A x', day: 1, km: 7, breaks: 2 }]), got.rows, 2).same, 1);
+  const changed = TI.readBrokenShift(data, file([{ employee: 'A x', day: 1, km: 9, breaks: 1 }]), got.rows, 3);
+  const after = TI.approveRow(changed.rows, changed.rows[2].id);
+  assert.equal(changed.pending, 1);
+  assert.deepStrictEqual(after.filter((r) => r.day === 1).map((r) => [r.km, r.status]), [[9, 'ok']]); // duyệt thì thay dòng cũ
+  console.log('travel import OK');
 }

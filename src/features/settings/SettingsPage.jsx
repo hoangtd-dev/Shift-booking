@@ -13,6 +13,7 @@ import { downloadZip } from '../../state/storage.js';
 import PasswordCard from './PasswordCard.jsx';
 import PasteImport from './PasteImport.jsx';
 import StorageCard from './StorageCard.jsx';
+import TravelImportCard from './TravelImportCard.jsx';
 import UsersCard from './UsersCard.jsx';
 import { useImport } from './useImport.js';
 
@@ -80,6 +81,7 @@ export default function SettingsPage() {
         {loading.overlay}
       </Card>}
       {pasteImport && <PasteImport />}
+      {pasteImport && <TravelImportCard />}
       {manageUsers ? <UsersCard /> : <PasswordCard />}
       {manageUsers && <StorageCard />}
     </>
