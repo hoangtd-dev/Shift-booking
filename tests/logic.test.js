@@ -349,7 +349,7 @@ const CH = await import('../src/lib/award.js');
   };
   assert.equal(run('part-time', [8, 8]), 1); // 16h < 20h
   assert.equal(run('part-time', [5, 5, 5, 5]), 0);
-  assert.equal(run('part-time', [8, 8, 8]), 1); // vượt 20h
+  assert.equal(run('part-time', [8, 8, 8]), 0); // 20h là mức tối thiểu, hơn không cảnh báo
   assert.equal(run('full-time', [8]), 1);
   assert.equal(run('full-time', [8, 8, 8]), 1); // dưới 40h
   assert.equal(run('full-time', [8, 8, 8, 8, 8]), 0);
@@ -395,4 +395,15 @@ const CH = await import('../src/lib/award.js');
   assert.deepStrictEqual(list.slice().sort(G.rankAvailable(true)).map((x) => x.name), ['near-free', 'near-busy', 'mid-busy', 'far-free', 'unknown']);
   assert.deepStrictEqual(list.slice().sort(G.rankAvailable(false)).map((x) => x.name), ['far-free', 'near-free', 'unknown', 'near-busy', 'mid-busy']);
   console.log('search ranking OK');
+}
+
+// 38h/tuần hoặc 76h/fortnight; tối đa 10h/ngày cho mọi hợp đồng
+{
+  const AW4 = await import('../src/lib/award.js');
+  const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x', employmentType: 'full-time' }];
+  const sh = (date, end) => ({ id: date, originalShiftStart: `${date}T08:00`, originalShiftEnd: `${date}T${end}`, eventScheduleAddress: 'a', eventResources: [{ userFullName: 'A x' }] });
+  const week = ['07', '08', '09', '10'].map((d) => sh(`2026-12-${d}`, '18:00')); // 40h, mỗi ngày 10h
+  const rules = AW4.checkAward({ employees, holidays: [] }, week, '2026-12-07')[0].issues.map((i) => i.rule);
+  assert.equal(rules.includes('weekly') || rules.includes('daily'), false);
+  console.log('hours rules OK');
 }

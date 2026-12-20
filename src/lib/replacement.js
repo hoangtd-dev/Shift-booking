@@ -35,7 +35,7 @@ function issueChecker(own, monday) {
     const issues = current.issues.concat(previous.issues.filter((i) => i.rule === 'rest' && i.text.startsWith('Sunday')));
     const fortnight = current.total + next.total;
     if (fortnight > 76) {
-      issues.push({ rule: 'fortnight', level: 'high', text: `${Math.round(fortnight * 10) / 10} hours in the fortnight, over 76 hours.` });
+      issues.push({ rule: 'hours', level: 'high', text: `${Math.round(fortnight * 10) / 10} hours in the fortnight, over 76 hours.` });
     }
     return { issues, total: current.total, fortnight };
   };
