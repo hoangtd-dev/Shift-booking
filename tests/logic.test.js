@@ -339,22 +339,21 @@ const TC = await import('../src/lib/travelCost.js');
   console.log('travel cost OK');
 }
 
-// Giờ cam kết part-time / full-time
+// Giờ cam kết part-time / full-time, tính theo fortnight
 const CH = await import('../src/lib/award.js');
 {
+  // hours: số giờ mỗi ngày, từ thứ 2 2026-12-07; ca weekly nên lặp ở cả hai tuần
   const run = (employmentType, hours, holidays = []) => {
     const employees = [{ userName: 'A x', firstName: 'A', lastName: 'x', employmentType }];
-    const shifts = hours.map((h, i) => ({ originalShiftStart: `2026-12-${String(7 + i).padStart(2, '0')}T08:00`, originalShiftEnd: `2026-12-${String(7 + i).padStart(2, '0')}T${String(8 + h).padStart(2, '0')}:00`, eventResources: [{ userFullName: 'A x' }] }));
-    return CH.checkAward({ employees, holidays }, shifts, '2026-12-07')[0].issues.filter((i) => i.rule === 'committed').length;
+    const shifts = hours.map((h, i) => ({ id: i, originalShiftStart: `2026-12-${String(7 + i).padStart(2, '0')}T08:00`, originalShiftEnd: `2026-12-${String(7 + i).padStart(2, '0')}T${String(8 + h).padStart(2, '0')}:00`, eventScheduleAddress: 'a', eventResources: [{ userFullName: 'A x' }] }));
+    return CH.awardReport({ employees, holidays, shifts }, '2026-12-07')[0].issues.filter((i) => i.rule === 'committed').length;
   };
-  assert.equal(run('part-time', [8, 8]), 1); // 16h < 20h
-  assert.equal(run('part-time', [5, 5, 5, 5]), 0);
-  assert.equal(run('part-time', [8, 8, 8]), 0); // 20h là mức tối thiểu, hơn không cảnh báo
-  assert.equal(run('full-time', [8]), 1);
-  assert.equal(run('full-time', [8, 8, 8]), 1); // dưới 40h
-  assert.equal(run('full-time', [8, 8, 8, 8, 8]), 0);
+  assert.equal(run('part-time', [8]), 1); // 16h / fortnight < 20h
+  assert.equal(run('part-time', [5, 5]), 0); // đúng 20h
+  assert.equal(run('full-time', [8, 8]), 1); // 32h < 40h
+  assert.equal(run('full-time', [10, 10]), 0); // 40h
   assert.equal(run('casual', [2]), 0);
-  assert.equal(run('part-time', [8], [{ name: 'A x', startDate: '2026-12-10', endDate: '2026-12-11' }]), 0);
+  assert.equal(run('part-time', [8], [{ name: 'A x', startDate: '2026-12-17', endDate: '2026-12-18' }]), 0);
   console.log('committed hours OK');
 }
 
