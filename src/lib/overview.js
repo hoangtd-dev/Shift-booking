@@ -3,6 +3,7 @@ import { freeSlots } from './availability.js';
 import { addDays } from './dates.js';
 import { daysIn } from './overtime.js';
 import { inWeek, isPending, reviewProgress } from './format.js';
+import { cycleStart } from './payroll.js';
 import { groupByRegion } from './regions.js';
 import { buildMatcher } from './names.js';
 import { projectWeek, withoutLeave } from './recurrence.js';
@@ -15,7 +16,7 @@ export const WEEKLY_LIMIT = 38; // 76 giờ / 2 tuần, như phần Warnings
 
 /* Giờ của từng người trong 1 hoặc 2 tuần. Mỗi tuần lấy số lớn hơn giữa giờ theo lịch và giờ đã import ở trang Overtime.
    Hiện người từ mốc giờ trở lên, và mọi người được flag (⚑). `overtime` = null (vai trò không được xem) thì chỉ theo lịch. */
-function workload(report, week, overtime, weeks) {
+function workload(report, week, overtime, weeks, onLeave = new Set()) {
   const imported = [week, addDays(week, 7)].slice(0, weeks)
     .map((start) => {
       // kỳ 2 tuần: lấy đúng tuần trong kỳ; kỳ 1 tuần (bản cũ) thì khớp ngày bắt đầu
@@ -36,18 +37,21 @@ function workload(report, week, overtime, weeks) {
       if (actual > plan[i]) used = true;
       return sum + Math.max(plan[i], actual);
     }, 0);
-    return { employee: r.employee, hours: Math.round(hours * 100) / 100, note: used ? 'imported' : 'schedule', mark: flagged.has(name) ? '⚑' : '' };
+    return { employee: r.employee, hours: Math.round(hours * 100) / 100, note: used ? 'imported' : 'schedule', mark: flagged.has(name) ? '⚑' : '', leave: onLeave.has(name) };
   }).filter((r) => r.mark || r.hours >= HEAVY_HOURS * weeks).sort((a, b) => b.hours - a.hours);
 }
 
 /* Số liệu tổng quan của một tuần. Hàm thuần: chỉ đọc dữ liệu, không lưu gì. */
-export function overviewStats(data, week, overtime) {
+export function overviewStats(data, week, overtime, anchor) {
   const match = buildMatcher(data.employees);
   const shifts = withoutLeave(data, projectWeek(data.shifts, week)).filter((s) => inWeek(s, week) && !isCancelled(s));
   const hours = shifts.reduce((n, s) => n + (Date.parse(`${s.originalShiftEnd}:00Z`) - Date.parse(`${s.originalShiftStart}:00Z`)) / 3600000, 0);
 
   const end = addDays(week, 6);
   const onLeave = new Set(data.holidays.filter((h) => h.startDate <= end && h.endDate >= week).flatMap((h) => match(h.name)));
+  const leaveNames = (from, to) => new Set(data.holidays.filter((h) => h.startDate <= to && h.endDate >= from).flatMap((h) => match(h.name).map((e) => e.userName)));
+  // 2 tuần = fortnight payroll chứa tuần đang chọn (giống trang Overtime)
+  const cycle = anchor ? cycleStart(week, anchor) : week;
 
   const report = awardReport(data, week);
   const warned = report.filter((r) => r.issues.length)
@@ -63,8 +67,9 @@ export function overviewStats(data, week, overtime) {
     hours,
     onLeave: onLeave.size,
     warned,
-    workload: workload(report, week, overtime, 1),
-    workloadFortnight: workload(report, week, overtime, 2), // tuần đang chọn + tuần kế tiếp
+    workload: workload(report, week, overtime, 1, leaveNames(week, end)),
+    cycle,
+    workloadFortnight: workload(cycle === week ? report : awardReport(data, cycle), cycle, overtime, 2, leaveNames(cycle, addDays(cycle, 13))),
   };
 }
 

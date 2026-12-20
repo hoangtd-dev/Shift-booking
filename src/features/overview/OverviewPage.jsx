@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button.jsx';
 import { Toolbar } from '../../components/ui/Notice.jsx';
 // import { groupByRegion, UNKNOWN_REGION } from '../../lib/regions.js';
 import { todayDate } from '../../lib/format.js';
+import { payOf } from '../../lib/payroll.js';
 import { overviewStats } from '../../lib/overview.js';
 import { useData } from '../../state/DataContext.jsx';
 import { useUi } from '../../state/UiContext.jsx';
@@ -17,11 +18,12 @@ import NeedsAttention from './NeedsAttention.jsx';
 import WorkloadBars from './WorkloadBars.jsx';
 
 export default function OverviewPage({ active }) {
-  const { data, overtime } = useData();
+  const { data, overtime, settings } = useData();
+  const anchor = payOf(settings.shared).payrollStart;
   const { week, pickWeek, setTab, openDetail, weekDate } = useUi();
   const admin = useCan('dashboard').view;
   // chỉ tính khi đang xem trang (các trang luôn được giữ trong bộ nhớ)
-  const stats = useMemo(() => (active ? overviewStats(data, week, overtime) : null), [active, data, week, overtime]);
+  const stats = useMemo(() => (active ? overviewStats(data, week, overtime, anchor) : null), [active, data, week, overtime, anchor]);
   // Tạm ẩn khối "Coverage this week": bỏ comment các dòng liên quan bên dưới để hiện lại
 //   const [region, setRegion] = useState('');
 //   const groups = useMemo(() => (active ? groupByRegion(data).filter((g) => g.region !== UNKNOWN_REGION) : []), [active, data]);
@@ -48,7 +50,7 @@ export default function OverviewPage({ active }) {
       <ExternalTravel open={(employee) => openDetail(employee, 'calendar')} />
       <Tickets active={active} open={(employee) => openDetail(employee, 'calendar')} />
       <NeedsAttention stats={stats} go={setTab} open={(employee) => openDetail(employee)} />
-      <WorkloadBars week={stats.workload} fortnight={stats.workloadFortnight} open={(employee) => openDetail(employee)} />
+      <WorkloadBars week={stats.workload} fortnight={stats.workloadFortnight} cycle={stats.cycle} open={(employee) => openDetail(employee)} />
       {/* {admin && <CoverageGrid cells={cells} staff={region ? groups.find((g) => g.region === region)?.people.length || 0 : data.employees.length}
         regions={groups.map((g) => g.region)} region={region} onRegion={setRegion} onPick={searchHour} />} */}
     </>
